@@ -3,8 +3,8 @@
 
 - **Mã tài liệu:** `GymAI_SRS`
 - **Phiên bản:** 2.0 (Refactored)
-- **Ngày lập:** 10/12/2026
-- **Trạng thái:** FINAL DRAFT
+- **Ngày lập:** 11/12/2026
+- **Trạng thái:** DRAFT
 - **Mã nguồn:** [https://github.com/NgTheKien/Project_GymAI](https://github.com/NgTheKien/Project_GymAI)
 
 ### Lịch sử phiên bản
@@ -391,14 +391,14 @@ stateDiagram-v2
 | `ACC-02` | UC-08 | `GET /api/v1/admin/accuracy-report` | BR-14 |
 | `ADM-01` | UC-09 | `POST /api/v1/admin/assignments` | - |
 | `ADM-02` | UC-08 | `GET /api/v1/admin/dashboard` | - |
-| `DEPLOY-01` | N/A | N/A (DevOps) | - |
+| `DEPLOY-01` | UC-01 | `N/A` (GitHub Actions) | BR-03, BR-07 |
 | `DEPLOY-02` | N/A | N/A (UI/Landing) | - |
 | `DEPLOY-03` | N/A | N/A (UAT) | - |
 | `DEPLOY-04` | N/A | N/A (DevOps) | NFR-S08 |
 | `QA-01` | N/A | N/A (Kiểm thử tải) | NFR-P01 |
 | `QA-02` | N/A | N/A (Kiểm thử bảo mật) | NFR-S07 |
-| `QA-03` | N/A | N/A (Tài liệu) | - |
-| `QA-04` | N/A | N/A (Tài liệu) | - |
+| `QA-03` | N/A | `POST /api/v1/qa/report` | BR-03, QA-03 |
+| `QA-04` | N/A | `GET /api/v1/qa/slide-demo` | BR-03, QA-04 |
 | `QA-05` | N/A | N/A (Kiểm thử) | - |
 | `QA-06` | N/A | N/A (Kiểm thử) | NFR-U01 |
 
@@ -442,7 +442,7 @@ stateDiagram-v2
 - **Pre-condition:** Đã đăng nhập vai trò `MEMBER`.
 - **Post-condition:** Tạo bản ghi `video_analyses` và danh sách `rep_results`.
 - **Luồng cơ bản:**
-  1. Member chọn bài tập (`SQUAT`/`BENCH_PRESS`/`DEADLIFT`) và tải video lên trang Web UI.
+  1. Member chọn bài tập (`SQUAT`/`BENCH_PRESS`/`DEADLIFT`) và chọn ảnh/video (xử lý tại trình duyệt).
   2. Client chạy MediaPipe Pose trích xuất chuỗi Keypoints JSON từng frame trên trình duyệt.
   3. Client gửi `keypoints_json`, `exercise`, `fps`, `frame_count` lên Server `POST /api/v1/video/analyze`.
   4. Server Rule Engine phân tích góc gập khớp qua từng Rep, tính các chỉ số kỹ thuật: `depth_ok`, `knee_valgus`, `back_rounding`, `asymmetry`.
@@ -464,7 +464,8 @@ stateDiagram-v2
   2. Server chạy `PiiMaskingService` ẩn danh các thông tin cá nhân (BR-03).
   3. Server gọi LLM API với Structured Output prompt để parse chuỗi văn bản thành JSON.
   4. Server validate JSON Schema thu được.
-  5. Nếu hợp lệ: Lưu `workout_sessions` và danh sách `workout_sets` tương ứng (`status = PENDING_REVIEW` hoặc `AUTO_APPROVED`).
+  5. Nếu hợp lệ: Lưu `workout_sessions` và danh sách `workout_sets` tương ứng (`status = PENDING_REVIEW` hoặc `AUTO_APPROVED`). **Gửi thông báo AUTO_APPROVED cho Member** khi trạng thái được đặt tự động.
+  6. ...
 - **Luồng ngoại lệ:** LLM trả về sai cấu trúc JSON hoặc timeout ──▶ Server retry tối đa 2 lần. Sau 2 lần thất bại, lưu bản ghi `workout_sessions` với trạng thái `PARSE_FAILED` (`parse_attempts = 2`), báo lỗi `MSG-05` để Member tự sửa tay trên UI.
 
 ---
@@ -504,7 +505,8 @@ stateDiagram-v2
   1. Trainer truy cập giao diện Gắn nhãn `/pt/labels`.
   2. Trainer chọn bài tập đã phân tích, xem lại `SkeletonReplay` theo từng Rep.
   3. Trainer đánh dấu nhãn thực tế cho từng lỗi (`SHALLOW_DEPTH`, `KNEE_VALGUS`, `BACK_ROUNDING`, `ASYMMETRY`) với trạng thái `is_error` (True/False).
-  4. Server lưu dữ liệu vào bảng `video_labels` (đảm bảo Constraint Unique theo `video_analysis_id` + `rep_index` + `error_type`).
+  4. Server lưu dữ liệu vào bảng `video_labels` (đảm bảo Constraint Unique theo `video_analysis_id`, `trainer_id`, `rep_index`, `error_type` và đánh giá ẩn danh - không hiển thị tên, cân nặng, % mỡ của hội viên). Luôn thiết lập `in_eval_set = TRUE` cho video đang được gắn nhãn.
+  5. Nhãn chuẩn (Ground Truth) được xác định bằng nguyên tắc **Đa số bầu chọn** (Majority Voting) của 2-3 PT. Trường hợp hòa nhãn thì rep đó được loại khỏi phép tính.
 
 ---
 
@@ -514,10 +516,15 @@ stateDiagram-v2
 - **Post-condition:** Hiển thị chỉ số độ chính xác AI (Precision / Recall).
 - **Luồng cơ bản `[Thay đổi v1.0: Xác định rõ tác nhân Admin/Trainer và thuật toán so sánh]`:**
   1. Tác nhân truy cập Dashboard `/admin/dashboard` hoặc `/pt/dashboard`.
-  2. Server thực hiện truy vấn so sánh giá trị `ai_flagged` trong `rep_results` với `is_error` chuẩn trong `video_labels`.
+  2. Server thực hiện truy vấn so sánh giá trị `ai_flagged` trong `rep_results` với `is_error` chuẩn trong `video_labels` theo từng loại lỗi (`BR-14`):
+     - `SHALLOW_DEPTH` ↔ `NOT depth_ok`
+     - `KNEE_VALGUS` ↔ `knee_valgus`
+     - `BACK_ROUNDING` ↔ `back_rounding`
+     - `ASYMMETRY` ↔ `asymmetry`
   3. Server tính toán chỉ số:
      $$\text{Precision} = \frac{TP}{TP + FP}, \quad \text{Recall} = \frac{TP}{TP + FN}$$
   4. Hiển thị báo cáo thống kê dưới dạng biểu đồ phần trăm độ chính xác cho từng loại lỗi.
+  5. Chỉ hiển thị dữ liệu ẩn danh (không tên, không cân nặng `weight_kg`, không % mỡ `body_fat_pct` theo `NFR-S04`). Route `/pt/dashboard` thêm cột chỉ số chung cho toàn hệ thống, nhưng user trainer chỉ thấy dữ liệu của Member được gán cho PT mình (`member_profiles.trainer_id = users.id`).
 
 ---
 
@@ -633,8 +640,8 @@ Hệ thống được thiết kế theo mô hình 3 tầng tiêu chuẩn Spring 
 
 | Tuần / Sprint | Use Cases | Công việc Kỹ thuật Chi tiết | Phân công | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tuần 1** | `UC-01`, `UC-09`, `UC-10` | Khởi tạo Repo, Spring Boot 3, Flyway Migration 11 bảng CSDL, API Auth JWT, Admin APIs. | Nguyễn Thế Kiên | **HOÀN THÀNH** |
-| **Tuần 2** | `UC-02`, `UC-03`, `UC-04` | MediaPipe Client Integration (Pose from Photo/Video), API Keypoints Analysis, PiiMasking & LLM Parse NLP. | Nguyễn Thế Kiên | **ĐANG THỰC HIỆN** |
+| **Tuần 1** | `UC-01`, `UC-09`, `UC-10` | Khởi tạo Repo, Spring Boot 3, Flyway Migration 11 bảng CSDL, API Auth JWT, Admin APIs. | Nguyễn Thế Kiên | **Chưa bắt đầu** |
+| **Tuần 2** | `UC-02`, `UC-03`, `UC-04` | MediaPipe Client Integration (Pose from Photo/Video), API Keypoints Analysis, PiiMasking & LLM Parse NLP. | Nguyễn Thế Kiên | **Đang thực hiện** |
 | **Tuần 3** | `UC-05`, `UC-06`, `UC-07`, `UC-08` | UI SkeletonReplay, PT Review Card, Evaluation Set Labeling, 1RM Recharts Chart, Scheduler Alert. | Nguyễn Thế Kiên | **CHƯA BẮT ĐẦU** |
 | **Tuần 4** | Toàn hệ thống | Integration Testing (UAT), Performance Tuning, Docker Compose, Cloudflare Tunnel Deploy VPS. | Nguyễn Thế Kiên | **CHƯA BẮT ĐẦU** |
 
