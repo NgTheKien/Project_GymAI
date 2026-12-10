@@ -99,55 +99,102 @@ erDiagram
 #### Từ điển Dữ liệu Chi tiết (11 Bảng):
 1. **`users`**: Quản lý tài khoản và phân quyền.
    - `id` (BIGINT PK AUTO_INCREMENT), `email` (VARCHAR(150) UNIQUE NOT NULL), `password_hash` (VARCHAR(255) NOT NULL), `full_name` (VARCHAR(120) NOT NULL), `role` (ENUM('MEMBER','TRAINER','ADMIN') NOT NULL), `status` (ENUM('ACTIVE','LOCKED') NOT NULL DEFAULT 'ACTIVE'), `created_at`, `updated_at` (TIMESTAMP).
-2. **`member_profiles`**: Thông tin cá nhân & chỉ số cơ thể của Member.
+2. **`member_profiles`**: Thông tin cá nhân & chỉ số cơ thể của Member. *(Khóa ngoại `user_id` và `trainer_id` trỏ trực tiếp đến `users.id`)*.
    - `user_id` (BIGINT PK/FK -> users.id), `height_cm` (INT), `weight_kg` (DECIMAL(5,2)), `body_fat_pct` (DECIMAL(4,2)), `gender` (ENUM('MALE','FEMALE','OTHER')), `birth_year` (INT), `trainer_id` (BIGINT FK -> users.id, NULLABLE).
-3. **`trainer_profiles`**: Hồ sơ chuyên môn của PT.
+3. **`trainer_profiles`**: Hồ sơ chuyên môn của PT. *(Khóa ngoại `user_id` trỏ trực tiếp đến `users.id`)*.
    - `user_id` (BIGINT PK/FK -> users.id), `specialty` (VARCHAR(100)), `bio` (TEXT).
 4. **`posture_analyses`**: Phân tích tư thế từ ảnh tĩnh.
    - `id` (BIGINT PK AUTO_INCREMENT), `member_id` (BIGINT FK -> users.id), `view_type` (ENUM('FRONT','SIDE')), `keypoints_json` (JSON), `ratios_json` (JSON), `findings_json` (JSON), `ai_feedback` (TEXT), `created_at` (TIMESTAMP).
 5. **`video_analyses`**: Kết quả phân tích video kỹ thuật.
-   - `id` (BIGINT PK AUTO_INCREMENT), `member_id` (BIGINT FK -> users.id), `exercise` (ENUM('SQUAT','BENCH_PRESS','DEADLIFT')), `fps` (INT), `frame_count` (INT), `keypoints_json` (LONGTEXT/JSON), `rep_count` (INT), `ai_feedback` (TEXT), `final_feedback` (TEXT), `status` (ENUM('PENDING_REVIEW','APPROVED','REVISED','REJECTED','AUTO_APPROVED')), `reviewed_by` (BIGINT FK -> users.id, NULLABLE), `reviewed_at` (TIMESTAMP), `created_at` (TIMESTAMP).
+   - `id` (BIGINT PK AUTO_INCREMENT), `member_id` (BIGINT FK -> users.id), `exercise` (ENUM('SQUAT','BENCH_PRESS','DEADLIFT')), `fps` (INT), `frame_count` (INT), `keypoints_json` (LONGTEXT/JSON), `rep_count` (INT), `ai_feedback` (TEXT), `final_feedback` (TEXT), `in_eval_set` (BOOLEAN DEFAULT FALSE), `status` (ENUM('PENDING_REVIEW','APPROVED','REVISED','REJECTED','AUTO_APPROVED')), `reviewed_by` (BIGINT FK -> users.id, NULLABLE), `reviewed_at` (TIMESTAMP), `created_at` (TIMESTAMP).
 6. **`rep_results`**: Chi tiết lỗi kỹ thuật từng Rep.
    - `id` (BIGINT PK AUTO_INCREMENT), `video_analysis_id` (BIGINT FK -> video_analyses.id ON DELETE CASCADE), `rep_index` (INT), `depth_ok` (BOOLEAN), `knee_valgus` (BOOLEAN), `back_rounding` (BOOLEAN), `asymmetry` (BOOLEAN), `duration_ms` (INT), `is_slow` (BOOLEAN), `ai_flagged` (BOOLEAN).
 7. **`workout_sessions`**: Nhật ký buổi tập dạng tự nhiên.
-   - `id` (BIGINT PK AUTO_INCREMENT), `member_id` (BIGINT FK -> users.id), `session_date` (DATE), `raw_text` (TEXT), `parsed_json` (JSON), `parse_attempts` (INT DEFAULT 1), `status` (ENUM('PARSE_FAILED','PENDING_REVIEW','APPROVED','REJECTED','AUTO_APPROVED')), `reviewed_by` (BIGINT FK -> users.id, NULLABLE), `reviewed_at` (TIMESTAMP), `created_at` (TIMESTAMP).
+   - `id` (BIGINT PK AUTO_INCREMENT), `member_id` (BIGINT FK -> users.id), `session_date` (DATE), `raw_text` (TEXT), `parsed_json` (JSON), `parse_attempts` (INT DEFAULT 1), `status` (ENUM('PARSE_FAILED','PENDING_REVIEW','APPROVED','REVISED','REJECTED','AUTO_APPROVED')), `reviewed_by` (BIGINT FK -> users.id, NULLABLE), `reviewed_at` (TIMESTAMP), `created_at` (TIMESTAMP).
 8. **`workout_sets`**: Tập hợp các set tập chi tiết trích xuất từ nhật ký.
    - `id` (BIGINT PK AUTO_INCREMENT), `session_id` (BIGINT FK -> workout_sessions.id ON DELETE CASCADE), `exercise` (VARCHAR(50)), `weight_kg` (DECIMAL(5,2)), `set_no` (INT), `reps` (INT), `rpe` (INT CHECK (rpe BETWEEN 1 AND 10)).
 9. **`progress_alerts`**: Thông báo & Cảnh báo tiến độ tập luyện.
    - `id` (BIGINT PK AUTO_INCREMENT), `member_id` (BIGINT FK -> users.id), `type` (ENUM('MISSED_SESSION','FAST_LOAD_INCREASE','PLATEAU')), `message` (TEXT), `is_read` (BOOLEAN DEFAULT FALSE), `created_at` (TIMESTAMP).
 10. **`video_labels`**: Nhãn lỗi chuẩn do PT đánh giá (Evaluation Set).
-    - `id` (BIGINT PK AUTO_INCREMENT), `video_analysis_id` (BIGINT FK -> video_analyses.id), `trainer_id` (BIGINT FK -> users.id), `rep_index` (INT), `error_type` (ENUM('SHALLOW_DEPTH','KNEE_VALGUS','BACK_ROUNDING','ASYMMETRY')), `is_error` (BOOLEAN), `created_at` (TIMESTAMP DEFAULT CURRENT_TIMESTAMP), UNIQUE KEY `uk_video_rep_error` (`video_analysis_id`, `rep_index`, `error_type`).
+    - `id` (BIGINT PK AUTO_INCREMENT), `video_analysis_id` (BIGINT FK -> video_analyses.id), `trainer_id` (BIGINT FK -> users.id), `rep_index` (INT), `error_type` (ENUM('SHALLOW_DEPTH','KNEE_VALGUS','BACK_ROUNDING','ASYMMETRY')), `is_error` (BOOLEAN), `created_at` (TIMESTAMP DEFAULT CURRENT_TIMESTAMP), UNIQUE KEY `uk_video_trainer_rep_error` (`video_analysis_id`, `trainer_id`, `rep_index`, `error_type`).
 11. **`audit_logs`**: Nhật ký vết hệ thống bảo mật.
     - `id` (BIGINT PK AUTO_INCREMENT), `actor_id` (BIGINT FK -> users.id), `action` (VARCHAR(100)), `entity` (VARCHAR(50)), `entity_id` (BIGINT), `created_at` (TIMESTAMP).
 
 ---
 
-### 2.3 Sơ đồ chuyển trạng thái (State Diagrams) `[Thay đổi so với v1.0: Tách thành 3 sơ đồ riêng biệt]`
+### 2.3 Sơ đồ luồng (Flowcharts) & Sơ đồ chuyển trạng thái (State Diagrams)
 
-#### a. Trạng thái Đánh giá Video (`video_analyses.status`):
+#### a. Luồng phân tích video kỹ thuật:
+```mermaid
+sequenceDiagram
+    participant M as Member (Client)
+    participant S as Server
+    participant AI as LLM Gateway
+    participant T as Trainer
+
+    M->>M: Chọn video & trích xuất Keypoints JSON bằng MediaPipe
+    M->>S: Gửi Keypoints JSON + Bài tập
+    S->>S: Tính toán metric (độ sâu, gối đổ...)
+    S->>AI: Gửi metrics (Đã ẩn danh PII nếu có)
+    AI-->>S: Trả về JSON diễn đạt lại góp ý
+    alt Hội viên có PT (`trainer_id` != null)
+        S->>S: Lưu trạng thái PENDING_REVIEW
+        T->>S: Xem skeleton replay, duyệt/sửa nhận xét
+        S->>S: Chuyển APPROVED hoặc REVISED
+    else Hội viên chưa có PT
+        S->>S: Tự động chuyển AUTO_APPROVED
+    end
+    S-->>M: Trả kết quả hoàn thiện
+```
+
+#### b. Luồng nhật ký tập câu nói tự nhiên:
+```mermaid
+sequenceDiagram
+    participant M as Member
+    participant S as Server
+    participant AI as LLM Gateway
+    participant T as Trainer
+
+    M->>S: Gửi câu nói tự nhiên ("Squat 80kg 5x5...")
+    S->>S: PiiMaskingService ẩn danh PII
+    S->>AI: Gửi câu nói đã ẩn danh + Prompt cấu trúc JSON
+    AI-->>S: Trả JSON danh sách set/rep
+    S->>S: Validate Jackson + Bean Validation
+    alt JSON hợp lệ & Retry thành công
+        alt Có PT
+            S->>S: Lưu PENDING_REVIEW -> PT duyệt
+        else Không có PT
+            S->>S: Lưu AUTO_APPROVED
+        end
+    else Thất bại sau 2 lần retry
+        S->>S: Lưu PARSE_FAILED -> Member tự sửa thủ công trên UI
+    end
+```
+
+#### c. Trạng thái Đánh giá Video (`video_analyses.status`):
 ```mermaid
 stateDiagram-v2
     [*] --> PENDING_REVIEW : Member submit keypoints (Có PT)
     [*] --> AUTO_APPROVED : Member submit keypoints (Không có PT)
     PENDING_REVIEW --> APPROVED : PT duyệt giữ nguyên
     PENDING_REVIEW --> REVISED : PT chỉnh sửa nhận xét
-    PENDING_REVIEW --> REJECTED : PT từ chối bài tập
-    APPROVED --> REVISED : PT cập nhật lại
-    REVISED --> APPROVED : PT chốt kết quả
+    PENDING_REVIEW --> REJECTED : PT từ chối (Hội viên thấy lý do & có thể gửi lại)
 ```
 
-#### b. Trạng thái Nhật ký Tập luyện (`workout_sessions.status`):
+#### d. Trạng thái Nhật ký Tập luyện (`workout_sessions.status`):
 ```mermaid
 stateDiagram-v2
     [*] --> PARSE_FAILED : LLM parse lỗi quá 2 lần
     [*] --> PENDING_REVIEW : LLM parse thành công (Có PT)
     [*] --> AUTO_APPROVED : LLM parse thành công (Không có PT)
-    PARSE_FAILED --> PENDING_REVIEW : Member tự sửa tay & Submit
+    PARSE_FAILED --> PENDING_REVIEW : Member sửa tay & Submit (đi theo BR-04)
+    PARSE_FAILED --> AUTO_APPROVED : Member sửa tay & Submit (nếu không có PT)
     PENDING_REVIEW --> APPROVED : PT duyệt
+    PENDING_REVIEW --> REVISED : PT chỉnh sửa nhật ký
     PENDING_REVIEW --> REJECTED : PT từ chối
 ```
 
-#### c. Trạng thái Tài khoản Người dùng (`users.status`):
+#### e. Trạng thái Tài khoản Người dùng (`users.status`):
 ```mermaid
 stateDiagram-v2
     [*] --> ACTIVE : Admin khởi tạo / Người dùng đăng ký
@@ -163,7 +210,7 @@ stateDiagram-v2
 | Mã UC | Tên Use Case | Guest | Member | Trainer | Admin | Scheduler |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
 | `UC-01` | Xác thực & Phân quyền (Auth) | ✓ | ✓ | ✓ | ✓ | |
-| `UC-02` | Chụp ảnh tư thế (Posture) | | ✓ | | | |
+| `UC-02` | Phân tích tư thế từ ảnh | | ✓ | | | |
 | `UC-03` | Phân tích Video kỹ thuật | | ✓ | | | |
 | `UC-04` | Ghi nhật ký tập bằng NLP | | ✓ | | | |
 | `UC-05` | Theo dõi tiến độ & Cảnh báo | | ✓ | | | |
@@ -176,14 +223,20 @@ stateDiagram-v2
 
 #### 2.4.2 Quy tắc Phân quyền Dữ liệu (Data Isolation):
 - **Member:** Chỉ truy vấn/thao tác trên các bản ghi có `member_id` trùng khớp với `user.id` của chính mình.
-- **Trainer:** Chỉ truy vấn/thao tác dữ liệu của Member được gán qua `member_profiles.trainer_id = user.id`. Ngoại lệ: Chỉ số cân nặng (`weight_kg`) và mỡ (`body_fat_pct`) được bảo mật theo `NFR-S04`.
-- **Admin:** Toàn quyền xem báo cáo tổng quan, quản lý danh sách tài khoản và thực hiện phân công PT.
+- **Trainer:** Chỉ truy vấn/thao tác dữ liệu của Member được gán qua `member_profiles.trainer_id = user.id`. Ngoại lệ: Trainer được phép xem và gắn nhãn mọi video có `in_eval_set = TRUE` dưới dạng **ẩn danh** (không hiển thị tên, cân nặng, % mỡ của hội viên). Chỉ số cân nặng (`weight_kg`) và mỡ (`body_fat_pct`) của học viên mình bảo mật theo `NFR-S04`.
+- **Admin:** Toàn quyền xem báo cáo tổng quan, quản lý danh sách tài khoản, chuyển video vào bộ đánh giá (`in_eval_set = TRUE`) và thực hiện phân công PT.
+
+### 2.5 Site Map (Route dự kiến)
+- **Công khai:** `/` (Trang chủ), `/login` (Đăng nhập), `/register` (Đăng ký).
+- **Hội viên (Member):** `/app/profile` (Hồ sơ), `/app/posture` (Đánh giá tư thế), `/app/video` (Phân tích video), `/app/logs` (Nhật ký), `/app/progress` (Tiến độ), `/app/alerts` (Cảnh báo).
+- **Huấn luyện viên (Trainer):** `/pt/members` (DS hội viên), `/pt/reviews` (Duyệt bài tập), `/pt/labels` (Gắn nhãn độ chính xác).
+- **Quản trị (Admin):** `/admin/users` (Quản lý tài khoản), `/admin/assignments` (Phân công PT), `/admin/dashboard` (Dashboard & Báo cáo).
 
 ---
 
-### 2.5 Quy tắc Nghiệp vụ (Business Rules - BR) `[Bổ sung v1.0]`
+### 2.6 Quy tắc Nghiệp vụ (Business Rules - BR)
 - **`BR-01` (Bài tập hỗ trợ):** Hệ thống chỉ phân tích 3 bài tập cơ bản: `SQUAT`, `BENCH_PRESS`, `DEADLIFT`.
-- **`BR-02` (Xử lý Video/Ảnh):** Client trích xuất Keypoints qua MediaPipe Pose và gửi JSON lên Server. Server **tuyệt đối không nhận hoặc lưu trữ file video/ảnh gốc**.
+- **`BR-02` (Xử lý Video/Ảnh):** Client xử lý chọn video/ảnh và trích xuất Keypoints qua MediaPipe Pose tại trình duyệt. Server **tuyệt đối không nhận hoặc lưu trữ file video/ảnh gốc**.
 - **`BR-03` (Bảo mật PII):** Mọi văn bản nhật ký hoặc dữ liệu gửi tới LLM API bên ngoài phải qua `PiiMaskingService` để che các thông tin nhạy cảm (Tên, Email, SĐT, Địa chỉ).
 - **`BR-04` (Quy trình Duyệt PT):** 
   - Nếu Member có PT (`trainer_id IS NOT NULL`), bản ghi lưu trạng thái `PENDING_REVIEW`.
@@ -191,29 +244,37 @@ stateDiagram-v2
 - **`BR-05` (Quy tắc Cảnh báo Scheduler):**
   - **Bỏ tập (MISSED_SESSION):** Không có nhật ký tập luyện trong $\ge 7$ ngày liên tiếp.
   - **Tăng tải quá nhanh (FAST_LOAD_INCREASE):** Mức tạ bài tập chính tăng $> 10\%$ trong vòng 1 tuần.
-  - **Chững tạ (PLATEAU):** Chỉ số 1RM của bài tập chính không tăng quá $1.5\%$ liên tục trong $\ge 3$ tuần (`[Thay đổi v1.0: Định nghĩa rõ tham số Plateau]`).
+  - **Chững tạ (PLATEAU):** Chỉ số 1RM của bài tập chính không tăng quá $1.5\%$ liên tục trong $\ge 3$ tuần.
 - **`BR-06` (Công thức 1RM Epley):** Sức mạnh tối đa ước tính được tính theo công thức: $\text{1RM} = \text{weight} \times \left(1 + \frac{\text{reps}}{30}\right)$.
 - **`BR-07` (Mặc định Tài khoản):** Tài khoản đăng ký mới mặc định nhận role `MEMBER` và trạng thái `ACTIVE`.
 - **`BR-08` (Cơ chế Retry NLP):** Quá trình parse nhật ký qua LLM hỗ trợ tối đa 2 lần retry. Nếu thất bại, chuyển trạng thái `PARSE_FAILED` để người dùng chỉnh sửa thủ công.
 - **`BR-09` (Thang điểm RPE):** Chỉ số RPE nhận giá trị nguyên trong khoảng $[1, 10]$.
 - **`BR-10` (Múi giờ):** Toàn bộ dữ liệu ngày giờ lưu trữ và hiển thị theo chuẩn UTC+7.
+- **`BR-11` (Bảo mật Mật khẩu):** Mật khẩu phải có độ dài tối thiểu 8 ký tự, bao gồm ít nhất một chữ cái viết hoa, một chữ cái viết thường và một chữ số.
+- **`BR-12` (Tính toán Tiến độ & 1RM):** Chỉ các set tập thuộc các buổi tập ở trạng thái `APPROVED`, `REVISED`, hoặc `AUTO_APPROVED` mới được đưa vào tính toán chỉ số 1RM và quét cảnh báo tiến độ.
+- **`BR-13` (Gắn nhãn Evaluation Set):** Mỗi PT có thể gắn nhãn độc lập trên từng rep của video trong Evaluation Set (`in_eval_set = TRUE`). Nhãn chuẩn (Ground Truth) được xác định bằng nguyên tắc **Đa số bầu chọn** (Majority Voting) của 2-3 PT. Trường hợp hòa nhãn thì rep đó được loại khỏi phép tính.
+- **`BR-14` (Thuật toán Đo độ chính xác AI):** Việc so sánh độ chính xác AI được tính riêng biệt theo từng loại lỗi: `SHALLOW_DEPTH` ↔ `NOT depth_ok`, `KNEE_VALGUS` ↔ `knee_valgus`, `BACK_ROUNDING` ↔ `back_rounding`, `ASYMMETRY` ↔ `asymmetry`.
 
 ---
 
-### 2.6 Yêu cầu Phi chức năng (NFRs) `[Khôi phục v1.0 & Bổ sung NFR mới]`
-- **`NFR-P01` (Thời gian phản hồi API):** 95% API request CRUD đạt phản hồi $< 500\text{ms}$ ở tải chuẩn ($100$ CCU).
-- **`NFR-P02` (Hiệu năng Client MediaPipe):** Tốc độ trích xuất khung xương trên trình duyệt client đạt $\ge 15\text{ FPS}$ trên các thiết bị hỗ trợ WebGL/WebGPU.
-- **`NFR-S01` (Bảo mật Mật khẩu & Token):** Mật khẩu mã hóa bằng BCrypt ($Cost = 10$). Auth Token dùng JWT HS256 với thời hạn 24 giờ.
+### 2.7 Yêu cầu Phi chức năng (NFRs)
+- **`NFR-P01` (Thời gian phản hồi API):** 95% API request CRUD đạt phản hồi $< 500\text{ms}$ (Chỉ tiêu đề xuất 100 CCU cần được kiểm thử tải trong `QA-01`).
+- **`NFR-P02` (Hiệu năng Phân tích Video):** Thời gian phân tích video kỹ thuật tại client đạt $\le 30\text{s}$ đối với đoạn video có độ dài $30\text{s}$.
+- **`NFR-P03` (Tốc độ Trích xuất Keypoints):** Tốc độ trích xuất khung xương trên trình duyệt client đạt $\ge 15\text{ FPS}$ trên các thiết bị hỗ trợ WebGL/WebGPU.
+- **`NFR-S01` (Bảo mật Mật khẩu & Token):** Mật khẩu mã hóa bằng BCrypt ($Cost = 10$). Auth Token dùng JWT HS256 với thời hạn 24 giờ và khóa bí mật (`JWT_SECRET`) có độ dài $\ge 32$ ký tự.
 - **`NFR-S02` (Bảo mật LLM Gateway):** Không truyền dữ liệu định danh (PII) qua các dịch vụ LLM bên thứ ba.
 - **`NFR-S03` (Toàn vẹn CSDL):** Tất cả tác vụ ghi liên quan đến nhiều bảng phải chạy dưới giao thức `@Transactional`.
 - **`NFR-S04` (Quyền riêng tư Dữ liệu Nhạy cảm):** Chỉ số cân nặng và mỡ cơ thể chỉ chủ tài khoản, PT trực tiếp và Admin có quyền truy xuất.
 - **`NFR-S05` (Không lưu Video trên Server):** Server không được lưu trữ dữ liệu video/ảnh gốc dưới bất kỳ hình thức nào.
-- **`NFR-S06` (Giới hạn Tần suất Rate Limiting) `[Mới]`:** Giới hạn 60 requests/phút/IP đối với các API thông thường và 10 requests/phút đối với API gọi LLM.
-- **`NFR-S07` (Chống lỗ hổng Web) `[Mới]`:** Chống các lỗ hổng OWASP Top 10 (SQL Injection via JPA Param, XSS via HTML Escaping, CSRF via Stateless JWT).
+- **`NFR-S06` (Giới hạn Tần suất Rate Limiting):** Giới hạn 60 requests/phút/IP đối với các API thông thường và 10 requests/phút đối với API gọi LLM.
+- **`NFR-S07` (Chống lỗ hổng Web):** Chống các lỗ hổng OWASP Top 10 (SQL Injection via JPA Param, XSS via HTML Escaping, CSRF via Stateless JWT).
+- **`NFR-S08` (Bảo mật HTTPS):** Toàn bộ lưu lượng mạng được bảo mật qua HTTPS sử dụng Cloudflare Tunnel.
 - **`NFR-R01` (Độ tin cậy & Chống lỗi):** Hệ thống có cơ chế Fallback Circuit Breaker / Retry khi LLM API bị timeout quá 5 giây.
-- **`NFR-R02` (Khôi phục CSDL) `[Mới]`:** Hệ thống sao lưu CSDL tự động hàng ngày (Daily MySQL Dump).
+- **`NFR-R02` (Khôi phục CSDL):** Hệ thống sao lưu CSDL tự động hàng ngày (Daily MySQL Dump).
+- **`NFR-R03` (Môi trường Vận hành VPS):** Hệ thống được triển khai trên VPS 2GB RAM chạy Docker Compose ổn định.
 - **`NFR-U01` (Khả năng Sử dụng):** Giao diện Responsive chuẩn Mobile-first, đạt điểm WCAG Accessibility cơ bản, hỗ trợ tiếng Việt.
 - **`NFR-M01` (Khả năng Bảo trì):** Mã nguồn tuân thủ kiến trúc 3 tầng (Controller - Service - Repository), Dockerized 100%.
+- **`NFR-M02` (Quản lý Lược đồ CSDL):** Sử dụng Flyway để quản lý các phiên bản migration lược đồ CSDL MySQL.
 
 ---
 
