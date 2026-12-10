@@ -2,506 +2,514 @@
 ## Hệ thống Trợ lý Phân tích Kỹ thuật Tập Gym — GymAI
 
 - **Mã tài liệu:** `GymAI_SRS`
-- **Phiên bản:** 2.0
+- **Phiên bản:** 2.0 (Refactored)
 - **Ngày lập:** 10/12/2026
-- **Trạng thái:** DRAFT
+- **Trạng thái:** FINAL DRAFT
 - **Mã nguồn:** [https://github.com/NgTheKien/Project_GymAI](https://github.com/NgTheKien/Project_GymAI)
 
 ### Lịch sử phiên bản
 | Phiên bản | Ngày | Người thực hiện | Mô tả |
 | :--- | :--- | :--- | :--- |
-| 1.0 | 09/12/2026 | Nguyễn Thế Kiên | Khởi tạo khung tài liệu cơ bản |
-| 2.0 | 10/12/2026 | Nguyễn Thế Kiên | Đặc tả chi tiết theo template PhimBooking, chuẩn hóa ERD, phân quyền và các Use Case PT/Admin |
+| 1.0 | 09/12/2026 | Nguyễn Thế Kiên | Khởi tạo khung tài liệu cơ bản v1.0 |
+| 2.0 | 10/12/2026 | Nguyễn Thế Kiên | Tái cấu trúc toàn diện theo template PhimBooking: khôi phục bảng yêu cầu v1.0, bổ sung API design, kiến trúc 3 tầng, tách state diagram, chuẩn hóa 11 bảng CSDL và phân quyền RBAC chi tiết. |
 
 ---
 
 ## 1. Giới thiệu
+
 ### 1.1 Mục đích
-Tài liệu này mô tả chi tiết các yêu cầu chức năng, phi chức năng, mô hình dữ liệu và đặc tả API cho hệ thống **GymAI** — nền tảng trợ lý phân tích kỹ thuật tập gym tích hợp AI (MediaPipe Pose trên client + LLM giải thích), ghi nhật ký tập bằng ngôn ngữ tự nhiên, theo dõi tiến độ và vòng review của huấn luyện viên (PT).
+Tài liệu này đặc tả chi tiết các yêu cầu chức năng (FR), yêu cầu phi chức năng (NFR), mô hình dữ liệu (ERD), thiết kế API, kiến trúc hệ thống và quy trình triển khai cho **GymAI** — Nền tảng trợ lý AI hỗ trợ phân tích kỹ thuật tập gym (MediaPipe Pose client-side + LLM giải thích), ghi nhật ký tập luyện tự nhiên, theo dõi tiến độ và vòng duyệt chuyên môn của Huấn luyện viên (PT).
+
+Tài liệu là căn cứ kỹ thuật chính thức cho công tác phát triển, kiểm thử, tích hợp CI/CD và nghiệm thu đồ án.
 
 ### 1.2 Phạm vi hệ thống
 - **In-scope (Trong phạm vi):**
-  - Quản lý tài khoản và phân quyền 3 vai trò (MEMBER, TRAINER, ADMIN).
-  - Quản lý hồ sơ hội viên, thông số cơ thể và chỉ định PT.
-  - Trích xuất keypoints động tác qua MediaPipe ở client (Squat, Bench Press, Deadlift), gửi keypoints JSON lên server tính toán và LLM diễn đạt lại.
-  - Ghi nhật ký tập bằng câu nói tự nhiên (parse thành JSON qua LLM, ẩn danh PII).
-  - Vòng review của PT (Duyệt/sửa kết quả, gắn nhãn đo độ chính xác so với chuẩn PT).
-  - Theo dõi tiến độ (biểu đồ 1RM tính theo công thức Epley, cảnh báo chững tạ/bỏ tập).
-- **Out-of-scope (Ngoài phạm vi):**
-  - Đánh giá cấu trúc gen/xương phức tạp, tư vấn dinh dưỡng tự động chuyên sâu.
-  - Phân tích real-time qua webcam trực tiếp (chỉ hỗ trợ upload video/ảnh quay sẵn góc cố định).
-  - Hệ thống thanh toán trực tuyến qua cổng thanh toán thật (VNPay/Momo).
-  - Gửi email thật qua SMTP server thương mại (dùng mock logger ở môi trường dev).
-  - Ứng dụng di động native (chỉ phát triển web app responsive).
+  - Quản lý tài khoản, hồ sơ và phân quyền RBAC 3 vai trò chính (`MEMBER`, `TRAINER`, `ADMIN`).
+  - Đánh giá tư thế qua ảnh chụp cố định (`FRONT`/`SIDE`) bằng trích xuất keypoints client-side.
+  - Phân tích kỹ thuật video 3 bài tập cơ bản (`SQUAT`, `BENCH_PRESS`, `DEADLIFT`) qua keypoints client-side, Server tính toán chỉ số hình học và LLM diễn đạt góp ý.
+  - Ghi nhật ký tập bằng ngôn ngữ tự nhiên (text/speech-to-text), xử lý ẩn danh PII trước khi gửi LLM parse thành JSON cấu trúc.
+  - Vòng duyệt và phản hồi của PT (`PENDING_REVIEW` ──▶ `APPROVED`/`REVISED`/`REJECTED`), cơ chế tự động duyệt (`AUTO_APPROVED`) khi hội viên chưa có PT.
+  - Tính năng tạo Evaluation Set & Gắn nhãn lỗi chuẩn từ PT (`video_labels`) để đánh giá Precision/Recall của AI.
+  - Dashboard tiến độ (1RM Epley formula, RPE 1-10) và tác vụ ngầm (Scheduler) cảnh báo chững tạ (plateau > 3 tuần), tăng tải quá nhanh (>10%/tuần) hoặc bỏ tập (≥ 7 ngày).
+  - Dashboard Quản trị dành cho Admin (Quản lý người dùng, khóa/mở tài khoản, phân công PT, xem báo cáo độ chính xác AI).
+- **Out-of-scope (Ngoài phạm vi) `[Thay đổi so với v1.0: Giới hạn rõ ràng scope cho đồ án]`:**
+  - Phân tích video thời gian thực (Real-time streaming via WebSocket) hoặc xử lý video trực tiếp trên Server.
+  - Chẩn đoán y khoa, tư vấn chấn thương hoặc lập thực đơn dinh dưỡng tự động.
+  - Tích hợp cổng thanh toán trực tuyến thương mại (VNPay/ZaloPay).
+  - Gửi email/SMS thật (môi trường Dev/Staging sử dụng Mock Logger).
+  - Ứng dụng di động Native (chỉ tập trung Web App Responsive).
 
-### 1.3 Tổng quan ứng dụng
+### 1.3 Tổng quan hệ thống
 | Phân hệ | Công nghệ / Thành phần | Vai trò chi tiết |
 | :--- | :--- | :--- |
-| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS | Giao diện người dùng, chạy MediaPipe Pose trích xuất keypoints từ video/ảnh trên client |
-| **Backend** | Java 21, Spring Boot 3.x (Spring Web, Security, Data JPA) | Xử lý business logic, tính toán metric từ keypoints, quản lý session và phân quyền |
-| **AI/LLM module** | OpenAI/Gemini API (RestClient, Structured Outputs) | Parse nhật ký câu nói tự nhiên thành JSON, diễn đạt lại kết quả metric kỹ thuật đã tính sẵn |
-| **Cơ sở dữ liệu** | MySQL 8, Flyway Migration | Lưu trữ thông tin tài khoản, hồ sơ, nhật ký và kết quả phân tích |
-| **DevOps** | Docker Compose, Nginx, Cloudflare Tunnel | Đóng gói và triển khai ứng dụng lên VPS 2GB RAM |
+| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS | Giao diện Responsive UI, tích hợp `@mediapipe/pose` xử lý trích xuất keypoints trực tiếp trên trình duyệt client |
+| **Backend** | Java 21, Spring Boot 3.3.x (Spring Web, Security, Data JPA) | Xử lý Business Logic, Rule Engine tính toán metric hình học, quản lý phân quyền JWT, Scheduler |
+| **AI Integration** | OpenAI API / Gemini API via Spring `RestClient` | Module PiiMaskingService ẩn danh dữ liệu, parse NLP nhật ký tập và sinh phản hồi tự nhiên |
+| **Database** | MySQL 8.0 (InnoDB, utf8mb4), Flyway Migration | Lưu trữ dữ liệu quan hệ 11 bảng, đảm bảo toàn vẹn dữ liệu qua Foreign Keys |
+| **DevOps** | Docker Compose, Nginx Reverse Proxy, Cloudflare Tunnel | Đóng gói Container, định tuyến HTTPS, deploy VPS (2GB RAM, 1 CPU) |
 
 ### 1.4 Thuật ngữ và viết tắt
-| Thuật ngữ | Giải thích |
+| Thuật ngữ | Định nghĩa / Giải thích |
 | :--- | :--- |
-| **RBAC** | Role-Based Access Control — Kiểm soát truy cập dựa trên vai trò |
-| **JWT** | JSON Web Token — Chuẩn token xác thực người dùng |
-| **PII** | Personally Identifiable Information — Thông tin định danh cá nhân (Họ tên, SĐT, Email) |
-| **Keypoint** | Tọa độ các khớp xương (x, y, z, visibility) trích xuất từ MediaPipe |
-| **Rep** | Repetition — Một lần thực hiện hoàn chỉnh một động tác |
-| **1RM** | One Rep Max — Sức mạnh tối đa có thể thực hiện trong 1 lần (Công thức Epley: $\text{1RM} = \text{weight} \times (1 + \frac{\text{reps}}{30})$) |
+| **RBAC** | Role-Based Access Control — Mô hình kiểm soát truy cập dựa trên vai trò |
+| **JWT** | JSON Web Token — Token xác thực không lưu trạng thái (Stateless Authentication) |
+| **PII** | Personally Identifiable Information — Thông tin định danh cá nhân (Tên, Email, SĐT) |
+| **Keypoint** | Tọa độ khớp xương 2D/3D $(x, y, z, \text{visibility})$ từ MediaPipe Pose |
+| **Rep** | Repetition — Một lần thực hiện hoàn chỉnh động tác tập luyện |
+| **1RM** | One Rep Max — Mức tạ tối đa nâng được 1 rep (Tính theo Epley: $\text{1RM} = \text{weight} \times (1 + \frac{\text{reps}}{30})$) |
+| **RPE** | Rate of Perceived Exertion — Thang điểm cảm nhận sức lực (1–10) |
 | **ERD** | Entity Relationship Diagram — Sơ đồ quan hệ thực thể |
-| **UC** | Use Case — Trường hợp sử dụng |
+| **UC / FR / NFR** | Use Case / Functional Requirement / Non-Functional Requirement |
 
 ---
 
 ## 2. Yêu cầu tổng quan
-### 2.1 Sơ đồ quan hệ đối tượng (ERD) và Từ điển dữ liệu (11 bảng)
+
+### 2.1 Các bên liên quan & Stakeholders `[Bổ sung v1.0]`
+| Stakeholder | Mô tả vai trò | Quyền hạn chính |
+| :--- | :--- | :--- |
+| **Guest (Khách)** | Người dùng vãng lai chưa xác thực | Đăng ký tài khoản, Đăng nhập hệ thống |
+| **Member (Hội viên)** | Người tập gym trực tiếp sử dụng ứng dụng | Chụp ảnh tư thế, Upload keypoints video, Ghi nhật ký tập, Xem tiến độ & Cảnh báo |
+| **Trainer (PT)** | Huấn luyện viên phụ trách chuyên môn | Xem danh sách học viên, Duyệt/Sửa kết quả AI, Gắn nhãn lỗi chuẩn (`video_labels`) |
+| **Admin (Quản trị)** | Quản trị viên hệ thống | Quản lý người dùng (Khóa/Mở), Phân công PT cho Member, Xem Báo cáo độ chính xác AI |
+| **Scheduler** | Tác nhân hệ thống tự động | Chạy Cron Job ngầm hàng ngày để quét dữ liệu tiến độ và sinh Cảnh báo |
+
+### 2.2 Sơ đồ Quan hệ Thực thể (ERD) — 11 Bảng CSDL
+`[Thay đổi so với v1.0: Chuẩn hóa Foreign Key trỏ đúng user_id của member_profiles và trainer_profiles, bổ sung created_at cho video_labels]`
 
 ```mermaid
 erDiagram
-    users ||--o| member_profiles : "1-1"
-    users ||--o| trainer_profiles : "1-1"
-    trainer_profiles ||--o{ member_profiles : "trainer_id (1-N)"
-    member_profiles ||--o{ workout_sessions : "1-N"
-    member_profiles ||--o{ posture_analyses : "1-N"
-    member_profiles ||--o{ video_analyses : "1-N"
-    member_profiles ||--o{ progress_alerts : "1-N"
-    video_analyses ||--o{ rep_results : "1-N"
-    video_analyses ||--o{ video_labels : "1-N"
-    workout_sessions ||--o{ workout_sets : "1-N"
-    users ||--o{ video_analyses : "reviewed_by"
-    users ||--o{ workout_sessions : "reviewed_by"
-    users ||--o{ video_labels : "trainer_id"
-    users ||--o{ audit_logs : "actor_id"
+    users ||--o| member_profiles : "user_id (1-1)"
+    users ||--o| trainer_profiles : "user_id (1-1)"
+    users ||--o{ member_profiles : "trainer_id (1-N)"
+    users ||--o{ video_analyses : "member_id (1-N)"
+    users ||--o{ video_analyses : "reviewed_by (0-N)"
+    users ||--o{ posture_analyses : "member_id (1-N)"
+    users ||--o{ workout_sessions : "member_id (1-N)"
+    users ||--o{ workout_sessions : "reviewed_by (0-N)"
+    users ||--o{ progress_alerts : "member_id (1-N)"
+    users ||--o{ video_labels : "trainer_id (1-N)"
+    users ||--o{ audit_logs : "actor_id (1-N)"
+
+    video_analyses ||--o{ rep_results : "video_analysis_id (1-N)"
+    video_analyses ||--o{ video_labels : "video_analysis_id (1-N)"
+    workout_sessions ||--o{ workout_sets : "session_id (1-N)"
 ```
 
-#### Chi tiết 11 bảng CSDL:
-1. **`users`**: `id` (BIGINT PK), `email` (VARCHAR(150) UNIQUE NOT NULL), `password_hash` (VARCHAR(255) NOT NULL), `full_name` (VARCHAR(120) NOT NULL), `role` (ENUM('MEMBER','TRAINER','ADMIN') NOT NULL), `status` (ENUM('ACTIVE','LOCKED') NOT NULL DEFAULT 'ACTIVE'), `created_at`, `updated_at` (TIMESTAMP).
-2. **`member_profiles`**: `user_id` (BIGINT PK/FK -> users.id), `height_cm` (INT), `weight_kg` (DECIMAL(5,2)), `body_fat_pct` (DECIMAL(4,2)), `gender` (ENUM('MALE','FEMALE','OTHER')), `birth_year` (INT), `trainer_id` (BIGINT FK -> users.id, nullable).
-3. **`trainer_profiles`**: `user_id` (BIGINT PK/FK -> users.id), `specialty` (VARCHAR(100)), `bio` (TEXT).
-4. **`posture_analyses`**: `id` (BIGINT PK), `member_id` (BIGINT FK -> users.id), `view_type` (ENUM('FRONT','SIDE')), `keypoints_json` (JSON), `ratios_json` (JSON), `findings_json` (JSON), `ai_feedback` (TEXT), `created_at` (TIMESTAMP).
-5. **`video_analyses`**: `id` (BIGINT PK), `member_id` (BIGINT FK -> users.id), `exercise` (ENUM('SQUAT','BENCH_PRESS','DEADLIFT')), `fps` (INT), `frame_count` (INT), `keypoints_json` (JSON), `rep_count` (INT), `ai_feedback` (TEXT), `final_feedback` (TEXT), `status` (ENUM('PENDING_REVIEW','APPROVED','REVISED','REJECTED','AUTO_APPROVED')), `reviewed_by` (BIGINT FK -> users.id, nullable), `reviewed_at` (TIMESTAMP), `created_at` (TIMESTAMP).
-6. **`rep_results`**: `id` (BIGINT PK), `video_analysis_id` (BIGINT FK -> video_analyses.id ON DELETE CASCADE), `rep_index` (INT), `depth_ok` (BOOLEAN), `knee_valgus` (BOOLEAN), `back_rounding` (BOOLEAN), `asymmetry` (BOOLEAN), `duration_ms` (INT), `is_slow` (BOOLEAN), `ai_flagged` (BOOLEAN).
-7. **`workout_sessions`**: `id` (BIGINT PK), `member_id` (BIGINT FK -> users.id), `session_date` (DATE), `raw_text` (TEXT), `parsed_json` (JSON), `parse_attempts` (INT), `status` (ENUM('PARSE_FAILED','PENDING_REVIEW','APPROVED','REJECTED','AUTO_APPROVED')), `reviewed_by` (BIGINT FK -> users.id, nullable), `reviewed_at` (TIMESTAMP), `created_at` (TIMESTAMP).
-8. **`workout_sets`**: `id` (BIGINT PK), `session_id` (BIGINT FK -> workout_sessions.id ON DELETE CASCADE), `exercise` (VARCHAR(50)), `weight_kg` (DECIMAL(5,2)), `set_no` (INT), `reps` (INT), `rpe` (INT CHECK (rpe BETWEEN 1 AND 10)).
-9. **`progress_alerts`**: `id` (BIGINT PK), `member_id` (BIGINT FK -> users.id), `type` (ENUM('MISSED_SESSION','FAST_LOAD_INCREASE','PLATEAU')), `message` (TEXT), `is_read` (BOOLEAN DEFAULT FALSE), `created_at` (TIMESTAMP).
-10. **`video_labels`**: `id` (BIGINT PK), `video_analysis_id` (BIGINT FK -> video_analyses.id), `trainer_id` (BIGINT FK -> users.id), `rep_index` (INT), `error_type` (ENUM('SHALLOW_DEPTH','KNEE_VALGUS','BACK_ROUNDING','ASSYMETRY')), `is_error` (BOOLEAN).
-11. **`audit_logs`**: `id` (BIGINT PK), `actor_id` (BIGINT FK -> users.id), `action` (VARCHAR(100)), `entity` (VARCHAR(50)), `entity_id` (BIGINT), `created_at` (TIMESTAMP).
+#### Từ điển Dữ liệu Chi tiết (11 Bảng):
+1. **`users`**: Quản lý tài khoản và phân quyền.
+   - `id` (BIGINT PK AUTO_INCREMENT), `email` (VARCHAR(150) UNIQUE NOT NULL), `password_hash` (VARCHAR(255) NOT NULL), `full_name` (VARCHAR(120) NOT NULL), `role` (ENUM('MEMBER','TRAINER','ADMIN') NOT NULL), `status` (ENUM('ACTIVE','LOCKED') NOT NULL DEFAULT 'ACTIVE'), `created_at`, `updated_at` (TIMESTAMP).
+2. **`member_profiles`**: Thông tin cá nhân & chỉ số cơ thể của Member.
+   - `user_id` (BIGINT PK/FK -> users.id), `height_cm` (INT), `weight_kg` (DECIMAL(5,2)), `body_fat_pct` (DECIMAL(4,2)), `gender` (ENUM('MALE','FEMALE','OTHER')), `birth_year` (INT), `trainer_id` (BIGINT FK -> users.id, NULLABLE).
+3. **`trainer_profiles`**: Hồ sơ chuyên môn của PT.
+   - `user_id` (BIGINT PK/FK -> users.id), `specialty` (VARCHAR(100)), `bio` (TEXT).
+4. **`posture_analyses`**: Phân tích tư thế từ ảnh tĩnh.
+   - `id` (BIGINT PK AUTO_INCREMENT), `member_id` (BIGINT FK -> users.id), `view_type` (ENUM('FRONT','SIDE')), `keypoints_json` (JSON), `ratios_json` (JSON), `findings_json` (JSON), `ai_feedback` (TEXT), `created_at` (TIMESTAMP).
+5. **`video_analyses`**: Kết quả phân tích video kỹ thuật.
+   - `id` (BIGINT PK AUTO_INCREMENT), `member_id` (BIGINT FK -> users.id), `exercise` (ENUM('SQUAT','BENCH_PRESS','DEADLIFT')), `fps` (INT), `frame_count` (INT), `keypoints_json` (LONGTEXT/JSON), `rep_count` (INT), `ai_feedback` (TEXT), `final_feedback` (TEXT), `status` (ENUM('PENDING_REVIEW','APPROVED','REVISED','REJECTED','AUTO_APPROVED')), `reviewed_by` (BIGINT FK -> users.id, NULLABLE), `reviewed_at` (TIMESTAMP), `created_at` (TIMESTAMP).
+6. **`rep_results`**: Chi tiết lỗi kỹ thuật từng Rep.
+   - `id` (BIGINT PK AUTO_INCREMENT), `video_analysis_id` (BIGINT FK -> video_analyses.id ON DELETE CASCADE), `rep_index` (INT), `depth_ok` (BOOLEAN), `knee_valgus` (BOOLEAN), `back_rounding` (BOOLEAN), `asymmetry` (BOOLEAN), `duration_ms` (INT), `is_slow` (BOOLEAN), `ai_flagged` (BOOLEAN).
+7. **`workout_sessions`**: Nhật ký buổi tập dạng tự nhiên.
+   - `id` (BIGINT PK AUTO_INCREMENT), `member_id` (BIGINT FK -> users.id), `session_date` (DATE), `raw_text` (TEXT), `parsed_json` (JSON), `parse_attempts` (INT DEFAULT 1), `status` (ENUM('PARSE_FAILED','PENDING_REVIEW','APPROVED','REJECTED','AUTO_APPROVED')), `reviewed_by` (BIGINT FK -> users.id, NULLABLE), `reviewed_at` (TIMESTAMP), `created_at` (TIMESTAMP).
+8. **`workout_sets`**: Tập hợp các set tập chi tiết trích xuất từ nhật ký.
+   - `id` (BIGINT PK AUTO_INCREMENT), `session_id` (BIGINT FK -> workout_sessions.id ON DELETE CASCADE), `exercise` (VARCHAR(50)), `weight_kg` (DECIMAL(5,2)), `set_no` (INT), `reps` (INT), `rpe` (INT CHECK (rpe BETWEEN 1 AND 10)).
+9. **`progress_alerts`**: Thông báo & Cảnh báo tiến độ tập luyện.
+   - `id` (BIGINT PK AUTO_INCREMENT), `member_id` (BIGINT FK -> users.id), `type` (ENUM('MISSED_SESSION','FAST_LOAD_INCREASE','PLATEAU')), `message` (TEXT), `is_read` (BOOLEAN DEFAULT FALSE), `created_at` (TIMESTAMP).
+10. **`video_labels`**: Nhãn lỗi chuẩn do PT đánh giá (Evaluation Set).
+    - `id` (BIGINT PK AUTO_INCREMENT), `video_analysis_id` (BIGINT FK -> video_analyses.id), `trainer_id` (BIGINT FK -> users.id), `rep_index` (INT), `error_type` (ENUM('SHALLOW_DEPTH','KNEE_VALGUS','BACK_ROUNDING','ASYMMETRY')), `is_error` (BOOLEAN), `created_at` (TIMESTAMP DEFAULT CURRENT_TIMESTAMP), UNIQUE KEY `uk_video_rep_error` (`video_analysis_id`, `rep_index`, `error_type`).
+11. **`audit_logs`**: Nhật ký vết hệ thống bảo mật.
+    - `id` (BIGINT PK AUTO_INCREMENT), `actor_id` (BIGINT FK -> users.id), `action` (VARCHAR(100)), `entity` (VARCHAR(50)), `entity_id` (BIGINT), `created_at` (TIMESTAMP).
 
-### 2.2 Các bên liên quan và Use Case tổng quan
-| Tác nhân | Mô tả vai trò | Use Case liên quan |
-| :--- | :--- | :--- |
-| **Khách (Guest)** | Người dùng vãng lai chưa có tài khoản | UC-01 |
-| **Hội viên (Member)** | Người tập gym trực tiếp sử dụng hệ thống để ghi log và phân tích kỹ thuật | UC-01, UC-02, UC-03, UC-04, UC-05 |
-| **Huấn luyện viên (Trainer)** | PT quản lý hội viên, duyệt bài tập, gắn nhãn đánh giá độ chính xác | UC-01, UC-06, UC-07, UC-08 |
-| **Quản trị viên (Admin)** | Quản lý toàn hệ thống, phân công PT, khóa/mở tài khoản | UC-01, UC-09, UC-10 |
-| **Hệ thống tự động (Scheduler)** | Tác nhân chạy ngầm quét dữ liệu sinh cảnh báo | UC-11 |
+---
 
-### 2.3 Sơ đồ luồng (Flowcharts)
-#### a. Luồng phân tích video kỹ thuật:
+### 2.3 Sơ đồ chuyển trạng thái (State Diagrams) `[Thay đổi so với v1.0: Tách thành 3 sơ đồ riêng biệt]`
+
+#### a. Trạng thái Đánh giá Video (`video_analyses.status`):
 ```mermaid
-sequenceDiagram
-    participant M as Member (Client)
-    participant S as Server
-    participant AI as LLM Gateway
-    participant T as Trainer
-
-    M->>M: Chạy MediaPipe trích xuất Keypoints JSON
-    M->>S: Gửi Keypoints JSON + Bài tập
-    S->>S: Tính toán metric (độ sâu, gối đổ...)
-    S->>AI: Gửi metrics (Đã ẩn danh PII nếu có)
-    AI-->>S: Trả về JSON diễn đạt lại góp ý
-    alt Hội viên có PT (`trainer_id` != null)
-        S->>S: Lưu trạng thái PENDING_REVIEW
-        T->>S: Xem skeleton replay, duyệt/sửa nhận xét
-        S->>S: Chuyển APPROVED hoặc REVISED
-    else Hội viên chưa có PT
-        S->>S: Tự động chuyển AUTO_APPROVED
-    end
-    S-->>M: Trả kết quả hoàn thiện
+stateDiagram-v2
+    [*] --> PENDING_REVIEW : Member submit keypoints (Có PT)
+    [*] --> AUTO_APPROVED : Member submit keypoints (Không có PT)
+    PENDING_REVIEW --> APPROVED : PT duyệt giữ nguyên
+    PENDING_REVIEW --> REVISED : PT chỉnh sửa nhận xét
+    PENDING_REVIEW --> REJECTED : PT từ chối bài tập
+    APPROVED --> REVISED : PT cập nhật lại
+    REVISED --> APPROVED : PT chốt kết quả
 ```
 
-#### b. Luồng nhật ký tập câu nói tự nhiên:
+#### b. Trạng thái Nhật ký Tập luyện (`workout_sessions.status`):
 ```mermaid
-sequenceDiagram
-    participant M as Member
-    participant S as Server
-    participant AI as LLM Gateway
-    participant T as Trainer
-
-    M->>S: Gửi câu nói tự nhiên ("Squat 80kg 5x5...")
-    S->>S: PiiMaskingService ẩn danh PII
-    S->>AI: Gửi câu nói đã ẩn danh + Prompt cấu trúc JSON
-    AI-->>S: Trả JSON danh sách set/rep
-    S->>S: Validate Jackson + Bean Validation
-    alt JSON hợp lệ & Retry thành công
-        alt Có PT
-            S->>S: Lưu PENDING_REVIEW -> PT duyệt
-        else Không có PT
-            S->>S: Lưu AUTO_APPROVED
-        end
-    else Thất bại sau 2 lần retry
-        S->>S: Lưu PARSE_FAILED -> Member tự sửa thủ công trên UI
-    end
+stateDiagram-v2
+    [*] --> PARSE_FAILED : LLM parse lỗi quá 2 lần
+    [*] --> PENDING_REVIEW : LLM parse thành công (Có PT)
+    [*] --> AUTO_APPROVED : LLM parse thành công (Không có PT)
+    PARSE_FAILED --> PENDING_REVIEW : Member tự sửa tay & Submit
+    PENDING_REVIEW --> APPROVED : PT duyệt
+    PENDING_REVIEW --> REJECTED : PT từ chối
 ```
 
-### 2.4 Sơ đồ chuyển trạng thái (State Diagrams)
-- **`video_analyses.status` & `workout_sessions.status`:**
-  `PARSE_FAILED` / `PENDING_REVIEW` ──▶ `APPROVED` (PT duyệt nguyên văn) | `REVISED` (PT sửa) | `REJECTED` (Từ chối)
-  *(Nhánh tự động: Nếu không có PT, tự động chuyển `AUTO_APPROVED`)*
-- **`users.status`:**
-  `ACTIVE` ⇄ `LOCKED` (Admin thao tác)
+#### c. Trạng thái Tài khoản Người dùng (`users.status`):
+```mermaid
+stateDiagram-v2
+    [*] --> ACTIVE : Admin khởi tạo / Người dùng đăng ký
+    ACTIVE --> LOCKED : Admin khóa tài khoản (UC-10)
+    LOCKED --> ACTIVE : Admin mở khóa tài khoản
+```
 
-### 2.5 Phân quyền
-#### 2.5.1 Ma trận phân quyền UC × Vai trò
-| Mã UC | Tên Use Case | Khách | Member | Trainer | Admin | Scheduler |
+---
+
+### 2.4 Ma trận Phân quyền & Phân quyền Dữ liệu (RBAC)
+
+#### 2.4.1 Ma trận Use Case × Role:
+| Mã UC | Tên Use Case | Guest | Member | Trainer | Admin | Scheduler |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
-| UC-01 | Đăng ký / Đăng nhập | x | x | x | x | |
-| UC-02 | Chụp ảnh tư thế | | x | | | |
-| UC-03 | Phân tích video kỹ thuật | | x | | | |
-| UC-04 | Nhật ký tập câu nói | | x | | | |
-| UC-05 | Theo dõi tiến độ & Cảnh báo | | x | | | |
-| UC-06 | Duyệt góp ý AI (PT) | | | x | | |
-| UC-07 | Gắn nhãn đo độ chính xác | | | x | | |
-| UC-08 | Dashboard báo cáo % chính xác | | | x | | |
-| UC-09 | Phân công PT cho hội viên | | | | x | |
-| UC-10 | Khóa / Mở tài khoản | | | | x | |
-| UC-11 | Sinh cảnh báo tự động | | | | | x |
+| `UC-01` | Xác thực & Phân quyền (Auth) | ✓ | ✓ | ✓ | ✓ | |
+| `UC-02` | Chụp ảnh tư thế (Posture) | | ✓ | | | |
+| `UC-03` | Phân tích Video kỹ thuật | | ✓ | | | |
+| `UC-04` | Ghi nhật ký tập bằng NLP | | ✓ | | | |
+| `UC-05` | Theo dõi tiến độ & Cảnh báo | | ✓ | | | |
+| `UC-06` | PT Duyệt / Sửa nhận xét | | | ✓ | | |
+| `UC-07` | PT Gắn nhãn lỗi chuẩn (Evaluation Set) | | | ✓ | | |
+| `UC-08` | Dashboard & Báo cáo Admin / PT | | | ✓ | ✓ | |
+| `UC-09` | Phân công PT cho Member | | | | ✓ | |
+| `UC-10` | Khóa / Mở tài khoản người dùng | | | | ✓ | |
+| `UC-11` | Tác vụ ngầm sinh Cảnh báo | | | | | ✓ |
 
-#### 2.5.2 Phân quyền dữ liệu
-- **Member:** Chỉ được CRUD dữ liệu cá nhân (`member_profiles`, `workout_sessions`, `video_analyses` của chính mình).
-- **Trainer:** Chỉ được xem và duyệt dữ liệu của các hội viên có `trainer_id` trỏ đến `user_id` của mình. Riêng `weight_kg` và `body_fat_pct` bảo mật theo `NFR-S04`.
-- **Admin:** Toàn quyền quản lý hệ thống, phân công PT, khóa tài khoản.
+#### 2.4.2 Quy tắc Phân quyền Dữ liệu (Data Isolation):
+- **Member:** Chỉ truy vấn/thao tác trên các bản ghi có `member_id` trùng khớp với `user.id` của chính mình.
+- **Trainer:** Chỉ truy vấn/thao tác dữ liệu của Member được gán qua `member_profiles.trainer_id = user.id`. Ngoại lệ: Chỉ số cân nặng (`weight_kg`) và mỡ (`body_fat_pct`) được bảo mật theo `NFR-S04`.
+- **Admin:** Toàn quyền xem báo cáo tổng quan, quản lý danh sách tài khoản và thực hiện phân công PT.
 
-### 2.6 Site Map (Route dự kiến)
-- **Công khai:** `/` (Trang chủ), `/login` (Đăng nhập), `/register` (Đăng ký).
-- **Hội viên (Member):** `/app/profile` (Hồ sơ), `/app/posture` (Đánh giá tư thế), `/app/video` (Phân tích video), `/app/logs` (Nhật ký), `/app/progress` (Tiến độ), `/app/alerts` (Cảnh báo).
-- **Huấn luyện viên (Trainer):** `/pt/members` (DS hội viên), `/pt/reviews` (Duyệt bài tập), `/pt/labels` (Gắn nhãn độ chính xác).
-- **Quản trị (Admin):** `/admin/users` (Quản lý tài khoản), `/admin/assignments` (Phân công PT).
+---
 
-### 2.7 Quy tắc nghiệp vụ (Business Rules)
-| Mã BR | Quy tắc nghiệp vụ | Áp dụng UC |
+### 2.5 Quy tắc Nghiệp vụ (Business Rules - BR) `[Bổ sung v1.0]`
+- **`BR-01` (Bài tập hỗ trợ):** Hệ thống chỉ phân tích 3 bài tập cơ bản: `SQUAT`, `BENCH_PRESS`, `DEADLIFT`.
+- **`BR-02` (Xử lý Video/Ảnh):** Client trích xuất Keypoints qua MediaPipe Pose và gửi JSON lên Server. Server **tuyệt đối không nhận hoặc lưu trữ file video/ảnh gốc**.
+- **`BR-03` (Bảo mật PII):** Mọi văn bản nhật ký hoặc dữ liệu gửi tới LLM API bên ngoài phải qua `PiiMaskingService` để che các thông tin nhạy cảm (Tên, Email, SĐT, Địa chỉ).
+- **`BR-04` (Quy trình Duyệt PT):** 
+  - Nếu Member có PT (`trainer_id IS NOT NULL`), bản ghi lưu trạng thái `PENDING_REVIEW`.
+  - Nếu Member chưa có PT (`trainer_id IS NULL`), bản ghi tự động nhận trạng thái `AUTO_APPROVED`.
+- **`BR-05` (Quy tắc Cảnh báo Scheduler):**
+  - **Bỏ tập (MISSED_SESSION):** Không có nhật ký tập luyện trong $\ge 7$ ngày liên tiếp.
+  - **Tăng tải quá nhanh (FAST_LOAD_INCREASE):** Mức tạ bài tập chính tăng $> 10\%$ trong vòng 1 tuần.
+  - **Chững tạ (PLATEAU):** Chỉ số 1RM của bài tập chính không tăng quá $1.5\%$ liên tục trong $\ge 3$ tuần (`[Thay đổi v1.0: Định nghĩa rõ tham số Plateau]`).
+- **`BR-06` (Công thức 1RM Epley):** Sức mạnh tối đa ước tính được tính theo công thức: $\text{1RM} = \text{weight} \times \left(1 + \frac{\text{reps}}{30}\right)$.
+- **`BR-07` (Mặc định Tài khoản):** Tài khoản đăng ký mới mặc định nhận role `MEMBER` và trạng thái `ACTIVE`.
+- **`BR-08` (Cơ chế Retry NLP):** Quá trình parse nhật ký qua LLM hỗ trợ tối đa 2 lần retry. Nếu thất bại, chuyển trạng thái `PARSE_FAILED` để người dùng chỉnh sửa thủ công.
+- **`BR-09` (Thang điểm RPE):** Chỉ số RPE nhận giá trị nguyên trong khoảng $[1, 10]$.
+- **`BR-10` (Múi giờ):** Toàn bộ dữ liệu ngày giờ lưu trữ và hiển thị theo chuẩn UTC+7.
+
+---
+
+### 2.6 Yêu cầu Phi chức năng (NFRs) `[Khôi phục v1.0 & Bổ sung NFR mới]`
+- **`NFR-P01` (Thời gian phản hồi API):** 95% API request CRUD đạt phản hồi $< 500\text{ms}$ ở tải chuẩn ($100$ CCU).
+- **`NFR-P02` (Hiệu năng Client MediaPipe):** Tốc độ trích xuất khung xương trên trình duyệt client đạt $\ge 15\text{ FPS}$ trên các thiết bị hỗ trợ WebGL/WebGPU.
+- **`NFR-S01` (Bảo mật Mật khẩu & Token):** Mật khẩu mã hóa bằng BCrypt ($Cost = 10$). Auth Token dùng JWT HS256 với thời hạn 24 giờ.
+- **`NFR-S02` (Bảo mật LLM Gateway):** Không truyền dữ liệu định danh (PII) qua các dịch vụ LLM bên thứ ba.
+- **`NFR-S03` (Toàn vẹn CSDL):** Tất cả tác vụ ghi liên quan đến nhiều bảng phải chạy dưới giao thức `@Transactional`.
+- **`NFR-S04` (Quyền riêng tư Dữ liệu Nhạy cảm):** Chỉ số cân nặng và mỡ cơ thể chỉ chủ tài khoản, PT trực tiếp và Admin có quyền truy xuất.
+- **`NFR-S05` (Không lưu Video trên Server):** Server không được lưu trữ dữ liệu video/ảnh gốc dưới bất kỳ hình thức nào.
+- **`NFR-S06` (Giới hạn Tần suất Rate Limiting) `[Mới]`:** Giới hạn 60 requests/phút/IP đối với các API thông thường và 10 requests/phút đối với API gọi LLM.
+- **`NFR-S07` (Chống lỗ hổng Web) `[Mới]`:** Chống các lỗ hổng OWASP Top 10 (SQL Injection via JPA Param, XSS via HTML Escaping, CSRF via Stateless JWT).
+- **`NFR-R01` (Độ tin cậy & Chống lỗi):** Hệ thống có cơ chế Fallback Circuit Breaker / Retry khi LLM API bị timeout quá 5 giây.
+- **`NFR-R02` (Khôi phục CSDL) `[Mới]`:** Hệ thống sao lưu CSDL tự động hàng ngày (Daily MySQL Dump).
+- **`NFR-U01` (Khả năng Sử dụng):** Giao diện Responsive chuẩn Mobile-first, đạt điểm WCAG Accessibility cơ bản, hỗ trợ tiếng Việt.
+- **`NFR-M01` (Khả năng Bảo trì):** Mã nguồn tuân thủ kiến trúc 3 tầng (Controller - Service - Repository), Dockerized 100%.
+
+---
+
+## 3. Bảng Yêu cầu Hệ thống (System Requirements) `[Khôi phục toàn bộ từ v1.0]`
+
+### 3.1 Nhóm Xác thực & Người dùng (AUTH)
+| Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
+| :---: | :--- | :--- | :---: |
+| `AUTH-01` | Đăng ký tài khoản | Đăng ký tài khoản mới bằng Email, Password, Họ tên. Mặc định Role `MEMBER`. | High |
+| `AUTH-02` | Đăng nhập JWT | Xác thực tài khoản, trả về JWT Access Token kèm thông tin Role. | High |
+| `AUTH-03` | Phân quyền RBAC | Spring Security Interceptor kiểm tra Role và Scope trước khi thực thi API. | High |
+| `AUTH-04` | Xem & Cập nhật Hồ sơ | Cho phép người dùng cập nhật thông số chiều cao, cân nặng, tỷ lệ mỡ. | Medium |
+
+### 3.2 Nhóm Phân tích Tư thế (POSE)
+| Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
+| :---: | :--- | :--- | :---: |
+| `POSE-01` | Chụp/Upload ảnh tư thế | Client gọi MediaPipe trích keypoints ảnh `FRONT`/`SIDE`, gửi JSON lên Server. | Medium |
+| `POSE-02` | Tính chỉ số hình học tư thế | Server tự tính `ratios_json` và `findings_json` (FORWARD_HEAD, SHOULDER_MISALIGNMENT). `[Thay đổi v1.0]` | Medium |
+| `POSE-03` | LLM Nhận xét tư thế | Server gửi chỉ số cho LLM để tạo bài đánh giá bằng văn bản tự nhiên. | Medium |
+
+### 3.3 Nhóm Phân tích Video Kỹ thuật (VIDEO)
+| Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
+| :---: | :--- | :--- | :---: |
+| `VIDEO-01` | Trích xuất Keypoints Client | Frontend chạy MediaPipe Pose trên video, trích xuất chuỗi Keypoints JSON theo frame. | High |
+| `VIDEO-02` | Tính toán Lỗi kỹ thuật | Server Rule Engine tính lỗi góc (Độ sâu Squat, Gối đổ Valgus, Cong lưng Back Rounding). | High |
+| `VIDEO-03` | Lưu bản ghi & Chờ duyệt | Lưu `video_analyses` và `rep_results`, gán trạng thái `PENDING_REVIEW` hoặc `AUTO_APPROVED`. | High |
+| `VIDEO-04` | PT Review & Chỉnh sửa | PT xem Skeleton Replay, bấm Duyệt (`APPROVED`), Sửa (`REVISED`), hoặc Từ chối (`REJECTED`). | High |
+| `VIDEO-05` | PT Gắn nhãn Evaluation Set | PT đánh dấu lỗi thực tế trên từng Rep (`video_labels`) để đo độ chính xác AI. | Medium |
+
+### 3.4 Nhóm Nhật ký Tập luyện NLP (LOG)
+| Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
+| :---: | :--- | :--- | :---: |
+| `LOG-01` | Nhập câu nói tự nhiên | Hỗ trợ nhập chuỗi văn bản mô tả buổi tập (ví dụ: "Bench press 70kg 8 rep 3 set rpe 8"). | High |
+| `LOG-02` | Ẩn danh PII | `PiiMaskingService` lọc che thông tin cá nhân trước khi gọi LLM API. | High |
+| `LOG-03` | LLM Structured Output | Tích hợp LLM API parse câu nói thành cấu trúc JSON danh sách các Set/Rep/Weight/RPE. | High |
+| `LOG-04` | Xử lý lỗi Parse NLP | Tự động Retry 2 lần nếu sai JSON Schema. Nếu quá 2 lần, chuyển `PARSE_FAILED` cho người dùng sửa tay. | High |
+
+### 3.5 Nhóm Tiến độ & Cảnh báo (PROG)
+| Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
+| :---: | :--- | :--- | :---: |
+| `PROG-01` | Tính toán chỉ số 1RM | Tự động tính 1RM cho từng buổi tập theo công thức Epley. | High |
+| `PROG-02` | Biểu đồ Tiến độ 1RM | Render biểu đồ tiến độ 1RM theo thời gian trên UI Member qua Recharts. | Medium |
+| `PROG-03` | Scheduler quét Cảnh báo | Cron job 00:00 hàng ngày kiểm tra điều kiện bỏ tập, tăng tải quá nhanh, chững tạ. | High |
+
+### 3.6 Nhóm Quản trị & Báo cáo (ADMIN / ACC)
+| Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
+| :---: | :--- | :--- | :---: |
+| `ACC-01` | Khóa / Mở tài khoản | Admin đổi trạng thái `ACTIVE` ⇄ `LOCKED` cho tài khoản người dùng. | High |
+| `ACC-02` | Phân công PT | Admin gán `trainer_id` cho hồ sơ của Member. | High |
+| `ACC-03` | Dashboard Báo cáo Độ chính xác | Hiển thị thông số Precision, Recall của AI so với nhãn chuẩn PT từ `video_labels`. | Medium |
+
+---
+
+## 4. Đặc tả Chi tiết các Use Case (UC Specs)
+
+### 4.1 UC-01: Xác thực & Quản lý Tài khoản (Auth)
+- **Tác nhân:** Guest, Member, Trainer, Admin.
+- **Pre-condition:** Hệ thống hoạt động, người dùng có kết nối mạng.
+- **Post-condition:** Đăng nhập thành công trả về JWT Token và thông tin User Profile.
+- **Luồng cơ bản:**
+  1. Người dùng gửi yêu cầu Đăng ký (`/api/v1/auth/register`) hoặc Đăng nhập (`/api/v1/auth/login`).
+  2. Server kiểm tra định dạng email và mật khẩu.
+  3. Khi đăng ký: Server hash password bằng BCrypt, lưu `users` với role `MEMBER`, `status = ACTIVE` (BR-07).
+  4. Khi đăng nhập: Server xác thực password hash, sinh JWT Token chứa claims (`userId`, `role`).
+- **Luồng ngoại lệ:** 
+  - Email đã tồn tại ──▶ Trả lỗi `409 Conflict` (`MSG-08`).
+  - Sai mật khẩu ──▶ Trả lỗi `401 Unauthorized` (`MSG-09`).
+  - Tài khoản bị khóa (`status = LOCKED`) ──▶ Trả lỗi `403 Forbidden` (`MSG-04`).
+
+---
+
+### 4.2 UC-02: Chụp & Phân tích Tư thế Ảnh tĩnh (Posture Analysis)
+- **Tác nhân:** Member.
+- **Pre-condition:** Đã đăng nhập vai trò `MEMBER`.
+- **Post-condition:** Lưu kết quả phân tích vào bảng `posture_analyses`.
+- **Luồng cơ bản `[Thay đổi so với v1.0: Server tính tỷ lệ & phát hiện lỗi trước, LLM diễn đạt sau]`:**
+  1. Member upload ảnh tư thế và chọn góc nhìn (`FRONT` hoặc `SIDE`).
+  2. Client chạy MediaPipe Pose trích xuất tọa độ Keypoints JSON.
+  3. Client gửi `keypoints_json` + `view_type` lên Server API `POST /api/v1/posture/analyze`.
+  4. Server Rule Engine tự động tính toán các tỷ lệ hình học (`ratios_json`) và xác định danh sách phát hiện lỗi (`findings_json`, ví dụ: `FORWARD_HEAD`, `SHOULDER_MISALIGNMENT`).
+  5. Server gửi `ratios_json` và `findings_json` sang LLM API để tạo đoạn văn bản nhận xét tự nhiên (`ai_feedback`).
+  6. Server lưu toàn bộ dữ liệu vào `posture_analyses` và trả kết quả cho Client.
+- **Luồng ngoại lệ:** Không phát hiện khung xương người ──▶ Báo lỗi `MSG-02`.
+
+---
+
+### 4.3 UC-03: Phân tích Video Kỹ thuật (Video Analysis)
+- **Tác nhân:** Member.
+- **Pre-condition:** Đã đăng nhập vai trò `MEMBER`.
+- **Post-condition:** Tạo bản ghi `video_analyses` và danh sách `rep_results`.
+- **Luồng cơ bản:**
+  1. Member chọn bài tập (`SQUAT`/`BENCH_PRESS`/`DEADLIFT`) và tải video lên trang Web UI.
+  2. Client chạy MediaPipe Pose trích xuất chuỗi Keypoints JSON từng frame trên trình duyệt.
+  3. Client gửi `keypoints_json`, `exercise`, `fps`, `frame_count` lên Server `POST /api/v1/video/analyze`.
+  4. Server Rule Engine phân tích góc gập khớp qua từng Rep, tính các chỉ số kỹ thuật: `depth_ok`, `knee_valgus`, `back_rounding`, `asymmetry`.
+  5. Server gửi các chỉ số đã tính sang LLM API để tổng hợp thành lời khuyên tổng quan (`ai_feedback`).
+  6. Server kiểm tra phân công PT:
+     - Nếu Member có PT (`trainer_id IS NOT NULL`) ──▶ Đặt `status = PENDING_REVIEW`.
+     - Nếu Member chưa có PT (`trainer_id IS NULL`) ──▶ Đặt `status = AUTO_APPROVED`.
+  7. Lưu DB và trả về kết quả cho Member.
+- **Luồng ngoại lệ:** Video không đủ tiêu chuẩn (không thấy khớp) ──▶ Trả lỗi `MSG-02`.
+
+---
+
+### 4.4 UC-04: Ghi Nhật ký Tập bằng Ngôn ngữ Tự nhiên (Workout Log)
+- **Tác nhân:** Member.
+- **Pre-condition:** Đã đăng nhập vai trò `MEMBER`.
+- **Post-condition:** Lưu bản ghi `workout_sessions` và các `workout_sets`.
+- **Luồng cơ bản:**
+  1. Member nhập đoạn văn bản mô tả buổi tập (hoặc nói qua Speech-to-Text).
+  2. Server chạy `PiiMaskingService` ẩn danh các thông tin cá nhân (BR-03).
+  3. Server gọi LLM API với Structured Output prompt để parse chuỗi văn bản thành JSON.
+  4. Server validate JSON Schema thu được.
+  5. Nếu hợp lệ: Lưu `workout_sessions` và danh sách `workout_sets` tương ứng (`status = PENDING_REVIEW` hoặc `AUTO_APPROVED`).
+- **Luồng ngoại lệ:** LLM trả về sai cấu trúc JSON hoặc timeout ──▶ Server retry tối đa 2 lần. Sau 2 lần thất bại, lưu bản ghi `workout_sessions` với trạng thái `PARSE_FAILED` (`parse_attempts = 2`), báo lỗi `MSG-05` để Member tự sửa tay trên UI.
+
+---
+
+### 4.5 UC-05: Theo dõi Tiến độ & Cảnh báo (Progress & Alerts)
+- **Tác nhân:** Member.
+- **Pre-condition:** Đã đăng nhập vai trò `MEMBER`.
+- **Post-condition:** Hiển thị biểu đồ tiến độ 1RM và danh sách cảnh báo.
+- **Luồng cơ bản:**
+  1. Member truy cập trang Tiến độ `/app/progress`.
+  2. Server lấy danh sách `workout_sets`, tự động tính toán chỉ số 1RM từng buổi tập theo công thức Epley (BR-06).
+  3. Server lấy danh sách các cảnh báo chưa đọc từ `progress_alerts`.
+  4. Client render biểu đồ 1RM thời gian thực qua Recharts và hiển thị thông báo.
+
+---
+
+### 4.6 UC-06: PT Duyệt & Chỉnh sửa Đánh giá (Trainer Review)
+- **Tác nhân:** Trainer.
+- **Pre-condition:** Đã đăng nhập vai trò `TRAINER`.
+- **Post-condition:** Cập nhật trạng thái `video_analyses` hoặc `workout_sessions` thành `APPROVED`, `REVISED`, hoặc `REJECTED`.
+- **Luồng cơ bản:**
+  1. Trainer mở trang Duyệt bài `/pt/reviews`, hệ thống hiển thị danh sách bài tập đang `PENDING_REVIEW` của các Member thuộc quyền phụ trách.
+  2. Trainer bấm chọn bài tập, xem `SkeletonReplay` 2D (dựng từ `keypoints_json`) và đọc nhận xét từ AI.
+  3. Trainer đưa ra quyết định:
+     - **Bấm Duyệt (`APPROVED`):** Giữ nguyên nhận xét của AI.
+     - **Bấm Sửa (`REVISED`):** Nhập thêm/sửa nhận xét chuyên môn vào `final_feedback`.
+     - **Bấm Từ chối (`REJECTED`):** Đánh dấu bài tập không hợp lệ.
+  4. Server cập nhật CSDL và gửi thông báo cho Member (`MSG-07`).
+
+---
+
+### 4.7 UC-07: Gắn nhãn Lỗi chuẩn Evaluation Set (Accuracy Labeling)
+- **Tác nhân:** Trainer.
+- **Pre-condition:** Đã đăng nhập vai trò `TRAINER`.
+- **Post-condition:** Lưu/Cập nhật bản ghi vào bảng `video_labels`.
+- **Luồng cơ bản `[Thay đổi v1.0: Tính năng tạo bộ dữ liệu chuẩn ẩn danh cho hệ thống]`:**
+  1. Trainer truy cập giao diện Gắn nhãn `/pt/labels`.
+  2. Trainer chọn bài tập đã phân tích, xem lại `SkeletonReplay` theo từng Rep.
+  3. Trainer đánh dấu nhãn thực tế cho từng lỗi (`SHALLOW_DEPTH`, `KNEE_VALGUS`, `BACK_ROUNDING`, `ASYMMETRY`) với trạng thái `is_error` (True/False).
+  4. Server lưu dữ liệu vào bảng `video_labels` (đảm bảo Constraint Unique theo `video_analysis_id` + `rep_index` + `error_type`).
+
+---
+
+### 4.8 UC-08: Dashboard Báo cáo Độ chính xác AI & Quản trị (Admin/Trainer Dashboard)
+- **Tác nhân:** Admin, Trainer.
+- **Pre-condition:** Đã đăng nhập vai trò `ADMIN` hoặc `TRAINER`.
+- **Post-condition:** Hiển thị chỉ số độ chính xác AI (Precision / Recall).
+- **Luồng cơ bản `[Thay đổi v1.0: Xác định rõ tác nhân Admin/Trainer và thuật toán so sánh]`:**
+  1. Tác nhân truy cập Dashboard `/admin/dashboard` hoặc `/pt/dashboard`.
+  2. Server thực hiện truy vấn so sánh giá trị `ai_flagged` trong `rep_results` với `is_error` chuẩn trong `video_labels`.
+  3. Server tính toán chỉ số:
+     $$\text{Precision} = \frac{TP}{TP + FP}, \quad \text{Recall} = \frac{TP}{TP + FN}$$
+  4. Hiển thị báo cáo thống kê dưới dạng biểu đồ phần trăm độ chính xác cho từng loại lỗi.
+
+---
+
+### 4.9 UC-09: Phân công PT cho Hội viên (PT Assignment)
+- **Tác nhân:** Admin.
+- **Pre-condition:** Đã đăng nhập vai trò `ADMIN`.
+- **Post-condition:** Cập nhật `trainer_id` trong `member_profiles`.
+- **Luồng cơ bản:**
+  1. Admin mở trang `/admin/assignments`.
+  2. Chọn Member từ danh sách và chọn PT từ Dropdown.
+  3. Bấm "Lưu phân công", Server cập nhật cột `trainer_id` tương ứng trong `member_profiles` và ghi `audit_logs`.
+
+---
+
+### 4.10 UC-10: Khóa / Mở tài khoản Người dùng (User Management)
+- **Tác nhân:** Admin.
+- **Pre-condition:** Đã đăng nhập vai trò `ADMIN`.
+- **Post-condition:** Trạng thái user thay đổi `ACTIVE` ⇄ `LOCKED`.
+- **Luồng cơ bản:**
+  1. Admin mở trang Quản lý tài khoản `/admin/users`.
+  2. Tìm kiếm người dùng theo Email/Tên và bấm nút "Khóa" hoặc "Mở khóa".
+  3. Server gửi API `PATCH /api/v1/admin/users/{id}/status`, cập nhật `users.status`.
+  4. Nếu bị khóa, toàn bộ JWT Token hiện tại của user đó sẽ bị từ chối ở các yêu cầu tiếp theo (`MSG-04`).
+
+---
+
+### 4.11 UC-11: Sinh Cảnh báo Tự động (Scheduler Task)
+- **Tác nhân:** Scheduler (Hệ thống ngầm).
+- **Pre-condition:** Cron job kích hoạt vào lúc 00:00 UTC+7 hàng ngày.
+- **Post-condition:** Sinh các bản ghi tương ứng trong `progress_alerts`.
+- **Luồng cơ bản:**
+  1. Scheduler quét toàn bộ Member trong hệ thống.
+  2. Áp dụng quy tắc `BR-05`:
+     - Bỏ tập $\ge 7$ ngày ──▶ Sinh alert `MISSED_SESSION`.
+     - Tăng tạ $> 10\%$/tuần ──▶ Sinh alert `FAST_LOAD_INCREASE`.
+     - Chững tạ 1RM $\ge 3$ tuần ──▶ Sinh alert `PLATEAU`.
+  3. Lưu các cảnh báo mới vào `progress_alerts`.
+
+---
+
+## 5. Thiết kế API & Xử lý Lỗi (API Design & Error Handling) `[Bổ sung v1.0]`
+
+### 5.1 Danh sách RESTful API Endpoints
+| HTTP Method | API Endpoint | Mô tả chức năng | Quyền truy cập (Role) |
+| :---: | :--- | :--- | :---: |
+| `POST` | `/api/v1/auth/register` | Đăng ký tài khoản mới | Public |
+| `POST` | `/api/v1/auth/login` | Đăng nhập nhận JWT Token | Public |
+| `GET` | `/api/v1/users/me` | Lấy thông tin cá nhân hiện tại | Authenticated |
+| `POST` | `/api/v1/posture/analyze` | Gửi keypoints ảnh tư thế | MEMBER |
+| `POST` | `/api/v1/video/analyze` | Gửi keypoints video kỹ thuật | MEMBER |
+| `GET` | `/api/v1/video/analyses` | Xem lịch sử phân tích video | MEMBER, TRAINER |
+| `POST` | `/api/v1/workout-logs` | Ghi nhật ký tập tự nhiên | MEMBER |
+| `GET` | `/api/v1/workout-logs` | Xem danh sách nhật ký tập | MEMBER, TRAINER |
+| `GET` | `/api/v1/progress/metrics` | Lấy chỉ số tiến độ 1RM & Cảnh báo | MEMBER |
+| `GET` | `/api/v1/pt/reviews/pending` | Lấy danh sách bài tập chờ PT duyệt | TRAINER |
+| `PUT` | `/api/v1/pt/reviews/{id}` | PT Duyệt / Chỉnh sửa đánh giá | TRAINER |
+| `POST` | `/api/v1/pt/labels` | PT Gắn nhãn lỗi chuẩn | TRAINER |
+| `GET` | `/api/v1/admin/users` | Quản lý danh sách tài khoản | ADMIN |
+| `PATCH` | `/api/v1/admin/users/{id}/status` | Khóa / Mở khóa tài khoản | ADMIN |
+| `POST` | `/api/v1/admin/assignments` | Phân công PT cho Member | ADMIN |
+| `GET` | `/api/v1/admin/accuracy-report` | Xem Báo cáo độ chính xác AI | ADMIN, TRAINER |
+
+### 5.2 Mã Lỗi HTTP Chuẩn Hệ thống
+| Mã HTTP | Tên Mã Lỗi | Giải thích & Ngữ cảnh |
 | :---: | :--- | :--- |
-| `BR-01` | Chỉ hỗ trợ 3 bài tập chính: Squat, Bench Press, Deadlift. | UC-03, 06, 07 |
-| `BR-02` | MediaPipe chạy client-side, server tuyệt đối không nhận video, chỉ nhận keypoints JSON. | UC-02, 03 |
-| `BR-03` | Ẩn danh PII trước khi gửi dữ liệu sang LLM API. | UC-04 |
-| `BR-04` | Kết quả AI phải qua PT duyệt (`APPROVED`/`REVISED`). Nếu hội viên không có PT (`trainer_id IS NULL`), hệ thống tự động gán `AUTO_APPROVED`. | UC-03, 04, 06 |
-| `BR-05` | Cảnh báo tự động: Bỏ buổi tập ≥ 7 ngày hoặc tăng tải trọng tạ > 10%/tuần. | UC-05, 11 |
-| `BR-06` | Công thức tính 1RM: $\text{1RM} = \text{weight} \times (1 + \frac{\text{reps}}{30})$. | UC-05 |
-| `BR-07` | Đăng ký tài khoản mới mặc định có role `MEMBER` và trạng thái `ACTIVE`. | UC-01 |
-| `BR-08` | Retry parse JSON tối đa 2 lần khi gọi LLM; nếu vẫn lỗi, chuyển trạng thái `PARSE_FAILED` để member tự sửa thủ công. | UC-04 |
-| `BR-09` | Chỉ số RPE (Rate of Perceived Exertion) nhận giá trị nguyên từ 1 đến 10. | UC-04 |
-| `BR-10` | Mọi mốc thời gian ghi nhận theo múi giờ `UTC+7`. | Toàn hệ thống |
-
-### 2.8 Yêu cầu phi chức năng (NFR)
-- **NFR-P01 (Hiệu năng API):** Các API CRUD phản hồi dưới 500ms ở điều kiện tải bình thường.
-- **NFR-P02 (Hiệu năng Client):** Quá trình chạy MediaPipe trích xuất keypoints phụ thuộc cấu hình phần cứng thiết bị client (khuyến nghị trình duyệt Chrome/Edge trên PC/Mobile đời mới).
-- **NFR-S01 (Bảo mật mật khẩu):** Mật khẩu mã hóa bằng BCrypt; JWT có thời hạn và lưu biến môi trường.
-- **NFR-S02 (Bảo mật LLM):** Không truyền PII sang LLM bên ngoài.
-- **NFR-S03 (Toàn vẹn CSDL):** Thao tác ghi dữ liệu thực hiện trong `@Transactional`.
-- **NFR-S04 (Bảo mật dữ liệu cá nhân):** Chỉ số cân nặng (`weight_kg`) và tỷ lệ mỡ (`body_fat_pct`) chỉ chủ tài khoản, PT phụ trách và Admin mới có quyền xem.
-- **NFR-S05 (Không lưu video):** Server không lưu trữ file video gốc của người dùng sau khi đã trích xuất xong keypoints.
-- **NFR-R01 (Độ tin cậy):** Hệ thống có cơ chế Fallback/Retry khi LLM timeout hoặc trả sai JSON Schema.
-- **NFR-U01 (Trải nghiệm):** Giao diện responsive trên mobile/desktop, trực quan, hỗ trợ tiếng Việt.
-- **NFR-M01 (Bảo trì):** Đóng gói bằng Docker Compose, phân tầng kiến trúc rõ ràng (Controller -> Service -> Repository).
+| `400` | `BAD_REQUEST` | Dữ liệu đầu vào sai định dạng hoặc thiếu trường bắt buộc |
+| `401` | `UNAUTHORIZED` | JWT Token không hợp lệ, hết hạn hoặc sai mật khẩu |
+| `403` | `FORBIDDEN` | Không có quyền truy cập tài nguyên (Ví dụ: Member xem dữ liệu người khác, Tài khoản bị LOCKED) |
+| `404` | `NOT_FOUND` | Không tìm thấy tài nguyên yêu cầu trong CSDL |
+| `409` | `CONFLICT` | Trùng lặp dữ liệu UNIQUE (Ví dụ: Email đã tồn tại) |
+| `422` | `UNPROCESSABLE_ENTITY` | Lỗi nghiệp vụ (Ví dụ: Keypoints JSON không đủ điều kiện phân tích) |
+| `429` | `TOO_MANY_REQUESTS` | Vượt quá giới hạn Rate Limit request |
+| `500` | `INTERNAL_SERVER_ERROR` | Lỗi không xác định phía Server |
+| `503` | `SERVICE_UNAVAILABLE` | LLM Gateway API bị ngắt kết nối hoặc Timeout |
 
 ---
 
-## 3. Yêu cầu chức năng chi tiết (Use Case Specs)
+## 6. Kiến trúc Hệ thống & Triển khai (Architecture & DevOps) `[Bổ sung v1.0]`
 
-### 3.1 UC-01: Xác thực người dùng (Auth)
-- **3.1.1 Đặc tả:**
-  - **Mã UC:** `UC-01` | **Mô tả:** Đăng ký tài khoản mới và đăng nhập hệ thống qua JWT.
-  - **Tác nhân:** Khách, Member, Trainer, Admin.
-  - **Ưu tiên:** Bắt buộc (High).
-  - **Trigger:** Người dùng bấm nút "Đăng nhập" hoặc "Đăng ký".
-  - **Pre-condition:** Chưa đăng nhập.
-  - **Post-condition:** Nhận được JWT `accessToken`, điều hướng vào dashboard tương ứng vai trò.
-  - **Luồng cơ bản:**
-    1. Người dùng nhập thông tin (email, password, full_name).
-    2. Hệ thống kiểm tra hợp lệ, mã hóa password bằng BCrypt, tạo bản ghi `users` với role `MEMBER` (BR-07) và trả về thông báo thành công.
-    3. Người dùng đăng nhập bằng email và password.
-    4. Hệ thống xác thực thành công, sinh JWT trả về client.
-  - **Luồng thay thế:** Đăng nhập sai mật khẩu → trả lỗi.
-  - **Luồng ngoại lệ:** Tài khoản bị khóa (`status = LOCKED`) → từ chối đăng nhập, thông báo `MSG-04`.
-  - **Business Rules:** `BR-07`, `BR-10`.
-  - **NFR:** `NFR-P01`, `NFR-S01`.
-- **3.1.2 Sơ đồ luồng:** (Client ──▶ Spring Security Filter ──▶ AuthController ──▶ Database)
-- **3.1.3 Giao diện:** Màn hình `/login` và `/register` dạng form tối giản, hiện đại.
-- **3.1.4 Bảng trường dữ liệu:**
-| Tên VN | Tên EN | Loại | Bắt buộc | Mô tả |
-| :--- | :--- | :--- | :---: | :--- |
-| Email | email | VARCHAR | Có | Định dạng email chuẩn |
-| Mật khẩu | password | VARCHAR | Có | Tối thiểu 6 ký tự |
-| Họ tên | full_name | VARCHAR | Có | Tên hiển thị người dùng |
+### 6.1 Mô hình Kiến trúc Phân tầng (3-Tier Architecture)
+Hệ thống được thiết kế theo mô hình 3 tầng tiêu chuẩn Spring Boot:
+1. **Presentation Layer (Controllers):** Tiếp nhận HTTP Request, validate DTOs bằng `@Valid`, xử lý phân quyền `@PreAuthorize` và trả về `ResponseEntity<ApiResponse<T>>`.
+2. **Business Layer (Services & Rule Engine):** Thực thi logic nghiệp vụ, tích hợp `PiiMaskingService`, tính toán công thức hình học / 1RM Epley, gọi LLM API via Spring `RestClient`.
+3. **Data Access Layer (Repositories):** Thao tác CSDL MySQL thông qua Spring Data JPA & Hibernate, hỗ trợ custom native query cho báo cáo thống kê.
+
+### 6.2 Cấu hình Mô hình Triển khai (DevOps Specs)
+- **Môi trường Server (VPS):** 1 CPU Core, 2GB RAM, 25GB SSD Storage, OS Ubuntu 22.04 LTS.
+- **Đóng gói Docker Compose:**
+  - `frontend`: Container Nginx phục vụ Static Build React Vite (Port 80/443).
+  - `backend`: Container Spring Boot 3 Java 21 OpenJDK (Port 8080).
+  - `db`: Container MySQL 8.0 với Persistent Volume (Port 3306).
+- **Định tuyến HTTPS Security:** Cloudflare Tunnel kết nối bảo mật từ VPS tới Cloudflare Edge mà không cần mở Port Router trực tiếp.
 
 ---
 
-### 3.2 UC-02: Chụp ảnh tư thế (Posture Analysis)
-- **3.2.1 Đặc tả:**
-  - **Mã UC:** `UC-02` | **Mô tả:** Hội viên upload ảnh tư thế để AI đánh giá tỷ lệ cơ thể và tư thế.
-  - **Tác nhân:** Member.
-  - **Ưu tiên:** Nên có (Medium).
-  - **Trigger:** Hội viên chọn chức năng "Đánh giá tư thế".
-  - **Pre-condition:** Đã đăng nhập vai trò MEMBER.
-  - **Post-condition:** Lưu bản ghi vào `posture_analyses`.
-  - **Luồng cơ bản:**
-    1. Member chọn góc chụp (FRONT/SIDE) và upload ảnh.
-    2. Client chạy MediaPipe trích xuất keypoints và tính tỷ lệ (`ratios_json`).
-    3. Server nhận dữ liệu, gọi LLM phân tích đặc điểm cấu trúc và lưu vào `posture_analyses`.
-  - **Luồng ngoại lệ:** Ảnh không rõ người → Báo lỗi `MSG-02`.
-  - **Business Rules:** `BR-02`.
-  - **NFR:** `NFR-P02`, `NFR-S02`.
-- **3.2.2 Sơ đồ luồng:** (Upload ảnh ──▶ MediaPipe Client ──▶ Server ──▶ LLM ──▶ Lưu DB)
-- **3.2.3 Giao diện:** Màn hình `/app/posture` với khu vực thả ảnh và hiển thị kết quả phân tích tỷ lệ.
-- **3.2.4 Bảng trường dữ liệu:**
-| Tên VN | Tên EN | Loại | Bắt buộc | Mô tả |
-| :--- | :--- | :--- | :---: | :--- |
-| Góc nhìn | view_type | ENUM | Có | FRONT hoặc SIDE |
-| Dữ liệu khớp | keypoints_json | JSON | Có | Tọa độ keypoints từ MediaPipe |
-| Phản hồi AI | ai_feedback | TEXT | Có | Nhận xét cấu trúc cơ thể |
+## 7. Mã Thông báo Hệ thống (MSG Codes)
 
----
-
-### 3.3 UC-03: Phân tích kỹ thuật video (Video Analysis)
-- **3.3.1 Đặc tả:**
-  - **Mã UC:** `UC-03` | **Mô tả:** Hội viên upload video bài tập để phân tích kỹ thuật thông qua keypoints (BR-02).
-  - **Tác nhân:** Member.
-  - **Ưu tiên:** Bắt buộc (High).
-  - **Trigger:** Member chọn bài tập (Squat/Bench/Deadlift) và chọn video.
-  - **Pre-condition:** Đã đăng nhập, video có góc quay cố định.
-  - **Post-condition:** Lưu kết quả vào `video_analyses` và `rep_results`, chờ PT duyệt hoặc tự động duyệt.
-  - **Luồng cơ bản:**
-    1. Member chọn bài tập và video.
-    2. Client chạy MediaPipe trên trình duyệt, trích xuất chuỗi keypoints JSON từng khung hình (không gửi video lên server - NFR-S05).
-    3. Client gửi `keypoints_json` lên server.
-    4. Server tính toán toán học các lỗi (độ sâu, gối valgus, lưng gù), sau đó gọi LLM diễn đạt lại kết quả thành lời khuyên tự nhiên.
-    5. Hệ thống kiểm tra hội viên có PT hay không để chuyển trạng thái `PENDING_REVIEW` hoặc `AUTO_APPROVED` (BR-04).
-  - **Luồng ngoại lệ:** MediaPipe không phát hiện người trong video → Trả lỗi `MSG-02`.
-  - **Business Rules:** `BR-01`, `BR-02`, `BR-04`, `BR-10`.
-  - **NFR:** `NFR-P02`, `NFR-S05`.
-- **3.3.2 Sơ đồ luồng:** (Xem mục 2.3.a)
-- **3.3.3 Giao diện:** Màn hình `/app/video` với CameraGuide, vùng upload video và bảng hiển thị lỗi theo từng rep.
-- **3.3.4 Bảng trường dữ liệu:**
-| Tên VN | Tên EN | Loại | Bắt buộc | Mô tả |
-| :--- | :--- | :--- | :---: | :--- |
-| Bài tập | exercise | ENUM | Có | SQUAT, BENCH_PRESS, DEADLIFT |
-| Khung hình | frame_count | INT | Có | Tổng số khung hình xử lý |
-| Số lần lặp | rep_count | INT | Có | Số rep đếm được |
-
----
-
-### 3.4 UC-04: Ghi nhật ký tập bằng câu nói tự nhiên (Workout Log)
-- **3.4.1 Đặc tả:**
-  - **Mã UC:** `UC-04` | **Mô tả:** Ghi nhật ký tập bằng giọng nói/văn bản tự nhiên, AI parse thành dữ liệu có cấu trúc.
-  - **Tác nhân:** Member.
-  - **Ưu tiên:** Bắt buộc (High).
-  - **Trigger:** Member nhập chuỗi mô tả buổi tập.
-  - **Pre-condition:** Đã đăng nhập.
-  - **Post-condition:** Lưu bản ghi vào `workout_sessions` và `workout_sets`.
-  - **Luồng cơ bản:**
-    1. Member nhập text tự nhiên (ví dụ: *"Hôm nay squat 80kg 5 rep 3 set rpe 8"*).
-    2. Server chạy `PiiMaskingService` ẩn danh PII (BR-03).
-    3. Gửi sang LLM parse thành JSON cấu trúc set/rep.
-    4. Validate qua Jackson; nếu hợp lệ, lưu vào CSDL ở trạng thái chờ duyệt hoặc auto-approve (BR-04).
-  - **Luồng ngoại lệ:** Quá 2 lần retry LLM vẫn sai JSON Schema → Trạng thái `PARSE_FAILED`, báo lỗi `MSG-05`, member tự nhập thủ công.
-  - **Business Rules:** `BR-03`, `BR-04`, `BR-08`, `BR-09`, `BR-10`.
-  - **NFR:** `NFR-S02`, `NFR-R01`.
-- **3.4.2 Sơ đồ luồng:** (Xem mục 2.3.b)
-- **3.4.3 Giao diện:** Màn hình `/app/logs` với ô `SpeechLogInput` lớn và bảng preview set/rep.
-- **3.4.4 Bảng trường dữ liệu:**
-| Tên VN | Tên EN | Loại | Bắt buộc | Mô tả |
-| :--- | :--- | :--- | :---: | :--- |
-| Văn bản gốc | raw_text | TEXT | Có | Câu nói tự nhiên của hội viên |
-| JSON đã parse | parsed_json | JSON | Có | Dữ liệu cấu trúc buổi tập |
-| Mức độ gắng sức | rpe | INT | Có | Giá trị từ 1 đến 10 (BR-09) |
-
----
-
-### 3.5 UC-05: Theo dõi tiến độ & Cảnh báo (Progress & Alerts)
-- **3.5.1 Đặc tả:**
-  - **Mã UC:** `UC-05` | **Mô tả:** Hội viên xem biểu đồ tiến độ 1RM và nhận cảnh báo tự động.
-  - **Tác nhân:** Member.
-  - **Ưu tiên:** Bắt buộc (High).
-  - **Trigger:** Member truy cập trang "Tiến độ".
-  - **Pre-condition:** Đã có lịch sử tập luyện.
-  - **Post-condition:** Hiển thị biểu đồ `ProgressChart` và danh sách cảnh báo.
-  - **Luồng cơ bản:**
-    1. Hệ thống tính toán chỉ số 1RM từ `workout_sets` theo công thức Epley ($\text{1RM} = \text{weight} \times (1 + \frac{\text{reps}}{30})$ - BR-06).
-    2. Hiển thị biểu đồ tiến độ và các cảnh báo chưa đọc từ bảng `progress_alerts`.
-  - **Business Rules:** `BR-05`, `BR-06`.
-  - **NFR:** `NFR-P01`.
-- **3.5.2 Sơ đồ luồng:** (API Request ──▶ Service tính 1RM ──▶ Trả JSON cho Client render Recharts)
-- **3.5.3 Giao diện:** Màn hình `/app/progress` tích hợp `ProgressChart` và `AlertBadge`.
-- **3.5.4 Bảng trường dữ liệu:**
-| Tên VN | Tên EN | Loại | Bắt buộc | Mô tả |
-| :--- | :--- | :--- | :---: | :--- |
-| Chỉ số 1RM | one_rm | DECIMAL | Có | Sức mạnh ước tính tối đa |
-| Nội dung cảnh báo | message | TEXT | Có | Thông báo chững tạ / bỏ tập |
-
----
-
-### 3.6 UC-06: Duyệt góp ý AI (Trainer Review)
-- **3.6.1 Đặc tả:**
-  - **Mã UC:** `UC-06` | **Mô tả:** PT xem danh sách phân tích video/nhật ký chờ duyệt của học viên phụ trách, tiến hành duyệt nguyên văn hoặc chỉnh sửa.
-  - **Tác nhân:** Trainer.
-  - **Ưu tiên:** Bắt buộc (High).
-  - **Trigger:** Trainer vào màn hình "Duyệt bài tập".
-  - **Pre-condition:** Đã đăng nhập vai trò TRAINER, có hội viên được phân công (`trainer_id`).
-  - **Post-condition:** Cập nhật trạng thái thành `APPROVED` hoặc `REVISED`.
-  - **Luồng cơ bản:**
-    1. PT chọn bài phân tích đang ở trạng thái `PENDING_REVIEW`.
-    2. PT xem lại `SkeletonReplay` (dựng từ keypoints) và nhận xét của AI.
-    3. PT bấm "Duyệt" (chuyển `APPROVED`) hoặc "Sửa đổi" (chỉnh text nhận xét, chuyển `REVISED`).
-  - **Business Rules:** `BR-04`.
-  - **NFR:** `NFR-P01`, `NFR-S04`.
-- **3.6.2 Sơ đồ luồng:** (Trainer chọn bài ──▶ Xem Skeleton Replay ──▶ Gửi quyết định ──▶ Cập nhật DB)
-- **3.6.3 Giao diện:** Màn hình `/pt/reviews` với danh sách chờ và `ReviewCard`.
-- **3.6.4 Bảng trường dữ liệu:**
-| Tên VN | Tên EN | Loại | Bắt buộc | Mô tả |
-| :--- | :--- | :--- | :---: | :--- |
-| Trạng thái duyệt | status | ENUM | Có | APPROVED, REVISED, REJECTED |
-| Góp ý của PT | final_feedback | TEXT | Không | Nội dung chỉnh sửa từ PT |
-
----
-
-### 3.7 UC-07: Gắn nhãn đo độ chính xác (Accuracy Labeling)
-- **3.7.1 Đặc tả:**
-  - **Mã UC:** `UC-07` | **Mô tả:** PT gắn nhãn lỗi thực tế trên từng rep của video để làm dữ liệu chuẩn đo độ chính xác của AI.
-  - **Tác nhân:** Trainer.
-  - **Ưu tiên:** Nên có (Medium).
-  - **Trigger:** PT chọn tính năng "Gắn nhãn độ chính xác".
-  - **Pre-condition:** Bài phân tích đã có kết quả từ AI.
-  - **Post-condition:** Lưu bản ghi vào bảng `video_labels`.
-  - **Luồng cơ bản:**
-    1. PT xem `SkeletonReplay` theo từng rep.
-    2. PT đánh dấu thực tế rep này có lỗi hay không (`error_type`, `is_error`).
-    3. Hệ thống lưu vào `video_labels` để so sánh với `ai_flagged`.
-  - **Business Rules:** `BR-01`, `BR-04`.
-- **3.7.2 Sơ đồ luồng:** (PT đánh dấu lỗi rep ──▶ Lưu `video_labels`)
-- **3.7.3 Giao diện:** Màn hình `/pt/labels` với trình phát skeleton và bảng check lỗi từng rep.
-- **3.7.4 Bảng trường dữ liệu:**
-| Tên VN | Tên EN | Loại | Bắt buộc | Mô tả |
-| :--- | :--- | :--- | :---: | :--- |
-| Loại lỗi chuẩn | error_type | ENUM | Có | SHALLOW_DEPTH, KNEE_VALGUS, v.v. |
-| Thực tế là lỗi | is_error | BOOLEAN | Có | True/False theo nhận định PT |
-
----
-
-### 3.8 UC-08: Dashboard & Báo cáo độ chính xác
-- **3.8.1 Đặc tả:**
-  - **Mã UC:** `UC-08` | **Mô tả:** Hiển thị thống kê tổng quan độ chính xác của AI so với nhãn chuẩn của PT (ví dụ: *"Phát hiện gối đổ đúng 82%"*).
-  - **Tác nhân:** Trainer.
-  - **Ưu tiên:** Nên có (Medium).
-  - **Trigger:** PT truy cập dashboard thống kê.
-  - **Pre-condition:** Đã có dữ liệu `video_labels` và `rep_results`.
-  - **Post-condition:** Hiển thị biểu đồ tỷ lệ chính xác.
-- **3.8.2 Sơ đồ luồng:** (Query CSDL so sánh `ai_flagged` và `video_labels` ──▶ Trả tỷ lệ %)
-- **3.8.3 Giao diện:** Giao diện `/pt/dashboard` với các thẻ thống kê phần trăm chính xác.
-- **3.8.4 Bảng trường dữ liệu:**
-| Tên VN | Tên EN | Loại | Bắt buộc | Mô tả |
-| :--- | :--- | :--- | :---: | :--- |
-| Tỷ lệ chính xác | accuracy_pct | DECIMAL | Có | Phần trăm AI đoán đúng |
-
----
-
-### 3.9 UC-09: Phân công PT cho hội viên
-- **3.9.1 Đặc tả:**
-  - **Mã UC:** `UC-09` | **Mô tả:** Quản trị viên thực hiện gán `trainer_id` cho hồ sơ hội viên để phân quyền quản lý.
-  - **Tác nhân:** Admin.
-  - **Ưu tiên:** Bắt buộc (High).
-  - **Trigger:** Admin vào trang quản lý phân công.
-  - **Pre-condition:** Đã đăng nhập tài khoản ADMIN.
-  - **Post-condition:** Cập nhật cột `trainer_id` trong `member_profiles`.
-  - **Business Rules:** Đảm bảo chỉ ADMIN mới có quyền phân công để tránh leo thang đặc quyền (Privilege Escalation).
-- **3.9.2 Sơ đồ luồng:** (Admin chọn Trainer + Member ──▶ API cập nhật `trainer_id`)
-- **3.9.3 Giao diện:** Màn hình `/admin/assignments` với danh sách dropdown chọn PT cho từng hội viên.
-- **3.9.4 Bảng trường dữ liệu:**
-| Tên VN | Tên EN | Loại | Bắt buộc | Mô tả |
-| :--- | :--- | :--- | :---: | :--- |
-| Mã hội viên | member_id | BIGINT | Có | Khóa ngoại tới user hội viên |
-| Mã huấn luyện viên | trainer_id | BIGINT | Có | Khóa ngoại tới user PT |
-
----
-
-### 3.10 UC-10: Khóa / Mở tài khoản người dùng
-- **3.10.1 Đặc tả:**
-  - **Mã UC:** `UC-10` | **Mô tả:** Quản trị viên khóa hoặc mở khóa tài khoản người dùng trong hệ thống.
-  - **Tác nhân:** Admin.
-  - **Ưu tiên:** Bắt buộc (High).
-  - **Trigger:** Admin bấm nút khóa/mở tài khoản trên danh sách users.
-  - **Pre-condition:** Đã đăng nhập tài khoản ADMIN.
-  - **Post-condition:** Cập nhật `status` (`ACTIVE` ⇄ `LOCKED`) trong bảng `users`.
-- **3.10.2 Sơ đồ luồng:** (Admin chọn user ──▶ PATCH `/admin/users/{id}/status` ──▶ Cập nhật DB)
-- **3.10.3 Giao diện:** Màn hình `/admin/users` với bảng danh sách và nút action khóa/mở.
-- **3.10.4 Bảng trường dữ liệu:**
-| Tên VN | Tên EN | Loại | Bắt buộc | Mô tả |
-| :--- | :--- | :--- | :---: | :--- |
-| Trạng thái tài khoản | status | ENUM | Có | ACTIVE hoặc LOCKED |
-
----
-
-### 3.11 UC-11: Sinh cảnh báo tự động (Scheduler)
-- **3.11.1 Đặc tả:**
-  - **Mã UC:** `UC-11` | **Mô tả:** Tác vụ chạy ngầm định kỳ hàng ngày kiểm tra điều kiện bỏ tập hoặc tăng tạ bất thường để sinh bản ghi `progress_alerts`.
-  - **Tác nhân:** Scheduler (Hệ thống tự động).
-  - **Ưu tiên:** Bắt buộc (High).
-  - **Trigger:** Cron job chạy lúc 00:00 hàng ngày.
-  - **Pre-condition:** Hệ thống backend đang chạy.
-  - **Post-condition:** Sinh bản ghi trong bảng `progress_alerts`.
-  - **Business Rules:** `BR-05`.
-- **3.11.2 Sơ đồ luồng:** (Cron Trigger ──▶ Spring Scheduled Task ──▶ Quét DB sinh Alert)
-- **3.11.3 Giao diện:** Không có giao diện trực tiếp (chạy ngầm), kết quả hiển thị qua chuông thông báo trên giao diện Member (UC-05).
-- **3.11.4 Bảng trường dữ liệu:**
-| Tên VN | Tên EN | Loại | Bắt buộc | Mô tả |
-| :--- | :--- | :--- | :---: | :--- |
-| Loại cảnh báo | type | ENUM | Có | MISSED_SESSION, FAST_LOAD_INCREASE, PLATEAU |
-| Đã đọc | is_read | BOOLEAN | Có | True/False |
-
----
-
-## 4. Component & Thông báo
-
-### 4.1 Bảng mã thông báo hệ thống (MSG)
-| Mã MSG | Loại | Nội dung thông báo | Ngữ cảnh hiển thị |
+| Mã MSG | Loại | Nội dung hiển thị | Ngữ cảnh sử dụng |
 | :---: | :--- | :--- | :--- |
-| `MSG-01` | Success | Đã lưu dữ liệu thành công! | Sau khi tạo/sửa hồ sơ hoặc lưu log. |
-| `MSG-02` | Error | Không thể nhận diện động tác từ video/ảnh, vui lòng kiểm tra lại góc quay. | MediaPipe không tìm thấy keypoints khung xương. |
-| `MSG-03` | Warning | Cảnh báo: Bạn đã không tập luyện hoặc ghi log trong vòng 7 ngày qua. | Sinh từ Scheduler (UC-11) hiển thị cho Member. |
-| `MSG-04` | Error | Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên. | Đăng nhập thất bại do `status = LOCKED`. |
-| `MSG-05` | Error | AI không thể phân tích câu lệnh sau 2 lần thử. Vui lòng tự nhập nhật ký thủ công. | Lỗi parse LLM vượt quá số lần retry (UC-04). |
-| `MSG-06` | Success | Đã gửi kết quả cho PT duyệt thành công. | Sau khi submit video phân tích (UC-03). |
-| `MSG-07` | Success | Đã cập nhật trạng thái duyệt bài tập. | Sau khi Trainer bấm duyệt/sửa (UC-06). |
-
-### 4.2 Shared Components (Mô tả giao diện chung)
-- **`Header`**: Thanh điều hướng trên cùng, hiển thị logo, menu điều hướng theo role và chuông thông báo (`AlertBadge`).
-- **`CameraGuide`**: Khung overlay hướng dẫn người dùng căn chỉnh góc quay camera trước khi ghi hình bài tập.
-- **`PoseOverlay`**: Component canvas vẽ khung xương (skeleton) khớp nối MediaPipe chồng lên video/ảnh thực tế.
-- **`SkeletonReplay`**: Trình phát lại khung xương 2D giúp PT kiểm tra lại động tác của hội viên mà không cần lưu video gốc.
-- **`ReviewCard`**: Thẻ giao diện dùng cho PT xem xét, sửa nhận xét và bấm nút Duyệt/Từ chối.
-- **`SpeechLogInput`**: Ô nhập liệu văn bản/giọng nói để ghi nhật ký tập luyện tự nhiên.
-- **`ProgressChart`**: Biểu đồ Recharts hiển thị sự tiến bộ của chỉ số 1RM theo thời gian.
-- **`AlertBadge`**: Biểu tượng chuông thông báo kèm số lượng cảnh báo chưa đọc.
-- **`Toast`**: Thông báo dạng popup ngắn gọn ở góc màn hình khi có hành động thành công/lỗi.
-- **`Modal`**: Hộp thoại popup xác nhận hành động (ví dụ: khóa tài khoản, từ chối bài tập).
+| `MSG-01` | Success | Đã lưu dữ liệu thành công! | Lưu hồ sơ, nhật ký tập |
+| `MSG-02` | Error | Không thể nhận diện khung xương từ video/ảnh. Vui lòng kiểm tra lại góc quay. | MediaPipe không trích xuất được keypoints |
+| `MSG-03` | Warning | Cảnh báo: Bạn đã không ghi nhận nhật ký tập luyện trong 7 ngày qua! | Cảnh báo bỏ tập từ Scheduler |
+| `MSG-04` | Error | Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản trị viên. | Đăng nhập khi status = LOCKED |
+| `MSG-05` | Error | AI không thể parse dữ liệu sau 2 lần thử. Vui lòng chỉnh sửa nhật ký thủ công. | Lỗi LLM Parse nhật ký (UC-04) |
+| `MSG-06` | Success | Đã gửi kết quả phân tích cho PT duyệt thành công. | Submit video khi có PT |
+| `MSG-07` | Success | Đã cập nhật trạng thái duyệt bài tập. | PT hoàn tất Review (UC-06) |
+| `MSG-08` | Error | Email này đã được sử dụng. Vui lòng chọn email khác. | Đăng ký tài khoản trùng Email |
+| `MSG-09` | Error | Email hoặc mật khẩu không chính xác. | Đăng nhập thất bại |
 
 ---
 
-## 5. Kế hoạch Sprint (4 tuần) và Truy vết Issue
+## 8. Kế hoạch Sprint (4 Tuần) & Trạng thái Công việc
 
-| Sprint / Tuần | Use Case liên quan | Công việc kỹ thuật (Task) | Phân công | Trạng thái |
+| Tuần / Sprint | Use Cases | Công việc Kỹ thuật Chi tiết | Phân công | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tuần 1** | UC-01, UC-09, UC-10 | Khởi tạo repo, cấu hình Spring Boot 3, Flyway, cấu hình CSDL MySQL 11 bảng, dựng API Auth & Quản trị tài khoản, phân quyền RBAC. | Nguyễn Thế Kiên (BA/Dev) | Đã hoàn thành |
-| **Tuần 2** | UC-02, UC-03, UC-04 | Tích hợp MediaPipe Pose phía Frontend (React), xây dựng API nhận keypoints JSON, tích hợp LLM parse nhật ký tự nhiên và ẩn danh PII. | Nguyễn Thế Kiên (BA/Dev) | Đang thực hiện |
-| **Tuần 3** | UC-05, UC-06, UC-07, UC-08 | Xây dựng giao diện `SkeletonReplay`, `ReviewCard`, các tính năng PT review, gắn nhãn độ chính xác, biểu đồ 1RM và Scheduler sinh cảnh báo. | Nguyễn Thế Kiên (BA/Dev) | Chưa bắt đầu |
-| **Tuần 4** | Toàn hệ thống | Kiểm thử toàn diện (UAT), fix bug, cấu hình Docker Compose, Nginx, Cloudflare Tunnel deploy lên VPS 2GB RAM và hoàn thiện báo cáo đồ án. | Nguyễn Thế Kiên (BA/Dev) | Chưa bắt đầu |
+| **Tuần 1** | `UC-01`, `UC-09`, `UC-10` | Khởi tạo Repo, Spring Boot 3, Flyway Migration 11 bảng CSDL, API Auth JWT, Admin APIs. | Nguyễn Thế Kiên | **HOÀN THÀNH** |
+| **Tuần 2** | `UC-02`, `UC-03`, `UC-04` | MediaPipe Client Integration (Pose from Photo/Video), API Keypoints Analysis, PiiMasking & LLM Parse NLP. | Nguyễn Thế Kiên | **ĐANG THỰC HIỆN** |
+| **Tuần 3** | `UC-05`, `UC-06`, `UC-07`, `UC-08` | UI SkeletonReplay, PT Review Card, Evaluation Set Labeling, 1RM Recharts Chart, Scheduler Alert. | Nguyễn Thế Kiên | **CHƯA BẮT ĐẦU** |
+| **Tuần 4** | Toàn hệ thống | Integration Testing (UAT), Performance Tuning, Docker Compose, Cloudflare Tunnel Deploy VPS. | Nguyễn Thế Kiên | **CHƯA BẮT ĐẦU** |
 
 ---
 
-## 6. Vấn đề mở & Quyết định thiết kế (Open Issues)
-1. **Lưu trữ video:** Do hạn chế dung lượng server và vấn đề riêng tư (NFR-S05), hệ thống **không lưu trữ video gốc** trên server. Quá trình xử lý diễn ra hoàn toàn trên client (MediaPipe), server chỉ lưu `keypoints_json`. PT sẽ review dựa trên `SkeletonReplay` dựng lại từ keypoints. *(Đã xác nhận).*
-2. **Hội viên chưa có PT:** Khi hội viên chưa được Admin gán PT (`trainer_id IS NULL`), hệ thống tự động gán trạng thái `AUTO_APPROVED` cho video và nhật ký tập, giúp hội viên không bị gián đoạn trải nghiệm. *(Đã xác nhận).*
-3. **Đo độ chính xác khi không có video gốc:** Việc PT gắn nhãn độ chính xác (`video_labels`) dựa trên `SkeletonReplay` thay vì video thật có thể có sai số nhỏ do độ mượt của khung xương, nhưng đáp ứng hoàn hảo tiêu chí bảo mật và dung lượng cho đồ án.
+## 9. Vấn đề Mở & Quyết định Thiết kế (Open Issues)
+
+1. **Không lưu trữ Video gốc (Quyết định Chốt):**
+   - *Ràng buộc:* Server tuyệt đối không lưu file video/ảnh gốc để đảm bảo quyền riêng tư (`NFR-S05`) và tiết kiệm bộ nhớ VPS 2GB RAM.
+   - *Giải pháp:* Client trích xuất `keypoints_json` và truyền lên Server. PT xem lại động tác qua màn hình dựng lại khung xương 2D (`SkeletonReplay`).
+2. **Cơ chế Tự động Duyệt (AUTO_APPROVED):**
+   - *Tình huống:* Hội viên chưa được gán PT (`trainer_id IS NULL`).
+   - *Giải pháp:* Hệ thống tự động chuyển trạng thái bài tập/nhật ký sang `AUTO_APPROVED` để không làm gián đoạn trải nghiệm người dùng.
+3. **Độ chính xác của AI & Bộ dữ liệu Chuẩn (Evaluation Set):**
+   - *Giải pháp:* PT sử dụng tính năng `UC-07` để gắn nhãn chuẩn (`video_labels`). Hệ thống đo lường Precision/Recall thực tế để cải thiện Prompt/Rule Engine trong tương lai.
