@@ -278,7 +278,7 @@ stateDiagram-v2
 
 ---
 
-## 3. Bảng Yêu cầu Hệ thống (System Requirements) `[Khôi phục toàn bộ từ v1.0]`
+## 3. Bảng Yêu cầu Hệ thống (System Requirements) [Khôi phục v1.0; mã mới đánh dấu [Mới]]
 
 ### 3.1 Nhóm Xác thực & Người dùng (AUTH)
 | Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
@@ -287,16 +287,17 @@ stateDiagram-v2
 | `AUTH-02` | Đăng nhập JWT | Xác thực tài khoản, trả về JWT Access Token kèm thông tin Role. | High |
 | `AUTH-03` | Phân quyền 2 lớp | Spring Security Interceptor kiểm tra Role và Scope (Dữ liệu) trước khi thực thi API. | High |
 | `AUTH-04` | Khóa tài khoản | Admin thực hiện khóa/mở khóa tài khoản người dùng (`status` = `LOCKED`/`ACTIVE`). | High |
-| `AUTH-05` | Cập nhật hồ sơ | Hội viên cập nhật chiều cao, cân nặng, tỷ lệ mỡ để AI phân tích chính xác hơn. | Medium |
+| `AUTH-05` [Mới] | Cập nhật hồ sơ | Hội viên cập nhật chiều cao, cân nặng, tỷ lệ mỡ để AI phân tích chính xác hơn. | Medium |
 
 ### 3.2 Nhóm Phân tích Tư thế (POSE)
 | Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
 | :---: | :--- | :--- | :---: |
 | `POSE-01` | Chụp/Chọn ảnh tư thế | Client gọi MediaPipe trích keypoints ảnh FRONT/SIDE (Xử lý tại trình duyệt). | High |
-| `POSE-02` | Tính chỉ số hình học | Server tự tính `ratios_json` và phát hiện lỗi tư thế (Lệch vai, cổ đổ...). | High |
-| `POSE-03` | Phân tích cấu trúc | LLM phân tích đặc điểm cấu trúc xương/cơ từ các chỉ số hình học đã tính. | Medium |
-| `POSE-04` | Hiển thị kết quả | Hiển thị skeleton và các cảnh báo tư thế trực quan trên UI. | High |
+| `POSE-02` | Tính chỉ số hình học | Server tự tính `ratios_json` và xác định danh sách phát hiện lỗi tư thế (Lệch vai, cổ đổ...). | High |
+| `POSE-03` | Phát hiện tư thế | Phát hiện tư thế (đầu đưa trước, vai tròn, hai vai lệch). | High |
+| `POSE-04` | Góp ý điều chỉnh | LLM chỉ diễn đạt lại kết quả server đã tính, không phán trực tiếp. | High |
 | `POSE-05` | Bảng quy tắc tư thế | Hệ thống quản lý bộ quy tắc (rules) để xác định tư thế sai/đúng. | Medium |
+| `POSE-06` [Mới] | Hiển thị skeleton | Hiển thị khung xương skeleton và các cảnh báo tư thế trực quan trên UI. | High |
 
 ### 3.3 Nhóm Phân tích Video Kỹ thuật (VIDEO)
 | Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
@@ -304,9 +305,9 @@ stateDiagram-v2
 | `VIDEO-01` | Chọn video bài tập | Member chọn video từ máy (Xử lý tại trình duyệt, không tải lên server). | High |
 | `VIDEO-02` | Trích xuất Keypoints | Frontend chạy MediaPipe Pose trên video, trích xuất chuỗi Keypoints JSON. | High |
 | `VIDEO-03` | Phân tích kỹ thuật | Server Rule Engine tính lỗi góc (Độ sâu, Gối đổ, Cong lưng). | High |
-| `VIDEO-04` | Đếm Rep & Tốc độ | AI tự động đếm số lần lặp (Rep) và tính toán tốc độ thực hiện động tác. | High |
+| `VIDEO-04` | Đếm Rep & Tốc độ | Server Rule Engine đếm rep và phát hiện rep chậm (is_slow), không phải "AI". | High |
 | `VIDEO-05` | Luồng PT Duyệt | PT xem Skeleton Replay, Duyệt (APPROVED), Sửa (REVISED) hoặc Từ chối (REJECTED). | High |
-| `VIDEO-06` | Lưu nhãn video | Hệ thống lưu trữ các nhãn lỗi do AI và PT đánh giá để so sánh. | Medium |
+| `VIDEO-06` | Lưu nhãn video | Hệ thống lưu trữ các nhãn lỗi do AI và PT đánh giá để so sánh. | High |
 
 ### 3.4 Nhóm Nhật ký Tập luyện NLP (LOG)
 | Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
@@ -315,7 +316,7 @@ stateDiagram-v2
 | `LOG-02` | Ẩn danh PII | `PiiMaskingService` lọc che thông tin cá nhân trước khi gọi LLM API. | High |
 | `LOG-03` | LLM Structured Output | Tích hợp LLM API parse câu nói thành cấu trúc JSON danh sách Set/Rep. | High |
 | `LOG-04` | Xử lý lỗi Parse | Tự động Retry 2 lần nếu sai JSON Schema. Nếu quá 2 lần, chuyển PARSE_FAILED. | High |
-| `LOG-05` | PT Duyệt nhật ký | PT xem xét và có thể chỉnh sửa (REVISED) nhật ký tập luyện của hội viên. | Medium |
+| `LOG-05` | PT Duyệt nhật ký | PT xem xét và có thể chỉnh sửa (REVISED) nhật ký tập luyện của hội viên. | High |
 | `LOG-06` | Lưu nhật ký tập | Lưu trữ chính thức dữ liệu tập luyện sau khi đã được duyệt hoặc auto-approve. | High |
 
 ### 3.5 Nhóm Tiến độ & Cảnh báo (PROG)
@@ -324,31 +325,34 @@ stateDiagram-v2
 | `PROG-01` | Biểu đồ tiến độ | Render biểu đồ tiến độ 1RM theo thời gian thực qua Recharts. | High |
 | `PROG-02` | Cảnh báo tự động | Scheduler quét dữ liệu sinh alert (Missed session, Fast load, Plateau). | High |
 | `PROG-03` | Tóm tắt tuần bằng LLM | Hệ thống tự động tổng hợp tóm tắt kết quả tập luyện hàng tuần qua LLM. | Low |
-| `PROG-04` | Công thức tính 1RM | Áp dụng công thức Epley để tính sức mạnh tối đa ước tính cho mỗi set tập. | High |
-| `PROG-05` | Tác vụ Scheduler | Hệ thống chạy ngầm định kỳ 00:00 hàng ngày để cập nhật trạng thái tiến độ. | High |
+| `PROG-04` [Mới] | Công thức tính 1RM | Áp dụng công thức Epley để tính sức mạnh tối đa ước tính cho mỗi set tập. | High |
+| `PROG-05` [Mới] | Tác vụ Scheduler | Hệ thống chạy ngầm định kỳ 00:00 hàng ngày để cập nhật trạng thái tiến độ. | High |
 
 ### 3.6 Nhóm Đo độ chính xác (ACC)
 | Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
 | :---: | :--- | :--- | :---: |
-| `ACC-01` | Thu thập nhãn chuẩn | PT (2-3 người) gắn nhãn lỗi chuẩn trên bộ Evaluation Set (~50-100 video). | Medium |
-| `ACC-02` | Báo cáo % chính xác | Hiển thị tỷ lệ Precision/Recall của AI so với nhãn đa số từ PT. | Medium |
+| `ACC-01` | Thu thập nhãn chuẩn | PT (2-3 người) gắn nhãn lỗi chuẩn trên bộ Evaluation Set (~50-100 video). | High |
+| `ACC-02` | Báo cáo % chính xác | Hiển thị tỷ lệ Precision/Recall của AI so với nhãn đa số từ PT. | High |
 
 ### 3.7 Nhóm Quản trị (ADM)
 | Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
 | :---: | :--- | :--- | :---: |
-| `ADM-01` | Phân công PT | Admin thực hiện gán Trainer cho Member để phân quyền quản lý. | High |
-| `ADM-02` | Dashboard Quản trị | Hiển thị thống kê tổng quan người dùng, hiệu năng AI và audit logs. | High |
+| `ADM-01` [Mới] | Phân công PT | Admin thực hiện gán Trainer cho Member để phân quyền quản lý. | High |
+| `ADM-02` [Mới] | Dashboard Quản trị | Hiển thị thống kê tổng quan người dùng, hiệu năng AI và audit logs. | High |
 
 ### 3.8 Nhóm Triển khai & Kiểm thử (DEPLOY / QA)
 | Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
 | :---: | :--- | :--- | :---: |
-| `DEPLOY-01` | VPS Hosting | Triển khai hệ thống lên VPS 2GB RAM, chạy Docker Compose. | High |
-| `DEPLOY-02` | HTTPS Security | Cấu hình SSL/TLS qua Cloudflare Tunnel cho toàn bộ API. | High |
+| `DEPLOY-01` | VPS Hosting | Docker + CI/CD GitHub Actions lên VPS 2GB. | High |
+| `DEPLOY-02` | Landing page | Landing page + hướng dẫn onboarding. | High |
 | `DEPLOY-03` | Người dùng thật | Hệ thống phục vụ ít nhất 20 người dùng thật trải nghiệm và phản hồi. | Medium |
-| `QA-01` | Kiểm thử tải (Load) | Kiểm tra khả năng chịu tải của API (đề xuất 100 CCU). | Low |
+| `DEPLOY-04` [Mới] | HTTPS Cloudflare | Cấu hình SSL/TLS qua Cloudflare Tunnel cho toàn bộ API. | High |
+| `QA-01` | Kiểm thử tải | Kiểm tra khả năng chịu tải của API (đề xuất 100 CCU). | Low |
 | `QA-02` | Kiểm thử bảo mật | Quét các lỗi bảo mật cơ bản (OWASP Top 10). | Medium |
-| `QA-03` | Kiểm thử chức năng | Đảm bảo 100% Use Case hoạt động đúng như đặc tả. | High |
-| `QA-04` | Kiểm thử UI/UX | Đảm bảo giao diện responsive và đạt tiêu chuẩn trải nghiệm người dùng. | Medium |
+| `QA-03` | Viết báo cáo đồ án | Viết báo cáo đồ án tốt nghiệp. | High |
+| `QA-04` | Slide & Video Demo | Slide bảo vệ + video demo sản phẩm. | High |
+| `QA-05` [Mới] | Kiểm thử chức năng | Đảm bảo 100% Use Case hoạt động đúng như đặc tả. | High |
+| `QA-06` [Mới] | Kiểm thử UI/UX | Đảm bảo giao diện responsive và đạt tiêu chuẩn trải nghiệm người dùng. | Medium |
 
 ---
 
@@ -357,15 +361,46 @@ stateDiagram-v2
 | :---: | :---: | :--- | :---: |
 | `AUTH-01` | UC-01 | `POST /api/v1/auth/register` | BR-07, BR-11 |
 | `AUTH-02` | UC-01 | `POST /api/v1/auth/login` | - |
+| `AUTH-03` | UC-01 | N/A (Spring Security) | - |
 | `AUTH-04` | UC-10 | `PATCH /api/v1/admin/users/{id}/status` | - |
+| `AUTH-05` | UC-01 | `PATCH /api/v1/users/me` | - |
 | `POSE-01` | UC-02 | `POST /api/v1/posture/analyze` | BR-02 |
+| `POSE-02` | UC-02 | N/A (Server Logic) | - |
+| `POSE-03` | UC-02 | N/A (Server Logic) | - |
+| `POSE-04` | UC-02 | N/A (LLM Gateway) | BR-03 |
+| `POSE-05` | UC-02 | N/A (Database Rule) | - |
+| `POSE-06` | UC-02 | N/A (UI) | - |
+| `VIDEO-01` | UC-03 | N/A (UI) | BR-02 |
+| `VIDEO-02` | UC-03 | N/A (UI) | BR-02 |
 | `VIDEO-03` | UC-03 | `POST /api/v1/video/analyze` | BR-01, BR-02, BR-04 |
+| `VIDEO-04` | UC-03 | N/A (Server Logic) | - |
 | `VIDEO-05` | UC-06 | `PUT /api/v1/pt/reviews/{id}` | BR-04 |
+| `VIDEO-06` | UC-06 | N/A (Database) | - |
 | `LOG-01` | UC-04 | `POST /api/v1/workout-logs` | BR-03, BR-08, BR-12 |
+| `LOG-02` | UC-04 | N/A (Service) | BR-03 |
+| `LOG-03` | UC-04 | N/A (LLM Gateway) | - |
+| `LOG-04` | UC-04 | N/A (Service) | BR-08 |
+| `LOG-05` | UC-06 | `PUT /api/v1/pt/reviews/{id}` | - |
+| `LOG-06` | UC-04 | N/A (Database) | - |
+| `PROG-01` | UC-05 | `GET /api/v1/progress/metrics` | BR-12 |
 | `PROG-02` | UC-11 | N/A (Scheduler) | BR-05 |
+| `PROG-03` | UC-05 | N/A (LLM Gateway) | - |
+| `PROG-04` | UC-05 | N/A (Server Logic) | BR-06 |
+| `PROG-05` | UC-11 | N/A (Scheduler) | - |
 | `ACC-01` | UC-07 | `POST /api/v1/pt/labels` | BR-13 |
 | `ACC-02` | UC-08 | `GET /api/v1/admin/accuracy-report` | BR-14 |
 | `ADM-01` | UC-09 | `POST /api/v1/admin/assignments` | - |
+| `ADM-02` | UC-08 | `GET /api/v1/admin/dashboard` | - |
+| `DEPLOY-01` | N/A | N/A (DevOps) | - |
+| `DEPLOY-02` | N/A | N/A (UI/Landing) | - |
+| `DEPLOY-03` | N/A | N/A (UAT) | - |
+| `DEPLOY-04` | N/A | N/A (DevOps) | NFR-S08 |
+| `QA-01` | N/A | N/A (Kiểm thử tải) | NFR-P01 |
+| `QA-02` | N/A | N/A (Kiểm thử bảo mật) | NFR-S07 |
+| `QA-03` | N/A | N/A (Tài liệu) | - |
+| `QA-04` | N/A | N/A (Tài liệu) | - |
+| `QA-05` | N/A | N/A (Kiểm thử) | - |
+| `QA-06` | N/A | N/A (Kiểm thử) | NFR-U01 |
 
 ---
 
