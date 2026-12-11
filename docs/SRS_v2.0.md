@@ -4,6 +4,7 @@
 - **Mã tài liệu:** `GymAI_SRS`
 - **Phiên bản:** 2.1
 - **Ngày lập:** 11/12/2026
+- **Giảng viên hướng dẫn:** Ngọ Văn Quý
 - **Trạng thái:** DRAFT
 - **Mã nguồn:** [https://github.com/NgTheKien/Project_GymAI](https://github.com/NgTheKien/Project_GymAI)
 
@@ -12,7 +13,7 @@
 | :--- | :--- | :--- | :--- |
 | 1.0 | 09/12/2026 | Nguyễn Thế Kiên | Khởi tạo khung tài liệu cơ bản v1.0 |
 | 2.0 | 10/12/2026 | Nguyễn Thế Kiên | Tái cấu trúc toàn diện theo template PhimBooking: khôi phục bảng yêu cầu v1.0, bổ sung API design, kiến trúc 3 tầng, tách state diagram, chuẩn hóa 11 bảng CSDL và phân quyền RBAC chi tiết. |
-| 2.1 | 11/12/2026 | Nguyễn Thế Kiên | Chuẩn hóa bảng yêu cầu theo v1.0, Evaluation Set, sửa UC-02/04/07/08, Shared Components. |
+| 2.1 | 11/12/2026 | Nguyễn Thế Kiên | Chuẩn hóa bảng yêu cầu theo v1.0, Evaluation Set, sửa UC-02/04/07/08, Shared Components; chốt Gemini API + Gradle, bổ sung 3 điểm API còn khuyết và điều chỉnh lộ trình 8 tuần (1,5–2 tháng). |
 
 ---
 
@@ -44,8 +45,8 @@ Tài liệu là căn cứ kỹ thuật chính thức cho công tác phát triể
 | Phân hệ | Công nghệ / Thành phần | Vai trò chi tiết |
 | :--- | :--- | :--- |
 | **Frontend** | React 18, TypeScript, Vite, Tailwind CSS | Giao diện Responsive UI, tích hợp `@mediapipe/pose` xử lý trích xuất keypoints trực tiếp trên trình duyệt client |
-| **Backend** | Java 21, Spring Boot 3.3.x (Spring Web, Security, Data JPA) | Xử lý Business Logic, Rule Engine tính toán metric hình học, quản lý phân quyền JWT, Scheduler |
-| **AI Integration** | OpenAI API / Gemini API via Spring `RestClient` | Module PiiMaskingService ẩn danh dữ liệu, parse NLP nhật ký tập và sinh phản hồi tự nhiên |
+| **Backend** | Java 21, Spring Boot 3.3.x (Gradle, Spring Web, Security, Data JPA) | Xử lý Business Logic, Rule Engine tính toán metric hình học, quản lý phân quyền JWT, Scheduler |
+| **AI Integration** | Gemini API via Spring `RestClient` | Module PiiMaskingService ẩn danh dữ liệu, parse NLP nhật ký tập (Structured Output JSON) và sinh phản hồi tự nhiên |
 | **Database** | MySQL 8.0 (InnoDB, utf8mb4), Flyway Migration | Lưu trữ dữ liệu quan hệ 11 bảng, đảm bảo toàn vẹn dữ liệu qua Foreign Keys |
 | **DevOps** | Docker Compose, Nginx Reverse Proxy, Cloudflare Tunnel | Đóng gói Container, định tuyến HTTPS, deploy VPS (2GB RAM, 1 CPU) |
 
@@ -332,7 +333,7 @@ stateDiagram-v2
 ### 3.6 Nhóm Đo độ chính xác (ACC)
 | Mã YC | Tên Yêu cầu | Mô tả chi tiết | Ưu tiên |
 | :---: | :--- | :--- | :---: |
-| `ACC-01` | Thu thập nhãn chuẩn | Admin chọn video vào Evaluation Set; PT (2-3 người) gắn nhãn lỗi chuẩn (~50-100 video). | High |
+| `ACC-01` | Thu thập nhãn chuẩn | Admin chọn video vào Evaluation Set; PT (2-3 người) gắn nhãn lỗi chuẩn trên tập mẫu chọn lọc chất lượng (~20–30 video đủ 3 bài và 4 loại lỗi). | High |
 | `ACC-02` | Báo cáo % chính xác | Hiển thị tỷ lệ Precision/Recall của AI so với nhãn đa số từ PT, theo từng loại lỗi. | High |
 
 ### 3.7 Nhóm Quản trị (ADM)
@@ -375,20 +376,20 @@ stateDiagram-v2
 | `VIDEO-02` | UC-03 | N/A (UI) | BR-02 |
 | `VIDEO-03` | UC-03 | `POST /api/v1/video/analyze` | BR-01, BR-02, BR-04 |
 | `VIDEO-04` | UC-03 | N/A (Server Logic) | - |
-| `VIDEO-05` | UC-06 | `PUT /api/v1/pt/reviews/{id}` | BR-04 |
-| `VIDEO-06` | UC-07 | `POST /api/v1/pt/labels` | BR-13 |
-| `LOG-01` | UC-04 | `POST /api/v1/workout-logs` | BR-03, BR-08, BR-12 |
+| `VIDEO-05` | UC-06 | `GET /api/v1/pt/members`, `GET /api/v1/pt/reviews/pending`, `PUT /api/v1/pt/reviews/videos/{id}` | BR-04 |
+| `VIDEO-06` | UC-07 | `GET /api/v1/pt/eval-videos`, `POST /api/v1/pt/labels` | BR-13 |
+| `LOG-01` | UC-04 | `POST /api/v1/workout-logs`, `PUT /api/v1/workout-logs/{id}` | BR-03, BR-08, BR-12 |
 | `LOG-02` | UC-04 | N/A (LLM Gateway) | - |
 | `LOG-03` | UC-04 | N/A (Service) | BR-08 |
 | `LOG-04` | UC-04 | N/A (Service) | BR-03 |
-| `LOG-05` | UC-06 | `PUT /api/v1/pt/reviews/{id}` | BR-04 |
+| `LOG-05` | UC-06 | `PUT /api/v1/pt/reviews/logs/{id}` | BR-04 |
 | `LOG-06` | UC-04 | N/A (Database) | BR-12 |
 | `PROG-01` | UC-05 | `GET /api/v1/progress/metrics` | BR-12 |
 | `PROG-02` | UC-11 | N/A (Scheduler) | BR-05 |
 | `PROG-03` | UC-05 | N/A (LLM Gateway) | - |
 | `PROG-04` | UC-05 | N/A (Server Logic) | BR-06 |
 | `PROG-05` | UC-11 | N/A (Scheduler) | - |
-| `ACC-01` | UC-07, UC-08 | `PATCH /api/v1/admin/video-analyses/{id}/eval-set`, `POST /api/v1/pt/labels` | BR-13 |
+| `ACC-01` | UC-07, UC-08 | `PATCH /api/v1/admin/video-analyses/{id}/eval-set`, `GET /api/v1/pt/eval-videos`, `POST /api/v1/pt/labels` | BR-13 |
 | `ACC-02` | UC-08 | `GET /api/v1/admin/accuracy-report` | BR-14 |
 | `ADM-01` | UC-09 | `POST /api/v1/admin/assignments` | - |
 | `ADM-02` | UC-08 | `GET /api/v1/admin/dashboard` | - |
@@ -466,7 +467,7 @@ stateDiagram-v2
   3. Server gọi LLM API với Structured Output prompt để parse chuỗi văn bản thành JSON.
   4. Server validate JSON Schema thu được.
   5. Nếu hợp lệ: Lưu `workout_sessions` và danh sách `workout_sets` tương ứng theo BR-04. Có PT ──▶ `status = PENDING_REVIEW`, thông báo `MSG-06`. Không có PT ──▶ `status = AUTO_APPROVED`, thông báo `MSG-10`.
-- **Luồng ngoại lệ:** LLM trả về sai cấu trúc JSON hoặc timeout ──▶ Server retry tối đa 2 lần. Sau 2 lần thất bại, lưu bản ghi `workout_sessions` với trạng thái `PARSE_FAILED` (`parse_attempts = 2`), báo lỗi `MSG-05` để Member tự sửa tay trên UI.
+- **Luồng ngoại lệ:** LLM trả về sai cấu trúc JSON hoặc timeout ──▶ Server retry tối đa 2 lần. Sau 2 lần thất bại, lưu bản ghi `workout_sessions` với trạng thái `PARSE_FAILED` (`parse_attempts = 2`), báo lỗi `MSG-05` để Member tự sửa tay trên UI và gửi lại qua `PUT /api/v1/workout-logs/{id}` (chuyển sang `PENDING_REVIEW` nếu có PT hoặc `AUTO_APPROVED` nếu chưa có PT theo BR-04).
 
 ---
 
@@ -487,9 +488,9 @@ stateDiagram-v2
 - **Pre-condition:** Đã đăng nhập vai trò `TRAINER`.
 - **Post-condition:** Cập nhật trạng thái `video_analyses` hoặc `workout_sessions` thành `APPROVED`, `REVISED`, hoặc `REJECTED`.
 - **Luồng cơ bản:**
-  1. Trainer mở trang Duyệt bài `/pt/reviews`, hệ thống hiển thị danh sách bài tập đang `PENDING_REVIEW` của các Member thuộc quyền phụ trách.
-  2. Trainer bấm chọn bài tập, xem `SkeletonReplay` 2D (dựng từ `keypoints_json`) và đọc nhận xét từ AI.
-  3. Trainer đưa ra quyết định:
+  1. Trainer xem danh sách hội viên được phân công (`GET /api/v1/pt/members`) và mở trang Duyệt bài `/pt/reviews` (`GET /api/v1/pt/reviews/pending`) hiển thị danh sách video và nhật ký đang `PENDING_REVIEW` của các Member thuộc quyền phụ trách.
+  2. Trainer bấm chọn bài tập, xem `SkeletonReplay` 2D (dựng từ `keypoints_json`) và đọc nhận xét từ AI (hoặc xem chi tiết nhật ký buổi tập).
+  3. Trainer đưa ra quyết định qua `PUT /api/v1/pt/reviews/videos/{id}` (cho `video_analyses`) hoặc `PUT /api/v1/pt/reviews/logs/{id}` (cho `workout_sessions`):
      - **Bấm Duyệt (`APPROVED`):** Giữ nguyên nhận xét của AI.
      - **Bấm Sửa (`REVISED`):** Nhập thêm/sửa nhận xét chuyên môn vào `final_feedback`.
      - **Bấm Từ chối (`REJECTED`):** Đánh dấu bài tập không hợp lệ, kèm lý do để Member xem và gửi lại.
@@ -502,7 +503,7 @@ stateDiagram-v2
 - **Pre-condition:** Đã đăng nhập vai trò `TRAINER`. Video đã được Admin đưa vào Evaluation Set (`in_eval_set = TRUE`).
 - **Post-condition:** Lưu/Cập nhật bản ghi vào bảng `video_labels`.
 - **Luồng cơ bản `[Thay đổi v1.0: Tính năng tạo bộ dữ liệu chuẩn ẩn danh cho hệ thống]`:**
-  1. Trainer truy cập giao diện Gắn nhãn `/pt/labels`. Hệ thống chỉ liệt kê video có `in_eval_set = TRUE`, hiển thị ẩn danh (không tên, cân nặng, % mỡ của hội viên).
+  1. Trainer truy cập giao diện Gắn nhãn `/pt/labels`. Hệ thống gọi `GET /api/v1/pt/eval-videos`, chỉ liệt kê video có `in_eval_set = TRUE`, hiển thị ẩn danh (không tên, cân nặng, % mỡ của hội viên).
   2. Trainer chọn video, xem lại `SkeletonReplay` theo từng Rep.
   3. Trainer đánh dấu nhãn thực tế cho từng lỗi (`SHALLOW_DEPTH`, `KNEE_VALGUS`, `BACK_ROUNDING`, `ASYMMETRY`) với trạng thái `is_error` (True/False).
   4. Server lưu dữ liệu vào bảng `video_labels` (đảm bảo Constraint Unique theo `video_analysis_id`, `trainer_id`, `rep_index`, `error_type`).
@@ -582,10 +583,14 @@ stateDiagram-v2
 | `POST` | `/api/v1/video/analyze` | Gửi keypoints video kỹ thuật | MEMBER |
 | `GET` | `/api/v1/video/analyses` | Xem lịch sử phân tích video | MEMBER, TRAINER |
 | `POST` | `/api/v1/workout-logs` | Ghi nhật ký tập tự nhiên | MEMBER |
+| `PUT` | `/api/v1/workout-logs/{id}` | Member sửa tay & gửi lại nhật ký khi `PARSE_FAILED` | MEMBER |
 | `GET` | `/api/v1/workout-logs` | Xem danh sách nhật ký tập | MEMBER, TRAINER |
 | `GET` | `/api/v1/progress/metrics` | Lấy chỉ số tiến độ 1RM & Cảnh báo | MEMBER |
-| `GET` | `/api/v1/pt/reviews/pending` | Lấy danh sách bài tập chờ PT duyệt | TRAINER |
-| `PUT` | `/api/v1/pt/reviews/{id}` | PT Duyệt / Chỉnh sửa đánh giá | TRAINER |
+| `GET` | `/api/v1/pt/members` | PT xem danh sách hội viên được phân công | TRAINER |
+| `GET` | `/api/v1/pt/reviews/pending` | Lấy danh sách video & nhật ký chờ PT duyệt | TRAINER |
+| `PUT` | `/api/v1/pt/reviews/videos/{id}` | PT Duyệt / Sửa / Từ chối kết quả phân tích video (`video_analyses`) | TRAINER |
+| `PUT` | `/api/v1/pt/reviews/logs/{id}` | PT Duyệt / Sửa / Từ chối nhật ký tập (`workout_sessions`) | TRAINER |
+| `GET` | `/api/v1/pt/eval-videos` | PT xem danh sách video Evaluation Set (`in_eval_set = TRUE`) ẩn danh để gắn nhãn | TRAINER |
 | `POST` | `/api/v1/pt/labels` | PT Gắn nhãn lỗi chuẩn | TRAINER |
 | `GET` | `/api/v1/admin/users` | Quản lý danh sách tài khoản | ADMIN |
 | `PATCH` | `/api/v1/admin/users/{id}/status` | Khóa / Mở khóa tài khoản | ADMIN |
@@ -659,14 +664,20 @@ Hệ thống được thiết kế theo mô hình 3 tầng tiêu chuẩn Spring 
 
 ---
 
-## 9. Kế hoạch Sprint (4 Tuần) & Trạng thái Công việc
+## 9. Kế hoạch Sprint (8 Tuần: 14/12/2026 – 07/02/2027) & Trạng thái Công việc
 
-| Tuần / Sprint | Use Cases | Công việc Kỹ thuật Chi tiết | Phân công | Trạng thái |
-| :--- | :--- | :--- | :--- | :--- |
-| **Tuần 1** | `UC-01`, `UC-02`, `UC-09`, `UC-10` | Khởi tạo Repo, Spring Boot 3, Flyway Migration 11 bảng CSDL, API Auth JWT, Admin APIs, MediaPipe tư thế từ ảnh (UC-02). | Nguyễn Thế Kiên | Chưa bắt đầu |
-| **Tuần 2** | `UC-03`, `UC-04` | MediaPipe phân tích video 3 bài, API Keypoints Analysis, PiiMasking & LLM Parse NLP, validate JSON. | Nguyễn Thế Kiên | Chưa bắt đầu |
-| **Tuần 3** | `UC-05`, `UC-06`, `UC-07`, `UC-08`, `UC-11` | UI SkeletonReplay, PT Review Card, Evaluation Set Labeling, 1RM Recharts Chart, Scheduler Alert. | Nguyễn Thế Kiên | Chưa bắt đầu |
-| **Tuần 4** | Toàn hệ thống | Kiểm thử (UAT, tải, bảo mật), Docker Compose, Cloudflare Tunnel Deploy VPS, báo cáo đồ án, slide & demo. | Nguyễn Thế Kiên | Chưa bắt đầu |
+> Lộ trình 1,5–2 tháng (20 giờ/tuần, tổng quỹ 160 giờ): **Tuần 1–6** hoàn thiện toàn bộ 11 UC + Deploy VPS + thu thập nhãn Evaluation Set chất lượng; **Tuần 7–8** kiểm thử toàn diện, UAT, chốt số liệu báo cáo, slide & bảo vệ.
+
+| Tuần / Sprint | Thời gian | Use Cases | Công việc Kỹ thuật Chi tiết | Phân công | Trạng thái |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| **Tuần 1** | 14/12 – 20/12/2026 | `UC-01`, `UC-09`, `UC-10` | Khởi tạo Repo, Spring Boot 3 (Gradle), React 18/Vite, Flyway Migration 11 bảng, Docker Compose, GitHub Actions CI, Auth JWT + RBAC, Admin APIs. | Nguyễn Thế Kiên | Chưa bắt đầu |
+| **Tuần 2** | 21/12 – 27/12/2026 | `UC-02` | MediaPipe Pose client-side cho ảnh FRONT/SIDE, `PoseOverlay`, Rule Engine tỉ lệ & lỗi tư thế, tích hợp Gemini API diễn đạt góp ý. | Nguyễn Thế Kiên | Chưa bắt đầu |
+| **Tuần 3** | 28/12 – 03/01/2027 | `UC-03` | MediaPipe client trích xuất keypoints video + `CameraGuide`, Rule Engine 3 bài (SQUAT/BENCH_PRESS/DEADLIFT), đếm rep & tốc độ, Gemini diễn đạt + BR-04. | Nguyễn Thế Kiên | Chưa bắt đầu |
+| **Tuần 4** | 04/01 – 10/01/2027 | `UC-04` | `PiiMaskingService` (BR-03), Gemini Structured Output JSON, Bean Validation, retry 2 lần → `PARSE_FAILED` (BR-08), luồng sửa tay `PUT /api/v1/workout-logs/{id}`. | Nguyễn Thế Kiên | Chưa bắt đầu |
+| **Tuần 5** | 11/01 – 17/01/2027 | `UC-05`, `UC-06`, `UC-11` | `SkeletonReplay` 2D, `ReviewCard`, PT duyệt video & nhật ký (`APPROVED`/`REVISED`/`REJECTED`), biểu đồ 1RM Epley (Recharts), Scheduler 00:00 UTC+7 sinh cảnh báo. | Nguyễn Thế Kiên | Chưa bắt đầu |
+| **Tuần 6** | 18/01 – 24/01/2027 | `UC-07`, `UC-08`, `DEPLOY` | Admin bật `in_eval_set`, PT gắn nhãn ẩn danh, Majority Voting (BR-13) + Precision/Recall 4 lỗi (BR-14), Deploy VPS 2GB (Nginx + Cloudflare Tunnel), thu nhãn ~20–30 video chất lượng. | Nguyễn Thế Kiên | Chưa bắt đầu |
+| **Tuần 7** | 25/01 – 31/01/2027 | `QA`, `DEPLOY-03` | Kiểm thử tích hợp 11 UC, kiểm thử bảo mật cơ bản (RBAC, PII, Rate Limit), UAT người dùng thật, tinh chỉnh ngưỡng Rule Engine, chốt số liệu độ chính xác & viết báo cáo phần 1. | Nguyễn Thế Kiên | Chưa bắt đầu |
+| **Tuần 8** | 01/02 – 07/02/2027 | `QA-03`, `QA-04` | Hoàn thiện báo cáo đồ án phần 2, README, slide bảo vệ, quay video demo & tập dượt bảo vệ. | Nguyễn Thế Kiên | Chưa bắt đầu |
 
 ---
 
