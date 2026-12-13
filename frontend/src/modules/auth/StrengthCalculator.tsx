@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../../shared/components/Button";
+import { ShareCardModal } from "./ShareCardModal";
 
 export type StrengthExerciseId = "squat" | "bench" | "deadlift";
 
@@ -45,6 +46,7 @@ export function StrengthCalculator() {
   const [exercise, setExercise] = useState<StrengthExerciseId>("squat");
   const [weight, setWeight] = useState<number>(80);
   const [reps, setReps] = useState<number>(5);
+  const [shareOpen, setShareOpen] = useState<boolean>(false);
 
   const estimated1RM = calculateEpley1RM(weight, reps);
   const activeExercise = EXERCISES.find((item) => item.id === exercise) ?? EXERCISES[0];
@@ -173,14 +175,33 @@ export function StrengthCalculator() {
             <span className="gymai-calc__formula-note">
               Tính theo công thức Epley chuẩn thể lực — lưu lại để theo dõi biểu đồ tiến bộ mỗi tuần.
             </span>
-            <Link to="/register">
-              <Button variant="primary" size="md">
-                Lưu chỉ số này miễn phí →
+            <div className="gymai-calc__footer-actions">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => setShareOpen(true)}
+              >
+                Tạo thẻ thành tích
               </Button>
-            </Link>
+              <Link to="/register">
+                <Button variant="primary" size="md">
+                  Lưu chỉ số này miễn phí →
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </div>
+
+      <ShareCardModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        exerciseLabel={activeExercise.label}
+        weightKg={weight}
+        reps={reps}
+        estimated1RM={estimated1RM}
+      />
     </div>
   );
 }

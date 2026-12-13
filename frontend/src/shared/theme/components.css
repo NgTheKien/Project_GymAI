@@ -3667,3 +3667,669 @@ textarea {
     transition: none;
   }
 }
+
+
+/* ==========================================================================
+   Wave-2 Commercial Innovations: CommandPalette, ShareCard, VoiceLog, ScrollNav
+   ========================================================================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Sidebar ⌘K Trigger */
+.gymai-sidebar__cmdk-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+}
+
+.gymai-sidebar__cmdk-btn:hover {
+  border-color: var(--border-accent);
+  color: var(--text-primary);
+}
+
+.gymai-sidebar__cmdk-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Command Palette Dialog (Linear ⌘K) */
+.gymai-cmdk-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 24px;
+  background: rgba(7, 8, 10, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.gymai-cmdk {
+  width: 100%;
+  max-width: 540px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  box-shadow: var(--shadow-elevated);
+  overflow: hidden;
+}
+
+.gymai-cmdk__input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.gymai-cmdk__icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.gymai-cmdk__input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.gymai-cmdk__input::placeholder {
+  color: var(--text-muted);
+}
+
+.gymai-cmdk__kbd {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gymai-cmdk__list {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.gymai-cmdk__group {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.gymai-cmdk__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.gymai-cmdk__item--active {
+  background: var(--bg-elevated);
+  border-color: var(--border-accent);
+}
+
+.gymai-cmdk__item-meta {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.gymai-cmdk__empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.gymai-cmdk__footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Strength Calculator Footer Actions */
+.gymai-calc__footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Share Card Modal (4:5 Obsidian Achievement Card) */
+.gymai-share-modal {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.gymai-share-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gymai-share-modal__title {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gymai-share-modal__sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.gymai-share-modal__close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.gymai-share-modal__close:hover {
+  color: var(--text-primary);
+  border-color: var(--border-accent);
+}
+
+.gymai-share-card {
+  aspect-ratio: 4 / 5;
+  width: 100%;
+  border-radius: 14px;
+  padding: 22px;
+  background:
+    radial-gradient(circle at 86% 12%, rgba(255, 90, 31, 0.16), transparent 46%),
+    linear-gradient(155deg, #0b0c0e 0%, #111317 55%, #0b0c0e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f4f4f5;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.gymai-share-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gymai-share-card__brand {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #f4f4f5;
+}
+
+.gymai-share-card__brand span {
+  color: #ff5a1f;
+}
+
+.gymai-share-card__date {
+  font-size: 12px;
+  font-weight: 600;
+  color: #a1a1aa;
+}
+
+.gymai-share-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gymai-share-card__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #ff5a1f;
+}
+
+.gymai-share-card__exercise {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #f4f4f5;
+}
+
+.gymai-share-card__metric {
+  font-size: clamp(44px, 10vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: #ff5a1f;
+  margin-top: 6px;
+}
+
+.gymai-share-card__set {
+  font-size: 14px;
+  font-weight: 600;
+  color: #a1a1aa;
+}
+
+.gymai-share-card__zones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gymai-share-card__zone {
+  padding: 10px 9px;
+  border-radius: 10px;
+  background: #16181d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gymai-share-card__zone-pct {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ff5a1f;
+}
+
+.gymai-share-card__zone-label {
+  font-size: 11px;
+  color: #a1a1aa;
+  margin-top: 2px;
+}
+
+.gymai-share-card__zone-kg {
+  font-size: 15px;
+  font-weight: 800;
+  color: #f4f4f5;
+  margin-top: 8px;
+}
+
+.gymai-share-card__foot {
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  color: #71717a;
+}
+
+.gymai-share-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Live Voice Log Preview (.gymai-voice-box) */
+.gymai-voice-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 28px;
+  box-shadow: var(--shadow-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gymai-voice-box__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gymai-voice-box__eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brand-orange);
+  margin-bottom: 6px;
+}
+
+.gymai-voice-box__title {
+  margin: 0 0 8px;
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.gymai-voice-box__sub {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  max-width: 640px;
+}
+
+.gymai-voice-box__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gymai-voice-box__input-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.gymai-voice-box__input {
+  flex: 1 1 300px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-input);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  transition: border-color 150ms ease;
+}
+
+.gymai-voice-box__input:focus {
+  outline: none;
+  border-color: var(--brand-orange);
+}
+
+.gymai-voice-box__notice {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.gymai-voice-box__samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gymai-voice-box__pill {
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+}
+
+.gymai-voice-box__pill:hover {
+  border-color: var(--border-accent);
+  color: var(--text-primary);
+}
+
+.gymai-voice-box__pill--active {
+  border-color: var(--brand-orange);
+  background: var(--bg-demo-box);
+  color: var(--text-primary);
+}
+
+.gymai-voice-box__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gymai-voice-box__card {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gymai-voice-box__card--accent {
+  background: var(--bg-demo-box);
+  border-color: var(--border-accent);
+}
+
+.gymai-voice-box__card-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.gymai-voice-box__card-val {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.gymai-voice-box__card--accent .gymai-voice-box__card-val {
+  color: var(--brand-orange);
+}
+
+.gymai-voice-box__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.gymai-voice-box__footnote {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Scroll Progress Bar & Chapter Dots Rail */
+.gymai-scroll-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 40;
+  pointer-events: none;
+  background: transparent;
+}
+
+.gymai-scroll-bar__fill {
+  height: 100%;
+  background: var(--brand-orange);
+  transition: width 80ms linear;
+}
+
+.gymai-chapter-rail {
+  position: fixed;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 38;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-header);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(8px);
+}
+
+.gymai-chapter-rail__dot {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.gymai-chapter-rail__pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  opacity: 0.45;
+  transition: transform 160ms ease, background 160ms ease, opacity 160ms ease;
+}
+
+.gymai-chapter-rail__dot:hover .gymai-chapter-rail__pip {
+  opacity: 0.9;
+  transform: scale(1.25);
+}
+
+.gymai-chapter-rail__dot--active .gymai-chapter-rail__pip {
+  background: var(--brand-orange);
+  opacity: 1;
+  transform: scale(1.3);
+}
+
+.gymai-chapter-rail__tooltip {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(4px);
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: var(--shadow-elevated);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.gymai-chapter-rail__dot:hover .gymai-chapter-rail__tooltip,
+.gymai-chapter-rail__dot:focus-visible .gymai-chapter-rail__tooltip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+@media (max-width: 1219px) {
+  .gymai-chapter-rail {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .gymai-voice-box__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .gymai-voice-box {
+    padding: 18px;
+  }
+
+  .gymai-voice-box__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gymai-scroll-bar__fill,
+  .gymai-chapter-rail__pip,
+  .gymai-chapter-rail__tooltip,
+  .gymai-sidebar__cmdk-btn,
+  .gymai-cmdk__item,
+  .gymai-voice-box__pill {
+    transition: none;
+  }
+}

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { UserRole } from "../../modules/auth/authApi";
 import { useAuth } from "../../modules/auth/AuthContext";
 import { Button } from "./Button";
+import { CommandPalette } from "./CommandPalette";
 import { LogoWordmark } from "./LogoWordmark";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -52,6 +53,7 @@ export function AppShell({ role, title, subtitle, children }: AppShellProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [cmdkOpen, setCmdkOpen] = useState(false);
 
   const items = ROLE_NAV[role];
   const mobileItems = items.slice(0, 4);
@@ -100,6 +102,19 @@ export function AppShell({ role, title, subtitle, children }: AppShellProps) {
               </Link>
               <ThemeToggle />
             </div>
+
+            <button
+              type="button"
+              className="gymai-sidebar__cmdk-btn"
+              onClick={() => {
+                setDrawerOpen(false);
+                setCmdkOpen(true);
+              }}
+              aria-label="Mở bảng tìm nhanh lệnh"
+            >
+              <span>Tìm nhanh</span>
+              <kbd className="gymai-sidebar__cmdk-kbd">⌘K</kbd>
+            </button>
 
             <nav className="gymai-sidebar__nav">
               {items.map((item) => {
@@ -183,6 +198,16 @@ export function AppShell({ role, title, subtitle, children }: AppShellProps) {
           );
         })}
       </nav>
+      <CommandPalette
+        open={cmdkOpen}
+        onOpenChange={setCmdkOpen}
+        role={user?.role ?? role}
+        onNavigate={(path) => {
+          setDrawerOpen(false);
+          navigate(path);
+        }}
+        onLogout={handleLogout}
+      />
     </div>
   );
 }

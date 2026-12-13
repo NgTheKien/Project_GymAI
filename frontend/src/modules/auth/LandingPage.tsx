@@ -4,9 +4,11 @@ import { BiomechanicalHudOverlay } from "../../shared/components/BiomechanicalHu
 import { Button } from "../../shared/components/Button";
 import { CountUpOnView } from "../../shared/components/CountUpOnView";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
+import { ScrollProgressNav } from "../../shared/components/ScrollProgressNav";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { BeforeAfterSlider } from "./BeforeAfterSlider";
 import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
+import { LiveVoiceLogPreview } from "./LiveVoiceLogPreview";
 import { StickyScrollytelling } from "./StickyScrollytelling";
 import { StrengthCalculator } from "./StrengthCalculator";
 
@@ -72,6 +74,7 @@ export function LandingPage() {
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <ScrollProgressNav />
       {/* Sticky Obsidian Navbar */}
       <header className="gymai-landing-header">
         <div className="gymai-landing-header__inner">
@@ -105,7 +108,7 @@ export function LandingPage() {
 
       <main style={{ flex: 1 }}>
         {/* Calm Editorial Split Hero */}
-        <section className="hs-hero-wrap">
+        <section id="tong-quan" className="hs-hero-wrap">
           <div className="gymai-tech-grid" aria-hidden="true" />
 
           <div
@@ -280,11 +283,14 @@ export function LandingPage() {
             maxWidth: 1200,
             width: "100%",
             margin: "0 auto",
-            padding: "24px 24px 96px",
+            padding: "24px 24px 64px",
           }}
         >
           <StrengthCalculator />
         </section>
+
+        {/* Section 3c: Vietnamese Natural-Language & Web Speech API Sandbox */}
+        <LiveVoiceLogPreview />
 
         {/* Section 4: Inverted Gallery Editorial Band (01–04) */}
         <section id="ly-do" className="gymai-band-inverted">
