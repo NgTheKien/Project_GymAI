@@ -415,6 +415,10 @@ textarea {
   position: relative;
   overflow: hidden;
   background: #0b0b0d;
+  color: #ffffff;
+  --text-primary: #ffffff;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -638,6 +642,32 @@ textarea {
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
   gap: 36px;
   align-items: center;
+}
+
+/* Keep text crisp white over dark gym photography in BOTH dark & light modes */
+.gymai-workflow-split > div:last-child,
+.gymai-photo-dark-surface {
+  color: #ffffff;
+  --text-primary: #ffffff;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+}
+
+@media (max-width: 560px) {
+  .gymai-landing-nav__inner {
+    padding: 0 14px;
+    gap: 8px;
+  }
+
+  .gymai-landing-nav .gymai-btn {
+    white-space: nowrap;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .gymai-landing-nav .gymai-btn--ghost {
+    display: none;
+  }
 }
 
 .gymai-faq-item {

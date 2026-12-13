@@ -323,6 +323,7 @@ export function ProfilePage() {
             </div>
 
             <div
+              className="gymai-photo-dark-surface"
               style={{
                 position: "relative",
                 borderRadius: 12,

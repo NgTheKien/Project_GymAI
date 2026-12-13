@@ -30,6 +30,8 @@ export function resolveInitialTheme(): ThemeMode {
   return "dark";
 }
 
+export const THEME_CHANGE_EVENT = "gymai-theme-change";
+
 export function applyTheme(mode: ThemeMode): void {
   if (typeof document !== "undefined") {
     document.documentElement.dataset.theme = mode;
@@ -40,6 +42,7 @@ export function applyTheme(mode: ThemeMode): void {
     } catch {
       // Ignore storage access errors.
     }
+    window.dispatchEvent(new CustomEvent<ThemeMode>(THEME_CHANGE_EVENT, { detail: mode }));
   }
 }
 
@@ -47,8 +50,20 @@ export function ThemeToggle() {
   const [theme, setTheme] = useState<ThemeMode>(resolveInitialTheme);
 
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+    const onThemeChange = (e: Event) => {
+      const next = (e as CustomEvent<ThemeMode>).detail;
+      if (next === "dark" || next === "light") {
+        setTheme(next);
+      }
+    };
+    window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
+  }, []);
+
+  const selectTheme = (mode: ThemeMode) => {
+    setTheme(mode);
+    applyTheme(mode);
+  };
 
   return (
     <div
@@ -62,7 +77,7 @@ export function ThemeToggle() {
           theme === "dark" ? "gymai-theme-toggle__btn--active" : ""
         }`}
         aria-pressed={theme === "dark"}
-        onClick={() => setTheme("dark")}
+        onClick={() => selectTheme("dark")}
       >
         Tối
       </button>
@@ -72,7 +87,7 @@ export function ThemeToggle() {
           theme === "light" ? "gymai-theme-toggle__btn--active" : ""
         }`}
         aria-pressed={theme === "light"}
-        onClick={() => setTheme("light")}
+        onClick={() => selectTheme("light")}
       >
         Sáng
       </button>
