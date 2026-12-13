@@ -4333,3 +4333,649 @@ textarea {
     transition: none;
   }
 }
+
+
+/* ==========================================================================
+   Wave-3 Commercial Fitness-Tech UX:
+   Big-3 Symmetry Radar, WelcomeWizard (3-Step Modal), TempoMetronome
+   ========================================================================== */
+
+/* 1. Big-3 Symmetry Radar SVG */
+.gymai-radar {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gymai-radar__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gymai-radar__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.gymai-radar__score {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.gymai-radar__score strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.gymai-radar__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.gymai-radar__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gymai-radar__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.gymai-radar__swatch--ideal {
+  border: 1.5px dashed var(--text-muted);
+  background: transparent;
+}
+
+.gymai-radar__swatch--user {
+  border: 1.5px solid var(--brand-orange);
+  background: rgba(255, 90, 31, 0.24);
+}
+
+.gymai-radar__svg {
+  width: 100%;
+  max-width: 248px;
+  height: auto;
+  margin: 0 auto;
+  display: block;
+  overflow: visible;
+}
+
+.gymai-radar__ring {
+  fill: none;
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.gymai-radar__axis {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.gymai-radar__ideal {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+  opacity: 0.72;
+}
+
+.gymai-radar__user {
+  fill: rgba(255, 90, 31, 0.2);
+  stroke: var(--brand-orange);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: all 220ms var(--ease-out);
+}
+
+.gymai-radar__dot {
+  fill: var(--brand-orange);
+  stroke: var(--bg-surface);
+  stroke-width: 1.5;
+  transition: cx 220ms var(--ease-out), cy 220ms var(--ease-out);
+}
+
+.gymai-radar__label {
+  fill: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.gymai-radar__val {
+  fill: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gymai-radar__label--active .gymai-radar__label,
+.gymai-radar__label--active .gymai-radar__val {
+  fill: var(--brand-orange);
+}
+
+.gymai-radar__insight {
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  border: 1px solid var(--border-subtle);
+}
+
+.gymai-radar__insight--good {
+  background: rgba(74, 222, 128, 0.08);
+  border-color: rgba(74, 222, 128, 0.28);
+  color: var(--status-success);
+}
+
+.gymai-radar__insight--focus {
+  background: var(--bg-demo-box);
+  border-color: var(--border-accent);
+  color: var(--text-primary);
+}
+
+/* 2. Whoop/Oura 3-Step WelcomeWizard Modal */
+.gymai-wizard {
+  width: 100%;
+  max-width: 500px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-elevated);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: var(--text-primary);
+}
+
+.gymai-wizard__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gymai-wizard__step-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-orange);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.gymai-wizard__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.gymai-wizard__progress {
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.gymai-wizard__progress-fill {
+  height: 100%;
+  background: var(--brand-orange);
+  border-radius: var(--radius-pill);
+  transition: width 220ms var(--ease-out);
+}
+
+.gymai-wizard__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gymai-wizard__desc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.gymai-wizard__gender-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gymai-wizard__choice {
+  padding: 12px 10px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.gymai-wizard__choice:hover {
+  border-color: var(--border-accent);
+}
+
+.gymai-wizard__choice--active {
+  background: var(--bg-demo-box);
+  border-color: var(--brand-orange);
+}
+
+.gymai-wizard__choice-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.gymai-wizard__choice-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.gymai-wizard__form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.gymai-wizard__bmi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.gymai-wizard__bmi-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.gymai-wizard__bmi-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.gymai-wizard__bmi-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--brand-orange);
+}
+
+.gymai-wizard__summary {
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  padding: 6px 14px;
+}
+
+.gymai-wizard__summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-row);
+}
+
+.gymai-wizard__summary-row:last-child {
+  border-bottom: none;
+}
+
+.gymai-wizard__summary-row strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.gymai-wizard__error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--status-danger);
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.28);
+}
+
+.gymai-wizard__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.gymai-wizard__skip {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 2px;
+}
+
+.gymai-wizard__skip:hover {
+  color: var(--text-primary);
+}
+
+.gymai-wizard__nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 3. Collapsible Gym-Floor TempoMetronome Card */
+.gymai-tempo {
+  margin-bottom: 24px;
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  padding: 14px 18px;
+}
+
+.gymai-tempo__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gymai-tempo__bar-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gymai-tempo__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.gymai-tempo__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gymai-tempo__bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gymai-tempo__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.gymai-tempo__status--live {
+  color: var(--brand-orange);
+  border-color: var(--border-accent);
+  background: var(--bg-demo-box);
+}
+
+.gymai-tempo__toggle {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-secondary-btn);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.gymai-tempo__toggle:hover {
+  background: var(--bg-secondary-btn-hover);
+  border-color: var(--border-accent);
+}
+
+.gymai-tempo__grid {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.gymai-tempo__panel {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gymai-tempo__panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gymai-tempo__panel-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gymai-tempo__presets {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.gymai-tempo__preset {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.gymai-tempo__preset--active {
+  border-color: var(--brand-orange);
+  background: var(--bg-demo-box);
+  color: var(--brand-orange);
+}
+
+.gymai-tempo__timer-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.gymai-tempo__ring-wrap {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gymai-tempo__ring-svg {
+  width: 78px;
+  height: 78px;
+  transform: rotate(-90deg);
+}
+
+.gymai-tempo__ring-track {
+  fill: none;
+  stroke: var(--border-subtle);
+  stroke-width: 5;
+}
+
+.gymai-tempo__ring-arc {
+  fill: none;
+  stroke: var(--brand-orange);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 280ms linear;
+}
+
+.gymai-tempo__ring-val {
+  position: absolute;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.gymai-tempo__timer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gymai-tempo__timer-hint {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.gymai-tempo__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gymai-tempo__rep-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.gymai-tempo__phases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gymai-tempo__phase {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.gymai-tempo__phase--active {
+  border-color: var(--brand-orange);
+  background: var(--bg-demo-box);
+}
+
+.gymai-tempo__phase-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gymai-tempo__phase--active .gymai-tempo__phase-name {
+  color: var(--brand-orange);
+}
+
+.gymai-tempo__phase-sec {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.gymai-tempo__tempo-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 780px) {
+  .gymai-tempo__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .gymai-wizard__gender-grid,
+  .gymai-wizard__form-grid,
+  .gymai-tempo__phases {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gymai-radar__user,
+  .gymai-radar__dot,
+  .gymai-wizard__progress-fill,
+  .gymai-wizard__choice,
+  .gymai-tempo__toggle,
+  .gymai-tempo__preset,
+  .gymai-tempo__ring-arc,
+  .gymai-tempo__phase {
+    transition: none;
+  }
+}

@@ -45,10 +45,11 @@ export interface AppShellProps {
   role: UserRole;
   title?: string;
   subtitle?: string;
+  headerActions?: ReactNode;
   children: ReactNode;
 }
 
-export function AppShell({ role, title, subtitle, children }: AppShellProps) {
+export function AppShell({ role, title, subtitle, headerActions, children }: AppShellProps) {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -150,31 +151,47 @@ export function AppShell({ role, title, subtitle, children }: AppShellProps) {
         </aside>
 
         <main className="gymai-shell__main">
-          {(title || subtitle) && (
-            <header style={{ marginBottom: 28 }}>
-              {title && (
-                <h1
-                  style={{
-                    margin: "0 0 8px",
-                    fontSize: 28,
-                    fontWeight: 700,
-                    letterSpacing: "-0.02em",
-                  }}
-                >
-                  {title}
-                </h1>
-              )}
-              {subtitle && (
-                <p
-                  style={{
-                    margin: 0,
-                    color: "var(--text-secondary)",
-                    fontSize: 15,
-                    lineHeight: 1.6,
-                  }}
-                >
-                  {subtitle}
-                </p>
+          {(title || subtitle || headerActions) && (
+            <header
+              style={{
+                marginBottom: 28,
+                display: "flex",
+                alignItems: "flex-start",
+                justifyContent: "space-between",
+                gap: 16,
+                flexWrap: "wrap",
+              }}
+            >
+              <div>
+                {title && (
+                  <h1
+                    style={{
+                      margin: "0 0 8px",
+                      fontSize: 28,
+                      fontWeight: 700,
+                      letterSpacing: "-0.02em",
+                    }}
+                  >
+                    {title}
+                  </h1>
+                )}
+                {subtitle && (
+                  <p
+                    style={{
+                      margin: 0,
+                      color: "var(--text-secondary)",
+                      fontSize: 15,
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    {subtitle}
+                  </p>
+                )}
+              </div>
+              {headerActions && (
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  {headerActions}
+                </div>
               )}
             </header>
           )}

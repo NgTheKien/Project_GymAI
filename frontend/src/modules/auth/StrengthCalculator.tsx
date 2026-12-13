@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../../shared/components/Button";
+import { Big3SymmetryRadar } from "../../shared/components/Big3SymmetryRadar";
 import { ShareCardModal } from "./ShareCardModal";
 
 export type StrengthExerciseId = "squat" | "bench" | "deadlift";
@@ -50,6 +51,10 @@ export function StrengthCalculator() {
 
   const estimated1RM = calculateEpley1RM(weight, reps);
   const activeExercise = EXERCISES.find((item) => item.id === exercise) ?? EXERCISES[0];
+
+  const squat1RM = exercise === "squat" ? estimated1RM : 100;
+  const bench1RM = exercise === "bench" ? estimated1RM : 75;
+  const deadlift1RM = exercise === "deadlift" ? estimated1RM : 125;
 
   return (
     <div className="gymai-calc" data-calc-exercise={exercise}>
@@ -140,6 +145,13 @@ export function StrengthCalculator() {
           </div>
 
           <p className="gymai-calc__tip">{activeExercise.tip}</p>
+
+          <Big3SymmetryRadar
+            squat1RM={squat1RM}
+            bench1RM={bench1RM}
+            deadlift1RM={deadlift1RM}
+            activeExercise={exercise}
+          />
         </div>
 
         {/* Right: Result + 3 Training Weight Cards */}

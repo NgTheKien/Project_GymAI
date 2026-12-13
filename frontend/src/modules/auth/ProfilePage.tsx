@@ -1,13 +1,17 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { StatusChip } from "../../shared/components/StatusChip";
+import { TempoMetronome } from "../../shared/components/TempoMetronome";
 import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
-import { authApi, type Gender, type UserProfile } from "./authApi";
+import { authApi, type Gender, type UpdateProfileRequest, type UserProfile } from "./authApi";
 import { useAuth } from "./AuthContext";
+import { WelcomeWizard } from "./WelcomeWizard";
+
+const WIZARD_SESSION_KEY = "gymai_welcome_wizard_dismissed";
 
 function extractProfileFields(user: UserProfile | null) {
   const p = user?.memberProfile ?? user?.profile;
@@ -93,6 +97,8 @@ export function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [toastCode, setToastCode] = useState<MessageCode | undefined>();
   const [toastError, setToastError] = useState<string | undefined>();
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const autoOpenedRef = useRef(false);
 
   useEffect(() => {
     const fields = extractProfileFields(user);
@@ -102,6 +108,44 @@ export function ProfilePage() {
     setGender(fields.gender);
     setBirthYear(fields.birthYear);
   }, [user]);
+
+  useEffect(() => {
+    if (!user || user.role !== "MEMBER" || autoOpenedRef.current) {
+      return;
+    }
+    const p = user.memberProfile ?? user.profile;
+    const rawHeight = p?.heightCm ?? user.heightCm ?? null;
+    const rawWeight = p?.weightKg ?? user.weightKg ?? null;
+    if (rawHeight === null && rawWeight === null) {
+      let dismissed = false;
+      try {
+        dismissed = window.sessionStorage.getItem(WIZARD_SESSION_KEY) === "1";
+      } catch {
+        dismissed = false;
+      }
+      if (!dismissed) {
+        autoOpenedRef.current = true;
+        setWizardOpen(true);
+      }
+    }
+  }, [user]);
+
+  const handleCloseWizard = () => {
+    setWizardOpen(false);
+    try {
+      window.sessionStorage.setItem(WIZARD_SESSION_KEY, "1");
+    } catch {
+      // ignore storage errors in restricted contexts
+    }
+  };
+
+  const handleWizardComplete = async (payload: UpdateProfileRequest) => {
+    setToastCode(undefined);
+    setToastError(undefined);
+    await authApi.updateMe(payload);
+    await refreshMe();
+    setToastCode("MSG-01");
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -148,6 +192,16 @@ export function ProfilePage() {
       role={user?.role ?? "MEMBER"}
       title="Hồ sơ cá nhân"
       subtitle="Cập nhật chỉ số cơ thể để cá nhân hóa gợi ý kỹ thuật và theo dõi tiến bộ chính xác hơn."
+      headerActions={
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => setWizardOpen(true)}
+        >
+          Thiết lập nhanh (3 bước)
+        </Button>
+      }
     >
       {(toastCode || toastError) && (
         <div style={{ marginBottom: 20 }}>
@@ -283,6 +337,9 @@ export function ProfilePage() {
           </div>
         </div>
       </section>
+
+      {/* Collapsible Gym-Floor Rest Timer & 3-1-1 Tempo Cue */}
+      <TempoMetronome />
 
       <div
         style={{
@@ -551,6 +608,13 @@ export function ProfilePage() {
           </aside>
         </div>
       </div>
+
+      <WelcomeWizard
+        open={wizardOpen}
+        onClose={handleCloseWizard}
+        initialName={user?.fullName ?? ""}
+        onComplete={handleWizardComplete}
+      />
     </AppShell>
   );
 }
