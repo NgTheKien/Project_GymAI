@@ -3,9 +3,18 @@ import { Link, useNavigate } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
 import { Button } from "../../shared/components/Button";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
+import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
 import { useAuth } from "./AuthContext";
+
+const DEMO_ACCOUNTS = [
+  { role: "Hội viên", email: "khang@gymai.vn" },
+  { role: "PT", email: "pt.quan@gymai.vn" },
+  { role: "Quản trị", email: "admin@gymai.vn" },
+] as const;
+
+const DEMO_PASSWORD = "Password123";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -108,6 +117,10 @@ export function LoginPage() {
 
       {/* Right Obsidian Auth Panel */}
       <main className="gymai-auth-panel">
+        <div className="gymai-auth-corner">
+          <ThemeToggle />
+        </div>
+
         <div style={{ marginBottom: 24 }}>
           <Link to="/">
             <LogoWordmark size="lg" />
@@ -175,6 +188,30 @@ export function LoginPage() {
               </Button>
             </div>
           </form>
+
+          <div className="gymai-demo-box">
+            <p className="gymai-demo-box__title">
+              Tài khoản dùng thử (Môi trường demo) · Mật khẩu: <strong>{DEMO_PASSWORD}</strong>
+            </p>
+            <div className="gymai-demo-grid">
+              {DEMO_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.email}
+                  type="button"
+                  className="gymai-demo-btn"
+                  onClick={() => {
+                    setEmail(acc.email);
+                    setPassword(DEMO_PASSWORD);
+                    setErrorCode(undefined);
+                    setErrorMessage(undefined);
+                  }}
+                >
+                  <span className="gymai-demo-btn__role">{acc.role}</span>
+                  <span className="gymai-demo-btn__email">{acc.email}</span>
+                </button>
+              ))}
+            </div>
+          </div>
 
           <p
             style={{

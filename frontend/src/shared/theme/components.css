@@ -35,6 +35,10 @@ textarea {
 }
 
 .gymai-wordmark__gym {
+  color: var(--wordmark-gym);
+}
+
+.gymai-auth-visual .gymai-wordmark__gym {
   color: #ffffff;
 }
 
@@ -59,8 +63,8 @@ textarea {
 }
 
 .gymai-btn:focus-visible {
-  outline: 2px solid var(--brand-orange-light);
-  outline-offset: 2px;
+  outline: 2px solid var(--brand-orange);
+  outline-offset: 3px;
 }
 
 .gymai-btn:disabled {
@@ -97,13 +101,13 @@ textarea {
 }
 
 .gymai-btn--secondary {
-  background: #1c1c23;
+  background: var(--bg-secondary-btn);
   color: var(--text-primary);
   border-color: var(--border-subtle);
 }
 
 .gymai-btn--secondary:hover:not(:disabled) {
-  background: #24242d;
+  background: var(--bg-secondary-btn-hover);
   border-color: var(--border-accent);
 }
 
@@ -207,25 +211,25 @@ textarea {
 
 .gymai-toast--success {
   border-color: rgba(74, 222, 128, 0.48);
-  background: linear-gradient(135deg, rgba(22, 62, 38, 0.94), rgba(18, 28, 22, 0.97));
+  background: var(--toast-success-bg);
   color: var(--text-primary);
 }
 
 .gymai-toast--error {
   border-color: rgba(248, 113, 113, 0.5);
-  background: linear-gradient(135deg, rgba(84, 24, 26, 0.95), rgba(32, 16, 18, 0.97));
+  background: var(--toast-error-bg);
   color: var(--text-primary);
 }
 
 .gymai-toast--warning {
   border-color: rgba(251, 191, 36, 0.5);
-  background: linear-gradient(135deg, rgba(82, 54, 16, 0.95), rgba(32, 24, 14, 0.97));
+  background: var(--toast-warning-bg);
   color: var(--text-primary);
 }
 
 .gymai-toast--info {
   border-color: rgba(56, 189, 248, 0.45);
-  background: linear-gradient(135deg, rgba(16, 54, 72, 0.95), rgba(16, 26, 34, 0.97));
+  background: var(--toast-info-bg);
   color: var(--text-primary);
 }
 
@@ -340,7 +344,7 @@ textarea {
 
 .gymai-nav-item--active {
   background: rgba(255, 90, 31, 0.16);
-  color: #ffffff;
+  color: var(--text-primary);
   font-weight: 700;
   border-color: rgba(255, 90, 31, 0.55);
 }
@@ -348,7 +352,7 @@ textarea {
 .gymai-profile-box {
   padding: 14px;
   border-radius: 12px;
-  background: rgba(28, 28, 35, 0.9);
+  background: var(--bg-profile-box);
   border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -446,6 +450,7 @@ textarea {
 }
 
 .gymai-auth-panel {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -453,12 +458,19 @@ textarea {
   padding: 40px 24px;
 }
 
+.gymai-auth-corner {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 5;
+}
+
 /* Landing Page Styles */
 .gymai-landing-header {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(11, 11, 13, 0.88);
+  background: var(--bg-header);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -618,6 +630,7 @@ textarea {
   color: var(--brand-orange);
   line-height: 1;
   margin-bottom: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .gymai-workflow-split {
@@ -668,13 +681,14 @@ textarea {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .gymai-table th,
 .gymai-table td {
   padding: 13px 16px;
   text-align: left;
-  border-bottom: 1px solid rgba(46, 46, 56, 0.85);
+  border-bottom: 1px solid var(--border-row);
 }
 
 .gymai-table th {
@@ -683,7 +697,7 @@ textarea {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-secondary);
-  background: #1c1c23;
+  background: var(--bg-table-head);
 }
 
 .gymai-table tbody tr:last-child td {
@@ -725,7 +739,7 @@ textarea {
     align-items: center;
     justify-content: space-between;
     padding: 14px 20px;
-    background: rgba(20, 20, 24, 0.96);
+    background: var(--bg-mobile-bar);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border-subtle);
     position: sticky;
@@ -774,7 +788,7 @@ textarea {
     right: 0;
     bottom: 0;
     z-index: 42;
-    background: rgba(20, 20, 24, 0.96);
+    background: var(--bg-mobile-bar);
     backdrop-filter: blur(14px);
     border-top: 1px solid var(--border-subtle);
     padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -804,7 +818,7 @@ textarea {
   .gymai-bottom-nav__item--active {
     background: rgba(255, 90, 31, 0.16);
     border-color: rgba(255, 90, 31, 0.55);
-    color: #ffffff;
+    color: var(--text-primary);
   }
 
   .gymai-bottom-nav__dot {
@@ -817,5 +831,620 @@ textarea {
   .gymai-bottom-nav__item--active .gymai-bottom-nav__dot {
     background: var(--brand-orange);
     box-shadow: 0 0 8px rgba(255, 90, 31, 0.75);
+  }
+}
+
+
+/* ==========================================================================
+   GymFlow Craft — Kinetic Motion, Conic Border Beams & Athletic Motifs
+   ========================================================================== */
+
+@property --beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes beamSpin {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes tickerScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rotating Conic-Gradient Flame Orange -> Amber Border Beam */
+.beam {
+  position: relative;
+  isolation: isolate;
+}
+
+.beam::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0deg,
+    transparent 230deg,
+    #ff5a1f 285deg,
+    #fbbf24 325deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 4;
+  animation: beamSpin 5s linear infinite;
+}
+
+.beam-slow::before {
+  animation-duration: 9s;
+}
+
+.beam-hover::before {
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.beam-hover:hover::before,
+.beam-hover:focus-within::before {
+  opacity: 1;
+}
+
+/* Hero Speed Streaks & Oversized Athletic Display Title */
+.hs-hero-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.hs-streaks {
+  position: absolute;
+  inset: -40px 0 -40px 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.hs-streak {
+  position: absolute;
+  top: -15%;
+  height: 130%;
+  transform: skewX(var(--slant));
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(255, 90, 31, 0.14) 35%,
+    rgba(255, 138, 61, 0.06) 70%,
+    transparent 100%
+  );
+  border-left: 1px solid rgba(255, 90, 31, 0.16);
+}
+
+:root[data-theme="light"] .hs-streak {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(217, 68, 18, 0.1) 35%,
+    rgba(217, 68, 18, 0.04) 70%,
+    transparent 100%
+  );
+  border-left-color: rgba(217, 68, 18, 0.14);
+}
+
+.hs-streak:nth-child(1) {
+  left: 6%;
+  width: 56px;
+  opacity: 0.55;
+}
+.hs-streak:nth-child(2) {
+  left: 22%;
+  width: 92px;
+  opacity: 0.42;
+}
+.hs-streak:nth-child(3) {
+  left: 44%;
+  width: 44px;
+  opacity: 0.5;
+}
+.hs-streak:nth-child(4) {
+  left: 61%;
+  width: 118px;
+  opacity: 0.65;
+}
+.hs-streak:nth-child(5) {
+  left: 78%;
+  width: 68px;
+  opacity: 0.55;
+}
+.hs-streak:nth-child(6) {
+  left: 91%;
+  width: 48px;
+  opacity: 0.45;
+}
+
+.hs-title {
+  margin: 0 0 22px;
+  font-size: clamp(42px, 6.2vw, 84px);
+  font-weight: 900;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.hs-title__line1 {
+  display: inline-block;
+  transform: skewX(-6deg);
+}
+
+.hs-title__accent {
+  display: inline-block;
+  background: linear-gradient(95deg, #ff5a1f 0%, #ff8a3d 55%, #fbbf24 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root[data-theme="light"] .hs-title__accent {
+  background: linear-gradient(95deg, #c93b0c 0%, #e54d1a 58%, #d97706 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Frosted Floating Glass Stat Cards around Hero */
+.hv-card {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(14, 14, 18, 0.82);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 90, 31, 0.48);
+  color: #ffffff;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+  animation:
+    riseIn 620ms var(--ease-out) both,
+    floaty 5.4s ease-in-out infinite;
+}
+
+.hv-card--1 {
+  top: 20px;
+  right: 18px;
+  animation-delay: 80ms, 0s;
+}
+
+.hv-card--2 {
+  bottom: 84px;
+  left: 18px;
+  animation-delay: 180ms, 1.2s;
+}
+
+.hv-card--3 {
+  bottom: 18px;
+  right: 18px;
+  animation-delay: 280ms, 2.4s;
+}
+
+.hv-card__label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #ffb18a;
+}
+
+.hv-card__val {
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tilted Flame Orange Scrolling Ribbon */
+.ticker-tilt-wrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  padding: 24px 0;
+  margin: 6px 0;
+}
+
+.ticker-tilt {
+  width: 106%;
+  margin-left: -3%;
+  transform: rotate(-1.5deg);
+  background: linear-gradient(90deg, #ff5a1f 0%, #ff7326 50%, #e0430d 100%);
+  color: #0b0b0d;
+  padding: 13px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  border-bottom: 1px solid rgba(11, 11, 13, 0.25);
+  box-shadow: 0 12px 30px -8px rgba(255, 90, 31, 0.45);
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  gap: 28px;
+  animation: tickerScroll 26s linear infinite;
+}
+
+.ticker-tilt:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 28px;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticker-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0b0b0d;
+  opacity: 0.72;
+}
+
+/* Program Poster Exercise Cards */
+.program-poster {
+  position: relative;
+  min-height: 410px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #0b0b0d;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-elevated);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transition: transform 260ms var(--ease-spring), border-color 220ms var(--ease-out);
+}
+
+.program-poster:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-accent);
+}
+
+.program-poster__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 420ms var(--ease-out);
+}
+
+.program-poster:hover .program-poster__img {
+  transform: scale(1.05);
+}
+
+.program-poster__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 11, 13, 0.16) 0%,
+    rgba(11, 11, 13, 0.42) 45%,
+    rgba(11, 11, 13, 0.95) 100%
+  );
+}
+
+.program-poster__num {
+  position: absolute;
+  top: 12px;
+  right: 18px;
+  z-index: 2;
+  font-size: 74px;
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  color: transparent;
+  -webkit-text-stroke: 1.8px rgba(255, 138, 61, 0.72);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  transition: transform 320ms var(--ease-spring), -webkit-text-stroke-color 220ms ease;
+}
+
+.program-poster:hover .program-poster__num {
+  transform: translateY(-6px) rotate(-3deg);
+  -webkit-text-stroke-color: #ff5a1f;
+}
+
+.program-poster__body {
+  position: relative;
+  z-index: 2;
+  padding: 24px;
+  color: #ffffff;
+}
+
+/* Full-bleed Flame Orange CTA Band */
+.cta-full {
+  width: 100%;
+  background: linear-gradient(125deg, #ff5a1f 0%, #ff7a2f 52%, #e0430d 100%);
+  color: #0b0b0d;
+  padding: 72px 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid rgba(11, 11, 13, 0.2);
+}
+
+.cta-full__inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.cta-full__title {
+  margin: 0 0 14px;
+  font-size: clamp(30px, 4.6vw, 54px);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  color: #0b0b0d;
+}
+
+.cta-full__sub {
+  margin: 0 auto 30px;
+  max-width: 580px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.65;
+  color: rgba(11, 11, 13, 0.86);
+}
+
+.cta-full__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 15px 28px;
+  border-radius: var(--radius-input);
+  font-size: 15px;
+  font-weight: 700;
+  background: #0b0b0d;
+  color: #ffffff;
+  border: 1px solid #0b0b0d;
+  cursor: pointer;
+  transition: transform 180ms var(--ease-spring), background 160ms ease, box-shadow 160ms ease;
+}
+
+.cta-full__btn:hover {
+  transform: translateY(-2px);
+  background: #18181f;
+  box-shadow: 0 12px 26px rgba(11, 11, 13, 0.35);
+}
+
+.cta-full__btn--outline {
+  background: transparent;
+  color: #0b0b0d;
+  border: 1.5px solid rgba(11, 11, 13, 0.55);
+}
+
+.cta-full__btn--outline:hover {
+  background: rgba(11, 11, 13, 0.08);
+  box-shadow: none;
+}
+
+/* ThemeToggle Segmented Pill */
+.gymai-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-secondary-btn);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+.gymai-theme-toggle__btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.gymai-theme-toggle__btn:hover {
+  color: var(--text-primary);
+}
+
+.gymai-theme-toggle__btn--active {
+  background: var(--brand-orange);
+  color: #ffffff;
+}
+
+.gymai-theme-toggle__btn--active:hover {
+  color: #ffffff;
+}
+
+/* Accessible ConfirmModal */
+.gymai-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(9, 9, 11, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.gymai-modal {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-elevated);
+  padding: 24px;
+  animation: modalIn 220ms var(--ease-spring) both;
+}
+
+.gymai-modal__title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gymai-modal__desc {
+  margin: 0 0 22px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.gymai-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Login Demo Accounts Box */
+.gymai-demo-box {
+  margin-top: 20px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bg-demo-box);
+  border: 1px dashed var(--border-accent);
+}
+
+.gymai-demo-box__title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin: 0 0 10px;
+}
+
+.gymai-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gymai-demo-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.gymai-demo-btn:hover {
+  border-color: var(--brand-orange);
+  transform: translateY(-1px);
+}
+
+.gymai-demo-btn__role {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-orange);
+}
+
+.gymai-demo-btn__email {
+  font-size: 11px;
+  color: var(--text-secondary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .gymai-demo-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beam::before,
+  .hv-card,
+  .ticker-track,
+  .gymai-modal,
+  .gymai-spinner {
+    animation: none !important;
+  }
+
+  .program-poster,
+  .program-poster__img,
+  .program-poster__num,
+  .cta-full__btn,
+  .gymai-btn {
+    transition: none !important;
   }
 }

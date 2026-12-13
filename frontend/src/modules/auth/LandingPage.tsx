@@ -2,6 +2,17 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../../shared/components/Button";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
+import { ThemeToggle } from "../../shared/components/ThemeToggle";
+
+const TICKER_PILLARS = [
+  "SQUAT",
+  "BENCH PRESS",
+  "DEADLIFT",
+  "100% XỬ LÝ TRÊN TRÌNH DUYỆT",
+  "PT DUYỆT 2 LỚP",
+  "NHẬT KÝ TIẾNG VIỆT",
+  "1RM EPLEY",
+];
 
 const TRUST_STATS = [
   { value: "33 khớp", label: "Theo dõi khung xương toàn thân" },
@@ -34,6 +45,7 @@ const VALUE_PILLARS = [
 
 const CORE_EXERCISES = [
   {
+    num: "01",
     name: "Squat",
     image: "/images/hero-squat.png",
     alt: "Minh họa phân tích kỹ thuật Squat với điểm khớp AI",
@@ -42,6 +54,7 @@ const CORE_EXERCISES = [
     tag: "Thân dưới",
   },
   {
+    num: "02",
     name: "Bench Press",
     image: "/images/bench-press.png",
     alt: "Minh họa phân tích kỹ thuật Bench Press với điểm khớp AI",
@@ -50,6 +63,7 @@ const CORE_EXERCISES = [
     tag: "Thân trên",
   },
   {
+    num: "03",
     name: "Deadlift",
     image: "/images/deadlift.png",
     alt: "Minh họa phân tích kỹ thuật Deadlift với điểm khớp AI",
@@ -151,6 +165,7 @@ export function LandingPage() {
           </nav>
 
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <ThemeToggle />
             <Link to="/login">
               <Button variant="ghost" size="sm">
                 Đăng nhập
@@ -166,153 +181,179 @@ export function LandingPage() {
       </header>
 
       <main style={{ flex: 1 }}>
-        {/* Split Hero */}
-        <section
-          style={{
-            maxWidth: 1200,
-            width: "100%",
-            margin: "0 auto",
-            padding: "56px 24px 64px",
-          }}
-        >
-          <div className="gymai-hero-grid">
-            <div>
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: "6px 14px",
-                  borderRadius: "var(--radius-pill)",
-                  border: "1px solid var(--border-accent)",
-                  background: "rgba(255, 90, 31, 0.12)",
-                  color: "var(--brand-orange-light)",
-                  fontSize: 13,
-                  fontWeight: 600,
-                  marginBottom: 22,
-                }}
-              >
-                <span
+        {/* Split Hero with GymFlow Speed Streaks & Display Headline */}
+        <section className="hs-hero-wrap">
+          <div className="hs-streaks" aria-hidden="true">
+            <span className="hs-streak" />
+            <span className="hs-streak" />
+            <span className="hs-streak" />
+            <span className="hs-streak" />
+            <span className="hs-streak" />
+            <span className="hs-streak" />
+          </div>
+
+          <div
+            style={{
+              position: "relative",
+              zIndex: 1,
+              maxWidth: 1200,
+              width: "100%",
+              margin: "0 auto",
+              padding: "56px 24px 52px",
+            }}
+          >
+            <div className="gymai-hero-grid">
+              <div>
+                <div
                   style={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: "50%",
-                    background: "var(--brand-orange)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "6px 14px",
+                    borderRadius: "var(--radius-pill)",
+                    border: "1px solid var(--border-accent)",
+                    background: "rgba(255, 90, 31, 0.12)",
+                    color: "var(--brand-orange-light)",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    marginBottom: 22,
                   }}
+                >
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: "50%",
+                      background: "var(--brand-orange)",
+                    }}
+                  />
+                  Nền tảng phân tích kỹ thuật tập gym cùng Huấn luyện viên
+                </div>
+
+                <h1 className="hs-title">
+                  <span className="hs-title__line1">Tập đúng kỹ thuật.</span>
+                  <br />
+                  <span className="hs-title__accent">Tiến bộ rõ ràng.</span>
+                </h1>
+
+                <p
+                  style={{
+                    margin: "0 0 30px",
+                    color: "var(--text-secondary)",
+                    fontSize: 16,
+                    lineHeight: 1.72,
+                    maxWidth: 540,
+                  }}
+                >
+                  Phân tích góc khớp từng rep cho Squat, Bench Press và Deadlift ngay trên
+                  trình duyệt, ghi nhật ký bằng tiếng Việt tự nhiên và đồng bộ góp ý chính
+                  xác cùng huấn luyện viên của bạn.
+                </p>
+
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 36 }}>
+                  <Link to="/register">
+                    <Button variant="primary" size="lg">
+                      Bắt đầu miễn phí
+                    </Button>
+                  </Link>
+                  <Link to="/login">
+                    <Button variant="secondary" size="lg">
+                      Đăng nhập tài khoản
+                    </Button>
+                  </Link>
+                </div>
+
+                {/* 3 Trust Stats */}
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                    gap: 14,
+                    paddingTop: 24,
+                    borderTop: "1px solid var(--border-subtle)",
+                  }}
+                >
+                  {TRUST_STATS.map((stat) => (
+                    <div key={stat.value}>
+                      <div
+                        className="tabular-nums"
+                        style={{
+                          fontSize: 20,
+                          fontWeight: 800,
+                          color: "var(--text-primary)",
+                          letterSpacing: "-0.02em",
+                          marginBottom: 4,
+                        }}
+                      >
+                        {stat.value}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 12,
+                          lineHeight: 1.45,
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {stat.label}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Right Dramatic Athlete Stage with Frosted Floating Glass Cards */}
+              <div className="gymai-hero-stage beam beam-slow">
+                <div className="gymai-hero-halo" aria-hidden="true" />
+                <div className="gymai-hero-watermark" aria-hidden="true">
+                  GYMAI
+                </div>
+
+                <img
+                  src="/images/hero-squat.png"
+                  alt="Vận động viên thực hiện Squat với khung xương phân tích kỹ thuật GymAI"
+                  className="gymai-hero-img"
                 />
-                Nền tảng phân tích kỹ thuật tập gym cùng Huấn luyện viên
-              </div>
 
-              <h1
-                style={{
-                  margin: "0 0 20px",
-                  fontSize: "clamp(36px, 5.2vw, 58px)",
-                  lineHeight: 1.08,
-                  fontWeight: 800,
-                  letterSpacing: "-0.035em",
-                  color: "#ffffff",
-                }}
-              >
-                Tập đúng kỹ thuật.
-                <br />
-                <span style={{ color: "var(--brand-orange)" }}>Tiến bộ rõ ràng.</span>
-              </h1>
+                <div className="hv-card hv-card--1">
+                  <span className="hv-card__label">Quyền riêng tư</span>
+                  <span className="hv-card__val">0 video gửi máy chủ</span>
+                </div>
 
-              <p
-                style={{
-                  margin: "0 0 30px",
-                  color: "var(--text-secondary)",
-                  fontSize: 16,
-                  lineHeight: 1.72,
-                  maxWidth: 540,
-                }}
-              >
-                Phân tích góc khớp từng rep cho Squat, Bench Press và Deadlift ngay trên
-                trình duyệt, ghi nhật ký bằng tiếng Việt tự nhiên và đồng bộ góp ý chính
-                xác cùng huấn luyện viên của bạn.
-              </p>
+                <div className="hv-card hv-card--2">
+                  <span className="hv-card__label">Bài tập cốt lõi</span>
+                  <span className="hv-card__val">3 bài · 33 khớp</span>
+                </div>
 
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 36 }}>
-                <Link to="/register">
-                  <Button variant="primary" size="lg">
-                    Bắt đầu miễn phí
-                  </Button>
-                </Link>
-                <Link to="/login">
-                  <Button variant="secondary" size="lg">
-                    Đăng nhập tài khoản
-                  </Button>
-                </Link>
-              </div>
-
-              {/* 3 Trust Stats */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                  gap: 14,
-                  paddingTop: 24,
-                  borderTop: "1px solid var(--border-subtle)",
-                }}
-              >
-                {TRUST_STATS.map((stat) => (
-                  <div key={stat.value}>
-                    <div
-                      style={{
-                        fontSize: 20,
-                        fontWeight: 800,
-                        color: "#ffffff",
-                        letterSpacing: "-0.02em",
-                        marginBottom: 4,
-                      }}
-                    >
-                      {stat.value}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 12,
-                        lineHeight: 1.45,
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      {stat.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Right Dramatic Athlete Stage */}
-            <div className="gymai-hero-stage">
-              <div className="gymai-hero-halo" aria-hidden="true" />
-              <div className="gymai-hero-watermark" aria-hidden="true">
-                GYMAI
-              </div>
-
-              <img
-                src="/images/hero-squat.png"
-                alt="Vận động viên thực hiện Squat với khung xương phân tích kỹ thuật GymAI"
-                className="gymai-hero-img"
-              />
-
-              {/* 3 Floating FitMaker Stat Pills */}
-              <div className="gymai-stat-pill" style={{ top: 20, right: 20 }}>
-                <span className="gymai-stat-pill__dot" />
-                <span>0 video gửi máy chủ</span>
-              </div>
-
-              <div className="gymai-stat-pill" style={{ bottom: 72, left: 20 }}>
-                <span className="gymai-stat-pill__dot" />
-                <span>3 bài tập chuẩn</span>
-              </div>
-
-              <div className="gymai-stat-pill" style={{ bottom: 20, right: 20 }}>
-                <span className="gymai-stat-pill__dot" />
-                <span>PT kiểm duyệt</span>
+                <div className="hv-card hv-card--3">
+                  <span className="hv-card__label">Kiểm duyệt 2 lớp</span>
+                  <span className="hv-card__val">AI &amp; Huấn luyện viên</span>
+                </div>
               </div>
             </div>
           </div>
         </section>
+
+        {/* Tilted Flame Orange Scrolling Ribbon */}
+        <div className="ticker-tilt-wrap" aria-label="Các trụ cột cốt lõi của GymAI">
+          <div className="ticker-tilt">
+            <div className="ticker-track">
+              {[0, 1].map((dup) => (
+                <div
+                  key={dup}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 28 }}
+                  aria-hidden={dup === 1 ? "true" : undefined}
+                >
+                  {TICKER_PILLARS.map((label) => (
+                    <span key={`${dup}-${label}`} className="ticker-item">
+                      <span>{label}</span>
+                      <span className="ticker-dot" aria-hidden="true" />
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
 
         {/* 4-Column Value Strip (#141418) */}
         <section
@@ -348,7 +389,7 @@ export function LandingPage() {
                     margin: "0 0 8px",
                     fontSize: 16,
                     fontWeight: 700,
-                    color: "#ffffff",
+                    color: "var(--text-primary)",
                   }}
                 >
                   {item.title}
@@ -415,40 +456,51 @@ export function LandingPage() {
             }}
           >
             {CORE_EXERCISES.map((ex) => (
-              <article key={ex.name} className="gymai-exercise-card">
-                <div className="gymai-exercise-card__media">
-                  <img
-                    src={ex.image}
-                    alt={ex.alt}
-                    className="gymai-exercise-card__img"
-                  />
+              <article key={ex.name} className="program-poster beam beam-slow">
+                <img
+                  src={ex.image}
+                  alt={ex.alt}
+                  className="program-poster__img"
+                />
+                <div className="program-poster__scrim" aria-hidden="true" />
+                <span className="program-poster__num" aria-hidden="true">
+                  {ex.num}
+                </span>
+
+                <div className="program-poster__body">
                   <span
                     style={{
-                      position: "absolute",
-                      top: 14,
-                      left: 14,
-                      fontSize: 12,
+                      display: "inline-block",
+                      fontSize: 11,
                       fontWeight: 700,
-                      color: "#ffffff",
-                      background: "rgba(11, 11, 13, 0.82)",
-                      border: "1px solid var(--border-accent)",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.06em",
+                      color: "#ffb18a",
+                      background: "rgba(11, 11, 13, 0.78)",
+                      border: "1px solid rgba(255, 90, 31, 0.5)",
                       padding: "4px 11px",
                       borderRadius: "var(--radius-pill)",
+                      marginBottom: 12,
                     }}
                   >
                     {ex.tag}
                   </span>
-                </div>
-
-                <div style={{ padding: 22, flex: 1, display: "flex", flexDirection: "column" }}>
-                  <h3 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 800 }}>
+                  <h3
+                    style={{
+                      margin: "0 0 6px",
+                      fontSize: 26,
+                      fontWeight: 900,
+                      letterSpacing: "-0.02em",
+                      color: "#ffffff",
+                    }}
+                  >
                     {ex.name}
                   </h3>
                   <p
                     style={{
-                      margin: "0 0 10px",
+                      margin: "0 0 8px",
                       fontSize: 13,
-                      color: "var(--brand-orange-light)",
+                      color: "#ff9b6a",
                       fontWeight: 600,
                     }}
                   >
@@ -458,8 +510,8 @@ export function LandingPage() {
                     style={{
                       margin: 0,
                       fontSize: 14,
-                      lineHeight: 1.65,
-                      color: "var(--text-secondary)",
+                      lineHeight: 1.6,
+                      color: "rgba(255, 255, 255, 0.84)",
                     }}
                   >
                     {ex.focus}
@@ -736,57 +788,22 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Bottom CTA */}
-        <section
-          style={{
-            maxWidth: 1200,
-            width: "100%",
-            margin: "0 auto",
-            padding: "16px 24px 72px",
-          }}
-        >
-          <div
-            className="gymai-card"
-            style={{
-              textAlign: "center",
-              padding: "48px 28px",
-              borderColor: "var(--border-accent)",
-              background:
-                "radial-gradient(circle at top right, rgba(255, 90, 31, 0.18), transparent 55%), var(--bg-card)",
-            }}
-          >
-            <h2
-              style={{
-                margin: "0 0 12px",
-                fontSize: "clamp(26px, 3.6vw, 38px)",
-                fontWeight: 800,
-                letterSpacing: "-0.03em",
-              }}
-            >
+        {/* Full-bleed Flame Orange CTA Band */}
+        <section className="cta-full">
+          <div className="cta-full__inner">
+            <h2 className="cta-full__title">
               Sẵn sàng nâng chuẩn từng buổi tập của bạn?
             </h2>
-            <p
-              style={{
-                margin: "0 auto 28px",
-                maxWidth: 560,
-                fontSize: 15,
-                lineHeight: 1.7,
-                color: "var(--text-secondary)",
-              }}
-            >
+            <p className="cta-full__sub">
               Tạo tài khoản hội viên ngay hôm nay để phân tích kỹ thuật trên trình duyệt,
               lưu nhật ký tiếng Việt và theo dõi sức mạnh 1RM dài hạn.
             </p>
             <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 12 }}>
-              <Link to="/register">
-                <Button variant="primary" size="lg">
-                  Bắt đầu miễn phí
-                </Button>
+              <Link to="/register" className="cta-full__btn">
+                Bắt đầu miễn phí
               </Link>
-              <Link to="/login">
-                <Button variant="secondary" size="lg">
-                  Đăng nhập
-                </Button>
+              <Link to="/login" className="cta-full__btn cta-full__btn--outline">
+                Đăng nhập tài khoản
               </Link>
             </div>
           </div>

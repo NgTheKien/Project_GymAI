@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
 import { Button } from "../../shared/components/Button";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
+import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
 import { useAuth } from "./AuthContext";
@@ -107,6 +108,10 @@ export function RegisterPage() {
 
       {/* Right Obsidian Auth Panel */}
       <main className="gymai-auth-panel">
+        <div className="gymai-auth-corner">
+          <ThemeToggle />
+        </div>
+
         <div style={{ marginBottom: 24 }}>
           <Link to="/">
             <LogoWordmark size="lg" />

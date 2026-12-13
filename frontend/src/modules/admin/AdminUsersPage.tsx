@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
+import { ConfirmModal } from "../../shared/components/ConfirmModal";
 import { StatusChip } from "../../shared/components/StatusChip";
 import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
@@ -20,6 +21,7 @@ export function AdminUsersPage() {
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<UserRole | "">("");
   const [busyUserId, setBusyUserId] = useState<number | null>(null);
+  const [pendingToggleUser, setPendingToggleUser] = useState<AdminUserItem | null>(null);
 
   const [selectedMemberId, setSelectedMemberId] = useState<string>("");
   const [selectedTrainerId, setSelectedTrainerId] = useState<string>("");
@@ -95,6 +97,7 @@ export function AdminUsersPage() {
       );
     } finally {
       setBusyUserId(null);
+      setPendingToggleUser(null);
     }
   };
 
@@ -302,7 +305,7 @@ export function AdminUsersPage() {
                         size="sm"
                         loading={busyUserId === u.id}
                         disabled={u.role === "ADMIN"}
-                        onClick={() => handleToggleStatus(u)}
+                        onClick={() => setPendingToggleUser(u)}
                       >
                         {u.status === "ACTIVE" ? "Khóa" : "Mở khóa"}
                       </Button>
@@ -314,6 +317,30 @@ export function AdminUsersPage() {
           </table>
         </div>
       </section>
+
+      <ConfirmModal
+        open={pendingToggleUser !== null}
+        title={
+          pendingToggleUser?.status === "ACTIVE"
+            ? "Xác nhận khóa tài khoản"
+            : "Xác nhận mở khóa tài khoản"
+        }
+        description={
+          pendingToggleUser?.status === "ACTIVE"
+            ? `Bạn có chắc muốn khóa tài khoản "${pendingToggleUser.fullName}" (${pendingToggleUser.email})? Người dùng sẽ không thể đăng nhập cho đến khi được mở khóa.`
+            : `Bạn có chắc muốn mở khóa tài khoản "${pendingToggleUser?.fullName ?? ""}" (${pendingToggleUser?.email ?? ""}) để tiếp tục sử dụng hệ thống?`
+        }
+        confirmLabel={pendingToggleUser?.status === "ACTIVE" ? "Khóa tài khoản" : "Mở khóa"}
+        cancelLabel="Hủy"
+        variant={pendingToggleUser?.status === "ACTIVE" ? "danger" : "primary"}
+        loading={pendingToggleUser !== null && busyUserId === pendingToggleUser.id}
+        onCancel={() => setPendingToggleUser(null)}
+        onConfirm={() => {
+          if (pendingToggleUser) {
+            void handleToggleStatus(pendingToggleUser);
+          }
+        }}
+      />
     </AppShell>
   );
 }

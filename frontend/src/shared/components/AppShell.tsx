@@ -4,6 +4,7 @@ import type { UserRole } from "../../modules/auth/authApi";
 import { useAuth } from "../../modules/auth/AuthContext";
 import { Button } from "./Button";
 import { LogoWordmark } from "./LogoWordmark";
+import { ThemeToggle } from "./ThemeToggle";
 
 interface NavItem {
   label: string;
@@ -66,14 +67,17 @@ export function AppShell({ role, title, subtitle, children }: AppShellProps) {
         <Link to="/">
           <LogoWordmark size="sm" />
         </Link>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => setDrawerOpen((prev) => !prev)}
-          aria-label="Mở menu điều hướng"
-        >
-          {drawerOpen ? "Đóng" : "Menu"}
-        </Button>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <ThemeToggle />
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setDrawerOpen((prev) => !prev)}
+            aria-label="Mở menu điều hướng"
+          >
+            {drawerOpen ? "Đóng" : "Menu"}
+          </Button>
+        </div>
       </div>
 
       {drawerOpen && (
@@ -94,6 +98,7 @@ export function AppShell({ role, title, subtitle, children }: AppShellProps) {
               <Link to="/" onClick={() => setDrawerOpen(false)}>
                 <LogoWordmark size="md" />
               </Link>
+              <ThemeToggle />
             </div>
 
             <nav className="gymai-sidebar__nav">

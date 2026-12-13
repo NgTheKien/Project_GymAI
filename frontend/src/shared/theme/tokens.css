@@ -1,4 +1,4 @@
-/* GymAI Design Tokens — Synced 1-to-1 with Figma 2FIjd6H6zyLNcj98Ipqhd2 (Obsidian Black × Flame Orange) */
+/* GymAI Design Tokens — Obsidian Black × Flame Orange + GymFlow Craft & Light/Dark Themes */
 :root {
   /* Backgrounds */
   --bg-obsidian: #0b0b0d;
@@ -6,16 +6,25 @@
   --bg-surface: #141418;
   --bg-card: linear-gradient(135deg, #1c1c23 0%, #131318 100%);
   --bg-input: #1e1e25;
+  --bg-header: rgba(11, 11, 13, 0.88);
+  --bg-mobile-bar: rgba(20, 20, 24, 0.96);
+  --bg-secondary-btn: #1c1c23;
+  --bg-secondary-btn-hover: #24242d;
+  --bg-table-head: #1c1c23;
+  --bg-profile-box: rgba(28, 28, 35, 0.9);
+  --bg-demo-box: rgba(255, 90, 31, 0.06);
 
   /* Brand Primary — Flame Orange */
   --brand-orange: #ff5a1f;
   --brand-orange-light: #ff7a3d;
   --brand-orange-dark: #e0430d;
+  --brand-amber: #fbbf24;
   --btn-primary: linear-gradient(180deg, #ff6b2b 0%, #e0430d 100%);
   --shadow-orange: 0 6px 20px -2px rgba(255, 90, 31, 0.38);
 
   /* Borders & Shadows */
   --border-subtle: #2e2e38;
+  --border-row: rgba(46, 46, 56, 0.85);
   --border-accent: rgba(255, 90, 31, 0.45);
   --shadow-elevated: 0 6px 16px rgba(0, 0, 0, 0.45), 0 18px 40px -8px rgba(0, 0, 0, 0.6);
 
@@ -23,6 +32,7 @@
   --text-primary: #ffffff;
   --text-secondary: #a1a1aa;
   --text-muted: #71717a;
+  --wordmark-gym: #ffffff;
 
   /* Semantic Status (high contrast on Obsidian) */
   --status-success: #4ade80;
@@ -30,11 +40,68 @@
   --status-danger: #f87171;
   --status-info: #38bdf8;
 
-  /* Scale & Font */
+  /* Toast Surfaces */
+  --toast-success-bg: linear-gradient(135deg, rgba(22, 62, 38, 0.94), rgba(18, 28, 22, 0.97));
+  --toast-error-bg: linear-gradient(135deg, rgba(84, 24, 26, 0.95), rgba(32, 16, 18, 0.97));
+  --toast-warning-bg: linear-gradient(135deg, rgba(82, 54, 16, 0.95), rgba(32, 24, 14, 0.97));
+  --toast-info-bg: linear-gradient(135deg, rgba(16, 54, 72, 0.95), rgba(16, 26, 34, 0.97));
+
+  /* Scale, Motion & Geometry */
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
   --radius-input: 8px;
   --radius-card: 16px;
   --radius-pill: 999px;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --slant: -12deg;
+}
+
+:root[data-theme="light"] {
+  /* Backgrounds */
+  --bg-obsidian: #f6f6f8;
+  --bg-canvas: linear-gradient(145deg, #f8f8fb 0%, #f1f2f6 100%);
+  --bg-surface: #ffffff;
+  --bg-card: linear-gradient(135deg, #ffffff 0%, #fafafd 100%);
+  --bg-input: #ffffff;
+  --bg-header: rgba(255, 255, 255, 0.9);
+  --bg-mobile-bar: rgba(255, 255, 255, 0.96);
+  --bg-secondary-btn: #f1f2f6;
+  --bg-secondary-btn-hover: #e6e8ef;
+  --bg-table-head: #f4f5f8;
+  --bg-profile-box: #f6f6f8;
+  --bg-demo-box: rgba(217, 68, 18, 0.06);
+
+  /* Brand Primary — Deeper Flame Orange for WCAG AA contrast on white */
+  --brand-orange: #d94412;
+  --brand-orange-light: #c43a0c;
+  --brand-orange-dark: #a93008;
+  --brand-amber: #d97706;
+  --btn-primary: linear-gradient(180deg, #ea531e 0%, #c93b0c 100%);
+  --shadow-orange: 0 6px 20px -2px rgba(217, 68, 18, 0.28);
+
+  /* Borders & Shadows */
+  --border-subtle: #e2e4ec;
+  --border-row: #eceef4;
+  --border-accent: rgba(217, 68, 18, 0.42);
+  --shadow-elevated: 0 4px 12px rgba(17, 17, 20, 0.06), 0 16px 32px -10px rgba(17, 17, 20, 0.1);
+
+  /* Typography */
+  --text-primary: #111114;
+  --text-secondary: #4a4a57;
+  --text-muted: #6c6c7a;
+  --wordmark-gym: #111114;
+
+  /* Semantic Status (WCAG AA on light) */
+  --status-success: #15803d;
+  --status-warning: #b45309;
+  --status-danger: #b91c1c;
+  --status-info: #0369a1;
+
+  /* Toast Surfaces */
+  --toast-success-bg: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+  --toast-error-bg: linear-gradient(135deg, #fef2f2, #fff5f5);
+  --toast-warning-bg: linear-gradient(135deg, #fffbeb, #fefce8);
+  --toast-info-bg: linear-gradient(135deg, #f0f9ff, #f8fafc);
 }
 
 * {
@@ -53,4 +120,15 @@ body {
   background-color: var(--bg-obsidian);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-orange);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
