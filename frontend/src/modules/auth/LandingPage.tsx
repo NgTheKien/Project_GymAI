@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../../shared/components/Button";
+import { CountUpOnView } from "../../shared/components/CountUpOnView";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
+import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
 
 const TICKER_PILLARS = [
   "SQUAT",
@@ -15,9 +17,10 @@ const TICKER_PILLARS = [
 ];
 
 const TRUST_STATS = [
-  { value: "33 khớp", label: "Theo dõi khung xương toàn thân" },
-  { value: "1RM Epley", label: "Ước tính sức mạnh theo từng buổi" },
-  { value: "Tiếng Việt", label: "Ghi nhật ký tự nhiên bằng giọng nói" },
+  { target: 33, suffix: " khớp", label: "Theo dõi khung xương toàn thân" },
+  { target: 3, suffix: " bài tập", label: "Squat, Bench Press & Deadlift" },
+  { target: 0, suffix: " video rời máy", label: "Xử lý trực tiếp trên trình duyệt" },
+  { target: 2, suffix: " lớp duyệt", label: "AI phản hồi & PT xác nhận" },
 ];
 
 const VALUE_PILLARS = [
@@ -40,36 +43,6 @@ const VALUE_PILLARS = [
     title: "Theo dõi 1RM & cảnh báo",
     description:
       "Biểu đồ sức mạnh ước tính trực quan cùng cảnh báo kịp thời khi bỏ tập, tăng tạ quá nhanh hoặc chững tạ.",
-  },
-];
-
-const CORE_EXERCISES = [
-  {
-    num: "01",
-    name: "Squat",
-    image: "/images/hero-squat.png",
-    alt: "Minh họa phân tích kỹ thuật Squat với điểm khớp AI",
-    angle: "Góc quay ngang hoặc chéo trước",
-    focus: "Đo độ sâu hông, ổn định khớp gối, độ thẳng cột sống và độ cân bằng hai bên qua từng rep.",
-    tag: "Thân dưới",
-  },
-  {
-    num: "02",
-    name: "Bench Press",
-    image: "/images/bench-press.png",
-    alt: "Minh họa phân tích kỹ thuật Bench Press với điểm khớp AI",
-    angle: "Góc quay ngang thân người",
-    focus: "Kiểm tra độ sâu hạ thanh đòn, góc khuỷu tay, nhịp đẩy và độ cân đối của hai vai.",
-    tag: "Thân trên",
-  },
-  {
-    num: "03",
-    name: "Deadlift",
-    image: "/images/deadlift.png",
-    alt: "Minh họa phân tích kỹ thuật Deadlift với điểm khớp AI",
-    angle: "Góc quay ngang toàn thân",
-    focus: "Đánh giá độ trung lập cột sống, vị trí hông khi nhấc tạ, pha khóa hông và nhịp độ kéo.",
-    tag: "Toàn thân",
   },
 ];
 
@@ -181,8 +154,9 @@ export function LandingPage() {
       </header>
 
       <main style={{ flex: 1 }}>
-        {/* Split Hero with GymFlow Speed Streaks & Display Headline */}
+        {/* Split Hero with Hairline Tech Grid, Speed Streaks & Display Headline */}
         <section className="hs-hero-wrap">
+          <div className="gymai-tech-grid" aria-hidden="true" />
           <div className="hs-streaks" aria-hidden="true">
             <span className="hs-streak" />
             <span className="hs-streak" />
@@ -263,29 +237,29 @@ export function LandingPage() {
                   </Link>
                 </div>
 
-                {/* 3 Trust Stats */}
+                {/* 4 Trust Stats with CountUpOnView */}
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
                     gap: 14,
                     paddingTop: 24,
                     borderTop: "1px solid var(--border-subtle)",
                   }}
                 >
                   {TRUST_STATS.map((stat) => (
-                    <div key={stat.value}>
+                    <div key={stat.label}>
                       <div
                         className="tabular-nums"
                         style={{
-                          fontSize: 20,
+                          fontSize: 19,
                           fontWeight: 800,
                           color: "var(--text-primary)",
                           letterSpacing: "-0.02em",
                           marginBottom: 4,
                         }}
                       >
-                        {stat.value}
+                        <CountUpOnView target={stat.target} suffix={stat.suffix} />
                       </div>
                       <div
                         style={{
@@ -302,7 +276,7 @@ export function LandingPage() {
               </div>
 
               {/* Right Dramatic Athlete Stage with Frosted Floating Glass Cards */}
-              <div className="gymai-hero-stage beam beam-slow">
+              <div className="gymai-hero-stage gymai-photo-dark-surface beam beam-slow">
                 <div className="gymai-hero-halo" aria-hidden="true" />
                 <div className="gymai-hero-watermark" aria-hidden="true">
                   GYMAI
@@ -355,7 +329,49 @@ export function LandingPage() {
           </div>
         </div>
 
-        {/* 4-Column Value Strip (#141418) */}
+        {/* Interactive Biomechanics Sandbox right below Ticker */}
+        <section
+          id="bai-tap"
+          style={{
+            maxWidth: 1200,
+            width: "100%",
+            margin: "0 auto",
+            padding: "56px 24px 44px",
+          }}
+        >
+          <div style={{ marginBottom: 26 }}>
+            <div
+              style={{
+                fontSize: 13,
+                fontWeight: 700,
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+                color: "var(--brand-orange)",
+                marginBottom: 8,
+              }}
+            >
+              Chuyên sâu 3 bài tập cốt lõi
+            </div>
+            <h2
+              style={{
+                margin: "0 0 10px",
+                fontSize: "clamp(26px, 3.4vw, 36px)",
+                fontWeight: 800,
+                letterSpacing: "-0.025em",
+              }}
+            >
+              Trải nghiệm phòng đo kỹ thuật ngay trên trang chủ
+            </h2>
+            <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 15, maxWidth: 640 }}>
+              Chuyển đổi giữa Squat, Bench Press và Deadlift để xem cách hệ thống đo góc khớp,
+              đối chiếu ngưỡng chuẩn và gợi ý chỉnh kỹ thuật rõ ràng cho từng rep.
+            </p>
+          </div>
+
+          <InteractiveBiomechanicsLab />
+        </section>
+
+        {/* 4-Column Value Strip */}
         <section
           id="tinh-nang"
           style={{
@@ -404,119 +420,6 @@ export function LandingPage() {
                 >
                   {item.description}
                 </p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* 3-Card Core Exercises Showcase */}
-        <section
-          id="bai-tap"
-          style={{
-            maxWidth: 1200,
-            width: "100%",
-            margin: "0 auto",
-            padding: "72px 24px 36px",
-          }}
-        >
-          <div style={{ marginBottom: 28 }}>
-            <div
-              style={{
-                fontSize: 13,
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                color: "var(--brand-orange)",
-                marginBottom: 8,
-              }}
-            >
-              Chuyên sâu 3 bài tập cốt lõi
-            </div>
-            <h2
-              style={{
-                margin: "0 0 10px",
-                fontSize: "clamp(26px, 3.4vw, 36px)",
-                fontWeight: 800,
-                letterSpacing: "-0.025em",
-              }}
-            >
-              Chuẩn hóa kỹ thuật cho mọi mức tạ
-            </h2>
-            <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 15, maxWidth: 620 }}>
-              Mỗi bài tập sở hữu bộ tiêu chí hình học riêng biệt, giúp bạn nhìn rõ điểm mạnh
-              và sai lệch kỹ thuật ngay sau khi hoàn thành hiệp tập.
-            </p>
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-              gap: 22,
-            }}
-          >
-            {CORE_EXERCISES.map((ex) => (
-              <article key={ex.name} className="program-poster beam beam-slow">
-                <img
-                  src={ex.image}
-                  alt={ex.alt}
-                  className="program-poster__img"
-                />
-                <div className="program-poster__scrim" aria-hidden="true" />
-                <span className="program-poster__num" aria-hidden="true">
-                  {ex.num}
-                </span>
-
-                <div className="program-poster__body">
-                  <span
-                    style={{
-                      display: "inline-block",
-                      fontSize: 11,
-                      fontWeight: 700,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.06em",
-                      color: "#ffb18a",
-                      background: "rgba(11, 11, 13, 0.78)",
-                      border: "1px solid rgba(255, 90, 31, 0.5)",
-                      padding: "4px 11px",
-                      borderRadius: "var(--radius-pill)",
-                      marginBottom: 12,
-                    }}
-                  >
-                    {ex.tag}
-                  </span>
-                  <h3
-                    style={{
-                      margin: "0 0 6px",
-                      fontSize: 26,
-                      fontWeight: 900,
-                      letterSpacing: "-0.02em",
-                      color: "#ffffff",
-                    }}
-                  >
-                    {ex.name}
-                  </h3>
-                  <p
-                    style={{
-                      margin: "0 0 8px",
-                      fontSize: 13,
-                      color: "#ff9b6a",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {ex.angle}
-                  </p>
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: 14,
-                      lineHeight: 1.6,
-                      color: "rgba(255, 255, 255, 0.84)",
-                    }}
-                  >
-                    {ex.focus}
-                  </p>
-                </div>
               </article>
             ))}
           </div>
@@ -667,12 +570,13 @@ export function LandingPage() {
             </div>
 
             <div
+              className="gymai-photo-dark-surface"
               style={{
                 position: "relative",
-                borderRadius: 20,
+                borderRadius: 16,
                 overflow: "hidden",
                 border: "1px solid var(--border-accent)",
-                background: "#0b0b0d",
+                background: "#09090b",
                 boxShadow: "var(--shadow-elevated)",
               }}
             >

@@ -621,10 +621,15 @@ textarea {
 
 .gymai-why-card {
   background: var(--bg-card);
-  border: 1px solid rgba(255, 90, 31, 0.32);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   padding: 28px;
   box-shadow: var(--shadow-elevated);
+  transition: border-color 160ms ease;
+}
+
+.gymai-why-card:hover {
+  border-color: var(--border-accent);
 }
 
 .gymai-why-card__num {
@@ -654,8 +659,9 @@ textarea {
 }
 
 @media (max-width: 560px) {
+  .gymai-landing-header__inner,
   .gymai-landing-nav__inner {
-    padding: 0 14px;
+    padding: 12px 14px;
     gap: 8px;
   }
 
@@ -940,9 +946,9 @@ textarea {
 .beam::before {
   content: "";
   position: absolute;
-  inset: -1.5px;
+  inset: calc(var(--beam-width, 1px) * -1);
   border-radius: inherit;
-  padding: 1.5px;
+  padding: var(--beam-width, 1px);
   background: conic-gradient(
     from var(--beam-angle),
     transparent 0deg,
@@ -1471,7 +1477,9 @@ textarea {
   .hv-card,
   .ticker-track,
   .gymai-modal,
-  .gymai-spinner {
+  .gymai-spinner,
+  .gymai-pulse-dot,
+  .gymai-pulse-dot::after {
     animation: none !important;
   }
 
@@ -1479,7 +1487,9 @@ textarea {
   .program-poster__img,
   .program-poster__num,
   .cta-full__btn,
-  .gymai-btn {
+  .gymai-btn,
+  .gymai-ring-card__arc,
+  .gymai-why-card {
     transition: none !important;
   }
 }
@@ -2051,5 +2061,373 @@ textarea {
     text-align: center;
     padding: 8px 10px;
     font-size: 12px;
+  }
+}
+
+
+/* ==========================================================================
+   Whoop × Linear Tech-Lab Edition — Telemetry Grid, Sandbox & Progress Ring
+   ========================================================================== */
+
+@keyframes pulseDot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.7);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.12);
+    box-shadow: 0 0 0 6px rgba(255, 90, 31, 0);
+  }
+}
+
+.gymai-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand-orange);
+  flex-shrink: 0;
+  animation: pulseDot 1.8s ease-in-out infinite;
+}
+
+.gymai-tech-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+}
+
+/* Interactive Biomechanics Lab (.gymai-sandbox) */
+.gymai-sandbox {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  box-shadow: var(--shadow-elevated);
+}
+
+.gymai-sandbox__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.gymai-sandbox__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.gymai-sandbox__viewport {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #09090b;
+  border: 1px solid var(--border-subtle);
+  min-height: 360px;
+  display: flex;
+}
+
+.gymai-sandbox__img {
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  max-height: 430px;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.gymai-sandbox__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(9, 9, 11, 0.45) 0%,
+    rgba(9, 9, 11, 0.08) 45%,
+    rgba(9, 9, 11, 0.88) 100%
+  );
+  pointer-events: none;
+}
+
+.gymai-sandbox__demo-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(9, 9, 11, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e4e4e7;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gymai-sandbox__alert-pill {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  right: 16px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(9, 9, 11, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 90, 31, 0.55);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+}
+
+.gymai-sandbox__readout {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gymai-sandbox__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gymai-sandbox__metric {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gymai-sandbox__metric--warn {
+  border-color: var(--border-accent);
+  background: var(--bg-demo-box);
+}
+
+.gymai-sandbox__metric-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.gymai-sandbox__metric-val {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.gymai-sandbox__metric--warn .gymai-sandbox__metric-val {
+  color: var(--brand-orange);
+}
+
+.gymai-sandbox__metric-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.gymai-sandbox__rule {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gymai-sandbox__rule-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.gymai-sandbox__cue {
+  background: var(--bg-demo-box);
+  border: 1px solid var(--border-accent);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gymai-sandbox__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+/* Whoop-style SVG Telemetry Progress Ring Card (.gymai-ring-card) */
+.gymai-ring-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 16px;
+}
+
+.gymai-ring-card__svg-wrap {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gymai-ring-card__svg {
+  width: 84px;
+  height: 84px;
+  transform: rotate(-90deg);
+}
+
+.gymai-ring-card__track {
+  fill: none;
+  stroke: var(--border-subtle);
+  stroke-width: 6;
+}
+
+.gymai-ring-card__arc {
+  fill: none;
+  stroke: var(--brand-orange);
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 420ms var(--ease-out);
+}
+
+.gymai-ring-card__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.gymai-ring-card__pct {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.gymai-ring-card__pct-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+
+.gymai-ring-card__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gymai-ring-card__stat {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.gymai-ring-card__stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.gymai-ring-card__stat-val {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.gymai-ring-card__stat-sub {
+  font-size: 11px;
+  color: var(--brand-orange-light);
+  font-weight: 600;
+  margin-top: 3px;
+}
+
+@media (max-width: 960px) {
+  .gymai-sandbox__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .gymai-sandbox {
+    padding: 16px;
+  }
+
+  .gymai-sandbox__metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .gymai-ring-card {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .gymai-ring-card__stats {
+    width: 100%;
   }
 }

@@ -19,6 +19,27 @@ function extractProfileFields(user: UserProfile | null) {
   };
 }
 
+function computeBmi(heightCm: string, weightKg: string) {
+  const h = Number(heightCm);
+  const w = Number(weightKg);
+  if (!Number.isFinite(h) || !Number.isFinite(w) || h < 100 || h > 250 || w < 30 || w > 250) {
+    return null;
+  }
+  const meters = h / 100;
+  const value = w / (meters * meters);
+  let label = "Cần lưu ý";
+  if (value < 18.5) label = "Thiếu cân";
+  else if (value < 25) label = "Cân đối";
+  else if (value < 30) label = "Thừa cân";
+  return {
+    formatted: value.toFixed(1).replace(".", ","),
+    label,
+  };
+}
+
+const RING_RADIUS = 35;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
 export function ProfilePage() {
   const { user, refreshMe } = useAuth();
   const [heightCm, setHeightCm] = useState("");
@@ -72,6 +93,13 @@ export function ProfilePage() {
     user?.trainer?.specialty ?? mp?.trainerSpecialty ?? null;
   const trainerBio = user?.trainer?.bio ?? mp?.trainerBio ?? null;
   const hasTrainer = Boolean(trainerName || user?.trainerId || mp?.trainerId);
+
+  const bmi = computeBmi(heightCm, weightKg);
+  const filledMetrics = [heightCm, weightKg, bodyFatPct, birthYear, gender].filter(
+    (v) => v.trim().length > 0
+  ).length;
+  const completenessPct = Math.round((filledMetrics / 5) * 100);
+  const ringOffset = RING_CIRCUMFERENCE * (1 - completenessPct / 100);
 
   return (
     <AppShell
@@ -320,6 +348,45 @@ export function ProfilePage() {
               >
                 33 khớp AI
               </span>
+            </div>
+
+            {/* Whoop-style SVG Telemetry Progress Ring Card */}
+            <div className="gymai-ring-card beam beam-slow">
+              <div className="gymai-ring-card__svg-wrap" aria-label={`Hoàn thiện hồ sơ ${completenessPct}%`}>
+                <svg className="gymai-ring-card__svg" viewBox="0 0 84 84" aria-hidden="true">
+                  <circle className="gymai-ring-card__track" cx="42" cy="42" r={RING_RADIUS} />
+                  <circle
+                    className="gymai-ring-card__arc"
+                    cx="42"
+                    cy="42"
+                    r={RING_RADIUS}
+                    strokeDasharray={RING_CIRCUMFERENCE}
+                    strokeDashoffset={ringOffset}
+                  />
+                </svg>
+                <div className="gymai-ring-card__center">
+                  <span className="gymai-ring-card__pct">{completenessPct}%</span>
+                  <span className="gymai-ring-card__pct-label">Hồ sơ</span>
+                </div>
+              </div>
+
+              <div className="gymai-ring-card__stats">
+                <div className="gymai-ring-card__stat">
+                  <div className="gymai-ring-card__stat-label">Chỉ số BMI</div>
+                  <div className="gymai-ring-card__stat-val">{bmi ? bmi.formatted : "—"}</div>
+                  <div className="gymai-ring-card__stat-sub">
+                    {bmi ? bmi.label : "Nhập chiều cao & cân nặng"}
+                  </div>
+                </div>
+
+                <div className="gymai-ring-card__stat">
+                  <div className="gymai-ring-card__stat-label">Hoàn thiện</div>
+                  <div className="gymai-ring-card__stat-val">{filledMetrics}/5</div>
+                  <div className="gymai-ring-card__stat-sub">
+                    {filledMetrics === 5 ? "Đủ dữ liệu tham chiếu" : "Chỉ số cơ thể"}
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div
