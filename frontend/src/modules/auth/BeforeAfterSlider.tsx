@@ -14,15 +14,15 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
         <div>
           <div className="gymai-compare__eyebrow">So sánh trực quan · Mô phỏng minh họa</div>
           <h2 className="gymai-compare__title">
-            <span>Tự tập đoán mò</span>
+            <span>Tự tập không rõ lỗi</span>
             <span className="gymai-compare__vs" aria-hidden="true">
               vs
             </span>
-            <span className="gymai-compare__title-accent">GymAI + PT duyệt 2 lớp</span>
+            <span className="gymai-compare__title-accent">GymAI chỉ đúng lỗi + PT duyệt</span>
           </h2>
           <p className="gymai-compare__sub">
-            Kéo thanh trượt sang trái hoặc phải để thấy sự khác biệt giữa tập theo cảm tính và
-            phân tích góc khớp minh bạch có Huấn luyện viên xác nhận.
+            Kéo thanh trượt sang trái hoặc phải để thấy sự khác biệt giữa tập theo cảm giác và
+            phân tích rõ từng lỗi có Huấn luyện viên xác nhận.
           </p>
         </div>
 
@@ -30,38 +30,38 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
       </div>
 
       <div className="gymai-compare__stage gymai-photo-dark-surface">
-        {/* Left Layer (Underneath): Muted Grayscale — Tự tập không có AI */}
+        {/* Left Layer (Underneath): Muted Grayscale — Tự tập không rõ lỗi */}
         <div className="gymai-compare__layer gymai-compare__layer--before">
           <img
             src="/images/hero-squat.png"
-            alt="Tự tập Squat không có phân tích góc khớp"
+            alt="Tự tập Squat không rõ lỗi kỹ thuật"
             className="gymai-compare__img gymai-compare__img--before"
             draggable={false}
           />
           <div className="gymai-compare__scrim" aria-hidden="true" />
           <span className="gymai-compare__badge gymai-compare__badge--before">
-            TỰ TẬP KHÔNG CÓ AI
+            TỰ TẬP KHÔNG RÕ LỖI
           </span>
           <div className="gymai-compare__note gymai-compare__note--before">
-            Khó tự nhìn góc hạ hông &amp; hiện tượng đổ gối
+            Khó tự biết hông hạ đủ sâu hay gối có bị đổ vào trong
           </div>
         </div>
 
-        {/* Right Layer (Clipped Overlay): Vivid + Biomechanical HUD — GymAI + PT duyệt 2 lớp */}
+        {/* Right Layer (Clipped Overlay): Vivid + Biomechanical HUD — GymAI chỉ đúng lỗi + PT duyệt */}
         <div
           className="gymai-compare__layer gymai-compare__layer--after"
           style={{ clipPath: `inset(0 0 0 ${pos}%)` }}
         >
           <img
             src="/images/hero-squat.png"
-            alt="Phân tích Squat với GymAI và Huấn luyện viên duyệt 2 lớp"
+            alt="Phân tích Squat với GymAI chỉ đúng lỗi và Huấn luyện viên duyệt"
             className="gymai-compare__img"
             draggable={false}
           />
           <div className="gymai-compare__scrim" aria-hidden="true" />
           <BiomechanicalHudOverlay preset="squat" />
           <span className="gymai-compare__badge gymai-compare__badge--after">
-            GYMAI + PT DUYỆT 2 LỚP
+            GYMAI CHỈ ĐÚNG LỖI + PT DUYỆT
           </span>
           <div className="gymai-compare__note gymai-compare__note--after">
             <span className="gymai-pulse-dot" aria-hidden="true" />

@@ -41,7 +41,7 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
       { label: "Lệch gối", value: "11°", sub: "Vượt ngưỡng an toàn", alert: true },
       { label: "Nhịp lên tạ", value: "3,1s", sub: "Kiểm soát ổn định" },
     ],
-    ruleTitle: "Cảnh báo lệch trục khớp gối ở pha đẩy lên",
+    ruleTitle: "Gối bị đổ vào trong ở pha đứng lên",
     standardRange: "≤ 8°",
     measuredValue: "11°",
     coachingCue:
@@ -60,7 +60,7 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
       { label: "Độ sâu hạ tạ", value: "96%", sub: "Chạm sát ngực giữa" },
       { label: "Nhịp đẩy lên", value: "1,8s", sub: "Đều hai bên vai" },
     ],
-    ruleTitle: "Cảnh báo góc mở khuỷu tay tăng áp lực khớp vai",
+    ruleTitle: "Khuỷu tay mở quá rộng, dễ tăng áp lực lên vai",
     standardRange: "45° – 65°",
     measuredValue: "78°",
     coachingCue:
@@ -79,7 +79,7 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
       { label: "Góc hông khởi phát", value: "64°", sub: "Trong vùng tối ưu" },
       { label: "Nhịp khóa hông", value: "2,4s", sub: "Ổn định pha cuối" },
     ],
-    ruleTitle: "Cảnh báo mất độ trung lập vùng thắt lưng khi nhấc tạ",
+    ruleTitle: "Lưng dưới bị cong khi bắt đầu nhấc tạ",
     standardRange: "≤ 10°",
     measuredValue: "18°",
     coachingCue:
@@ -113,10 +113,10 @@ export function InteractiveBiomechanicsLab({
               marginBottom: 4,
             }}
           >
-            Phòng đo kỹ thuật tương tác · {current.category}
+            Xem thử phân tích · {current.category}
           </div>
           <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
-            Chọn một bài tập bên cạnh để xem cách GymAI đo góc khớp và đưa ra góp ý ngay lập tức.
+            Chọn bài tập để xem cách GymAI chấm lỗi từng nhịp và đưa ra chỉ dẫn dễ áp dụng.
           </div>
         </div>
 
@@ -197,7 +197,7 @@ export function InteractiveBiomechanicsLab({
                   color: "var(--status-info)",
                 }}
               >
-                Đánh giá góc khớp
+                Kết quả kiểm tra
               </span>
               <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
                 {current.angleNote}

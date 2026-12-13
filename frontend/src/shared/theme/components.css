@@ -512,47 +512,21 @@ textarea {
 
 .gymai-hero-stage {
   position: relative;
-  border-radius: 22px;
+  border-radius: 18px;
   overflow: hidden;
-  background: #0b0b0d;
-  border: 1px solid var(--border-accent);
-  box-shadow: var(--shadow-elevated), 0 0 64px -16px rgba(255, 90, 31, 0.35);
-  min-height: 480px;
+  background: #0b0c0e;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-elevated);
+  min-height: 460px;
   display: flex;
   align-items: flex-end;
-}
-
-.gymai-hero-halo {
-  position: absolute;
-  width: 360px;
-  height: 360px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 90, 31, 0.38) 0%, rgba(255, 90, 31, 0) 70%);
-  top: -60px;
-  right: -60px;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.gymai-hero-watermark {
-  position: absolute;
-  top: 18px;
-  left: 20px;
-  font-size: clamp(64px, 8vw, 108px);
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  line-height: 0.9;
-  color: rgba(255, 255, 255, 0.055);
-  pointer-events: none;
-  user-select: none;
-  z-index: 1;
 }
 
 .gymai-hero-img {
   position: relative;
   z-index: 2;
   width: 100%;
-  height: 500px;
+  height: 480px;
   object-fit: cover;
   object-position: center;
   display: block;
@@ -649,11 +623,11 @@ textarea {
   align-items: center;
 }
 
-/* Keep text crisp white over dark gym photography in BOTH dark & light modes */
+/* Keep text crisp off-white over dark gym photography in BOTH dark & light modes */
 .gymai-workflow-split > div:last-child,
 .gymai-photo-dark-surface {
-  color: #ffffff;
-  --text-primary: #ffffff;
+  color: #f4f4f5;
+  --text-primary: #f4f4f5;
   --text-secondary: #d4d4d8;
   --text-muted: #a1a1aa;
 }
@@ -903,25 +877,6 @@ textarea {
   }
 }
 
-@keyframes floaty {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-7px);
-  }
-}
-
-@keyframes tickerScroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 @keyframes modalIn {
   from {
     opacity: 0;
@@ -981,209 +936,29 @@ textarea {
   opacity: 1;
 }
 
-/* Hero Speed Streaks & Oversized Athletic Display Title */
+/* Calm Editorial Hero Wrap & Upright Display Title */
 .hs-hero-wrap {
   position: relative;
   overflow: hidden;
 }
 
-.hs-streaks {
-  position: absolute;
-  inset: -40px 0 -40px 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-}
-
-.hs-streak {
-  position: absolute;
-  top: -15%;
-  height: 130%;
-  transform: skewX(var(--slant));
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(255, 90, 31, 0.14) 35%,
-    rgba(255, 138, 61, 0.06) 70%,
-    transparent 100%
-  );
-  border-left: 1px solid rgba(255, 90, 31, 0.16);
-}
-
-:root[data-theme="light"] .hs-streak {
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(217, 68, 18, 0.1) 35%,
-    rgba(217, 68, 18, 0.04) 70%,
-    transparent 100%
-  );
-  border-left-color: rgba(217, 68, 18, 0.14);
-}
-
-.hs-streak:nth-child(1) {
-  left: 6%;
-  width: 56px;
-  opacity: 0.55;
-}
-.hs-streak:nth-child(2) {
-  left: 22%;
-  width: 92px;
-  opacity: 0.42;
-}
-.hs-streak:nth-child(3) {
-  left: 44%;
-  width: 44px;
-  opacity: 0.5;
-}
-.hs-streak:nth-child(4) {
-  left: 61%;
-  width: 118px;
-  opacity: 0.65;
-}
-.hs-streak:nth-child(5) {
-  left: 78%;
-  width: 68px;
-  opacity: 0.55;
-}
-.hs-streak:nth-child(6) {
-  left: 91%;
-  width: 48px;
-  opacity: 0.45;
-}
-
 .hs-title {
   margin: 0 0 22px;
-  font-size: clamp(42px, 6.2vw, 84px);
-  font-weight: 900;
-  line-height: 0.96;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
+  font-size: clamp(38px, 5vw, 62px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
   color: var(--text-primary);
 }
 
 .hs-title__line1 {
-  display: inline-block;
-  transform: skewX(-6deg);
+  display: block;
+  color: var(--text-primary);
 }
 
-.hs-title__accent {
-  display: inline-block;
-  background: linear-gradient(95deg, #ff5a1f 0%, #ff8a3d 55%, #fbbf24 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-:root[data-theme="light"] .hs-title__accent {
-  background: linear-gradient(95deg, #c93b0c 0%, #e54d1a 58%, #d97706 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-
-/* Frosted Floating Glass Stat Cards around Hero */
-.hv-card {
-  position: absolute;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: rgba(14, 14, 18, 0.82);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 90, 31, 0.48);
-  color: #ffffff;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
-  animation:
-    riseIn 620ms var(--ease-out) both,
-    floaty 5.4s ease-in-out infinite;
-}
-
-.hv-card--1 {
-  top: 20px;
-  right: 18px;
-  animation-delay: 80ms, 0s;
-}
-
-.hv-card--2 {
-  bottom: 84px;
-  left: 18px;
-  animation-delay: 180ms, 1.2s;
-}
-
-.hv-card--3 {
-  bottom: 18px;
-  right: 18px;
-  animation-delay: 280ms, 2.4s;
-}
-
-.hv-card__label {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #ffb18a;
-}
-
-.hv-card__val {
-  font-size: 14px;
-  font-weight: 800;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Tilted Flame Orange Scrolling Ribbon */
-.ticker-tilt-wrap {
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-  padding: 24px 0;
-  margin: 6px 0;
-}
-
-.ticker-tilt {
-  width: 106%;
-  margin-left: -3%;
-  transform: rotate(-1.5deg);
-  background: linear-gradient(90deg, #ff5a1f 0%, #ff7326 50%, #e0430d 100%);
-  color: #0b0b0d;
-  padding: 13px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.25);
-  border-bottom: 1px solid rgba(11, 11, 13, 0.25);
-  box-shadow: 0 12px 30px -8px rgba(255, 90, 31, 0.45);
-}
-
-.ticker-track {
-  display: flex;
-  width: max-content;
-  align-items: center;
-  gap: 28px;
-  animation: tickerScroll 26s linear infinite;
-}
-
-.ticker-tilt:hover .ticker-track {
-  animation-play-state: paused;
-}
-
-.ticker-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 28px;
-  font-size: 14px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.ticker-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #0b0b0d;
-  opacity: 0.72;
+.hs-title__muted {
+  display: block;
+  color: var(--text-secondary);
 }
 
 /* Program Poster Exercise Cards */
@@ -1260,39 +1035,46 @@ textarea {
   color: #ffffff;
 }
 
-/* Full-bleed Flame Orange CTA Band */
+/* Calm Obsidian Studio Bottom CTA Card */
 .cta-full {
   width: 100%;
-  background: linear-gradient(125deg, #ff5a1f 0%, #ff7a2f 52%, #e0430d 100%);
-  color: #0b0b0d;
-  padding: 72px 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
-  border-bottom: 1px solid rgba(11, 11, 13, 0.2);
+  padding: 80px 24px 96px;
 }
 
 .cta-full__inner {
-  max-width: 1040px;
+  max-width: 1120px;
   margin: 0 auto;
   text-align: center;
+  background: #16181d;
+  color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 64px 32px;
+  box-shadow: var(--shadow-elevated);
+}
+
+:root[data-theme="light"] .cta-full__inner {
+  background: #111317;
+  color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .cta-full__title {
   margin: 0 0 14px;
-  font-size: clamp(30px, 4.6vw, 54px);
-  font-weight: 900;
-  line-height: 1.02;
-  letter-spacing: -0.035em;
-  text-transform: uppercase;
-  color: #0b0b0d;
+  font-size: clamp(28px, 3.8vw, 42px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: #f4f4f5;
 }
 
 .cta-full__sub {
   margin: 0 auto 30px;
-  max-width: 580px;
+  max-width: 560px;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.65;
-  color: rgba(11, 11, 13, 0.86);
+  color: #a1a1aa;
 }
 
 .cta-full__btn {
@@ -1300,32 +1082,34 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 15px 28px;
+  padding: 14px 26px;
   border-radius: var(--radius-input);
   font-size: 15px;
-  font-weight: 700;
-  background: #0b0b0d;
+  font-weight: 600;
+  background: linear-gradient(180deg, #ff6b2b 0%, #e0430d 100%);
   color: #ffffff;
-  border: 1px solid #0b0b0d;
+  border: 1px solid rgba(255, 122, 61, 0.45);
+  box-shadow: 0 6px 20px -2px rgba(255, 90, 31, 0.3);
   cursor: pointer;
-  transition: transform 180ms var(--ease-spring), background 160ms ease, box-shadow 160ms ease;
+  transition: transform 160ms var(--ease-out), filter 140ms ease, background 160ms ease, border-color 160ms ease;
 }
 
 .cta-full__btn:hover {
-  transform: translateY(-2px);
-  background: #18181f;
-  box-shadow: 0 12px 26px rgba(11, 11, 13, 0.35);
+  transform: translateY(-1px);
+  filter: brightness(1.06);
 }
 
 .cta-full__btn--outline {
   background: transparent;
-  color: #0b0b0d;
-  border: 1.5px solid rgba(11, 11, 13, 0.55);
+  color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: none;
 }
 
 .cta-full__btn--outline:hover {
-  background: rgba(11, 11, 13, 0.08);
-  box-shadow: none;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.28);
+  filter: none;
 }
 
 /* ThemeToggle Segmented Pill */
@@ -1474,8 +1258,6 @@ textarea {
 
 @media (prefers-reduced-motion: reduce) {
   .beam::before,
-  .hv-card,
-  .ticker-track,
   .gymai-modal,
   .gymai-spinner,
   .gymai-pulse-dot,
@@ -2440,21 +2222,21 @@ textarea {
 /* 1. Biomechanical Vision-Lab HUD Overlay */
 @keyframes hudScan {
   0% {
-    top: 8%;
+    top: 10%;
     opacity: 0;
   }
-  12% {
-    opacity: 0.75;
+  15% {
+    opacity: 0.35;
   }
   50% {
-    top: 88%;
-    opacity: 0.55;
+    top: 86%;
+    opacity: 0.25;
   }
-  88% {
-    opacity: 0.75;
+  85% {
+    opacity: 0.35;
   }
   100% {
-    top: 8%;
+    top: 10%;
     opacity: 0;
   }
 }
@@ -2462,12 +2244,12 @@ textarea {
 @keyframes hudReticlePulse {
   0%,
   100% {
-    opacity: 0.95;
+    opacity: 0.9;
     stroke-width: 1.4;
   }
   50% {
     opacity: 0.45;
-    stroke-width: 2.2;
+    stroke-width: 2;
   }
 }
 
@@ -2484,17 +2266,18 @@ textarea {
   left: 0;
   right: 0;
   top: 12%;
-  height: 1.5px;
+  height: 1px;
+  opacity: 0.35;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 90, 31, 0.25) 18%,
-    rgba(255, 122, 61, 0.85) 50%,
-    rgba(255, 90, 31, 0.25) 82%,
+    rgba(255, 90, 31, 0.22) 20%,
+    rgba(255, 122, 61, 0.72) 50%,
+    rgba(255, 90, 31, 0.22) 80%,
     transparent 100%
   );
-  box-shadow: 0 0 12px rgba(255, 90, 31, 0.55);
-  animation: hudScan 5s ease-in-out infinite;
+  box-shadow: 0 0 8px rgba(255, 90, 31, 0.35);
+  animation: hudScan 5.5s ease-in-out infinite;
 }
 
 .gymai-hud-corner {
@@ -2788,17 +2571,17 @@ textarea {
 /* 3. Apple Watch Ultra × Whoop Inverted High-Contrast Editorial Band */
 .gymai-band-inverted {
   background: #f5f5f7;
-  color: #09090b;
-  --text-primary: #09090b;
+  color: #141518;
+  --text-primary: #141518;
   --text-secondary: #52525b;
   --text-muted: #71717a;
   --bg-card: #ffffff;
   --border-subtle: #e4e4e7;
-  --border-accent: rgba(217, 68, 18, 0.45);
+  --border-accent: rgba(217, 68, 18, 0.4);
   --brand-orange: #d94412;
   border-top: 1px solid #e4e4e7;
   border-bottom: 1px solid #e4e4e7;
-  padding: 68px 24px;
+  padding: 96px 24px;
 }
 
 .gymai-band-inverted__inner {
@@ -2818,7 +2601,7 @@ textarea {
 
 .gymai-band-inverted h2,
 .gymai-band-inverted h3 {
-  color: #09090b;
+  color: #141518;
 }
 
 .gymai-band-inverted p {
@@ -2828,7 +2611,7 @@ textarea {
 .gymai-band-inverted .gymai-why-card {
   background: #ffffff;
   border: 1px solid #e4e4e7;
-  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.04), 0 12px 28px -14px rgba(9, 9, 11, 0.09);
+  box-shadow: 0 1px 2px rgba(20, 21, 24, 0.04), 0 12px 28px -14px rgba(20, 21, 24, 0.08);
 }
 
 .gymai-band-inverted .gymai-why-card__num {
@@ -2836,14 +2619,14 @@ textarea {
 }
 
 :root[data-theme="light"] .gymai-band-inverted {
-  background: #0b0b0d;
-  color: #ffffff;
-  --text-primary: #ffffff;
+  background: #0b0c0e;
+  color: #f4f4f5;
+  --text-primary: #f4f4f5;
   --text-secondary: #a1a1aa;
   --text-muted: #71717a;
-  --bg-card: #141418;
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --border-accent: rgba(255, 90, 31, 0.5);
+  --bg-card: #16181d;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-accent: rgba(255, 90, 31, 0.42);
   --brand-orange: #ff5a1f;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -2856,7 +2639,7 @@ textarea {
 
 :root[data-theme="light"] .gymai-band-inverted h2,
 :root[data-theme="light"] .gymai-band-inverted h3 {
-  color: #ffffff;
+  color: #f4f4f5;
 }
 
 :root[data-theme="light"] .gymai-band-inverted p {
@@ -2864,9 +2647,94 @@ textarea {
 }
 
 :root[data-theme="light"] .gymai-band-inverted .gymai-why-card {
-  background: #141418;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 14px 32px -14px rgba(0, 0, 0, 0.65);
+  background: #16181d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 14px 32px -14px rgba(0, 0, 0, 0.62);
+}
+
+/* 3b. Member Quick-Start 3-Tile Bar (.gymai-quickstart) */
+.gymai-quickstart {
+  margin-bottom: 24px;
+}
+
+.gymai-quickstart__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.gymai-quickstart__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.gymai-quickstart__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.gymai-quickstart-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-elevated);
+  transition: border-color 150ms ease, transform 150ms ease, background 150ms ease;
+}
+
+.gymai-quickstart-tile--active {
+  border-color: var(--border-accent);
+  background: linear-gradient(180deg, var(--bg-demo-box) 0%, var(--bg-card) 100%);
+}
+
+.gymai-quickstart-tile--active:hover {
+  border-color: var(--brand-orange);
+  transform: translateY(-2px);
+}
+
+.gymai-quickstart-tile--muted {
+  opacity: 0.72;
+}
+
+.gymai-quickstart-tile__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.gymai-quickstart-tile__desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.gymai-quickstart-tile__cta {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-orange);
+}
+
+.gymai-quickstart-tile__soon {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .gymai-quickstart__grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* 4. Whoop × Garmin Bento-Grid Command Center (.gymai-bento-hub) */

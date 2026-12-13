@@ -202,7 +202,7 @@ export function PosturePage() {
             onClick={() => handleViewChange("FRONT")}
             disabled={busy}
           >
-            Góc nhìn trước (FRONT)
+            Góc nhìn trước
           </button>
           <button
             type="button"
@@ -213,7 +213,7 @@ export function PosturePage() {
             onClick={() => handleViewChange("SIDE")}
             disabled={busy}
           >
-            Góc nhìn nghiêng (SIDE)
+            Góc nhìn nghiêng
           </button>
         </div>
 
@@ -373,7 +373,7 @@ export function PosturePage() {
                   Lớp 1
                 </span>
                 <h3 className="gymai-explainable-section__title">
-                  Kết quả đo hình học (Rule Engine)
+                  Kết quả đo tư thế tự động
                 </h3>
               </div>
 
@@ -428,7 +428,7 @@ export function PosturePage() {
                   Lớp 2
                 </span>
                 <h3 className="gymai-explainable-section__title">
-                  Nhận xét diễn đạt từ AI
+                  Gợi ý cải thiện dành cho bạn
                 </h3>
               </div>
 
@@ -442,8 +442,7 @@ export function PosturePage() {
                 </div>
               ) : (
                 <p className="gymai-explainable-empty">
-                  Sau khi Rule Engine hoàn tất phép đo, AI sẽ tổng hợp gợi ý cải
-                  thiện dễ hiểu bằng tiếng Việt tại đây.
+                  Sau khi hệ thống hoàn tất phép đo, gợi ý cải thiện dễ hiểu bằng tiếng Việt sẽ hiển thị tại đây.
                 </p>
               )}
             </div>

@@ -163,6 +163,44 @@ export function ProfilePage() {
         </div>
       )}
 
+      {/* Calm 3-Tile Quick-Start Bar */}
+      <section className="gymai-quickstart" aria-label="Hôm nay bạn muốn làm gì">
+        <div className="gymai-quickstart__head">
+          <h2 className="gymai-quickstart__title">Hôm nay bạn muốn làm gì?</h2>
+        </div>
+        <div className="gymai-quickstart__grid">
+          <Link to="/member/posture" className="gymai-quickstart-tile gymai-quickstart-tile--active">
+            <div>
+              <div className="gymai-quickstart-tile__title">Kiểm tra tư thế từ ảnh</div>
+              <div className="gymai-quickstart-tile__desc">
+                Chụp hoặc chọn ảnh đứng thẳng để đo cân bằng vai, hông và cột sống ngay trên máy.
+              </div>
+            </div>
+            <span className="gymai-quickstart-tile__cta">Mở ngay →</span>
+          </Link>
+
+          <div className="gymai-quickstart-tile gymai-quickstart-tile--muted" aria-disabled="true">
+            <div>
+              <div className="gymai-quickstart-tile__title">Phân tích video tập</div>
+              <div className="gymai-quickstart-tile__desc">
+                Chấm lỗi từng nhịp cho Squat, Bench Press và Deadlift rồi gửi PT duyệt.
+              </div>
+            </div>
+            <span className="gymai-quickstart-tile__soon">Sắp ra mắt · Tuần 3</span>
+          </div>
+
+          <div className="gymai-quickstart-tile gymai-quickstart-tile--muted" aria-disabled="true">
+            <div>
+              <div className="gymai-quickstart-tile__title">Ghi nhanh buổi tập</div>
+              <div className="gymai-quickstart-tile__desc">
+                Nói hoặc nhập một câu tiếng Việt để lưu mức tạ, số nhịp và theo dõi sức mạnh mỗi tuần.
+              </div>
+            </div>
+            <span className="gymai-quickstart-tile__soon">Sắp ra mắt · Tuần 4</span>
+          </div>
+        </div>
+      </section>
+
       {/* Whoop × Garmin Bento-Grid Command Center */}
       <section className="gymai-bento-hub" aria-label="Trung tâm chỉ số và truy cập nhanh">
         {/* Card 1: 3 Mini Whoop SVG Telemetry Rings */}

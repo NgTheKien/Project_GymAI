@@ -8,91 +8,58 @@ import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { BeforeAfterSlider } from "./BeforeAfterSlider";
 import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
 
-const TICKER_PILLARS = [
-  "SQUAT",
-  "BENCH PRESS",
-  "DEADLIFT",
-  "100% XỬ LÝ TRÊN TRÌNH DUYỆT",
-  "PT DUYỆT 2 LỚP",
-  "NHẬT KÝ TIẾNG VIỆT",
-  "1RM EPLEY",
-];
-
 const TRUST_STATS = [
-  { target: 33, suffix: " khớp", label: "Theo dõi khung xương toàn thân" },
-  { target: 3, suffix: " bài tập", label: "Squat, Bench Press & Deadlift" },
   { target: 0, suffix: " video rời máy", label: "Xử lý trực tiếp trên trình duyệt" },
-  { target: 2, suffix: " lớp duyệt", label: "AI phản hồi & PT xác nhận" },
-];
-
-const VALUE_PILLARS = [
-  {
-    title: "Riêng tư tuyệt đối",
-    description:
-      "Khung xương được trích xuất trực tiếp trên trình duyệt. Video và ảnh gốc không rời khỏi thiết bị của bạn.",
-  },
-  {
-    title: "Nhật ký tiếng Việt tự nhiên",
-    description:
-      "Ghi nhanh buổi tập bằng lời nói hoặc câu chữ thông thường, hệ thống tự động tách bài tập, mức tạ, số rep và RPE.",
-  },
-  {
-    title: "Huấn luyện viên duyệt chéo",
-    description:
-      "Mỗi bài phân tích có thể gửi PT xem lại khung xương 2D, điều chỉnh nhận xét và xác nhận chuẩn kỹ thuật.",
-  },
-  {
-    title: "Theo dõi 1RM & cảnh báo",
-    description:
-      "Biểu đồ sức mạnh ước tính trực quan cùng cảnh báo kịp thời khi bỏ tập, tăng tạ quá nhanh hoặc chững tạ.",
-  },
+  { target: 3, suffix: " bài tập cốt lõi", label: "Squat, Bench Press & Deadlift" },
+  { target: 2, suffix: " lớp kiểm tra", label: "AI chấm tự động & PT duyệt lại" },
+  { target: 1, suffix: " câu ghi nhật ký", label: "Nói hoặc gõ tiếng Việt tự nhiên" },
 ];
 
 const WHY_GYMAI = [
   {
     num: "01",
-    title: "Phân tích hình học minh bạch theo từng rep",
+    title: "Riêng tư tuyệt đối trên điện thoại",
     description:
-      "Không đưa điểm số mơ hồ. GymAI đo trực tiếp góc gập gối, góc hông, độ nghiêng thân và chỉ rõ rep nào đạt chuẩn, rep nào cần chỉnh.",
+      "Việc nhận diện 33 điểm khớp diễn ra ngay trên trình duyệt. Video và ảnh tập luyện gốc không bao giờ bị tải lên máy chủ.",
   },
   {
     num: "02",
-    title: "Kết hợp AI và Huấn luyện viên thực tế",
+    title: "Chỉ đúng lỗi, không nói chung chung",
     description:
-      "Người tập có thể tự luyện với phản hồi tức thì hoặc đồng hành cùng PT phụ trách để duyệt chéo từng buổi tập quan trọng.",
+      "Thay vì chấm điểm mơ hồ, GymAI đo rõ góc gối, khuỷu tay, lưng dưới và chỉ chính xác nhịp nào đạt, nhịp nào cần chỉnh ngay.",
   },
   {
     num: "03",
-    title: "Giữ trọn quyền riêng tư hình ảnh cá nhân",
+    title: "Ghi buổi tập nhanh bằng một câu nói",
     description:
-      "Quá trình nhận diện 33 điểm khớp diễn ra ngay trên trình duyệt. Hệ thống chỉ lưu dữ liệu khung xương 2D gọn nhẹ phục vụ phân tích.",
+      "Chỉ cần nói hoặc gõ một câu tiếng Việt tự nhiên, hệ thống tự tách bài tập, mức tạ, số nhịp và vẽ biểu đồ sức mạnh tăng mỗi tuần.",
   },
   {
     num: "04",
-    title: "Nhật ký tập luyện gọn nhẹ, theo dõi dài hạn",
+    title: "Huấn luyện viên đồng hành từng phiên",
     description:
-      "Từ ghi chú tiếng Việt tự nhiên đến biểu đồ tiến độ 1RM và cảnh báo tập quá sức, mọi dữ liệu đều gắn liền trong một hồ sơ duy nhất.",
+      "Bạn có thể tự tập với phản hồi tức thì hoặc gửi khung xương 2D cho PT phụ trách xem lại, xác nhận và bổ sung góp ý chuyên sâu.",
   },
 ];
 
 const WORKFLOW_STEPS = [
   {
     step: "Bước 01",
-    title: "Quay tư thế đứng hoặc video bài tập",
+    title: "Chọn ảnh tư thế hoặc video bài tập",
     description:
-      "Chọn ảnh tư thế tĩnh hoặc video Squat, Bench Press, Deadlift trực tiếp trên máy. Trình duyệt tự trích xuất 33 điểm khớp mà không tải video gốc lên máy chủ.",
+      "Chụp tư thế đứng hoặc quay nhanh bài Squat, Bench Press, Deadlift trên máy. Trình duyệt tự trích xuất khung xương mà không gửi video gốc lên mạng.",
   },
   {
     step: "Bước 02",
-    title: "Nhận báo cáo góc khớp & ghi nhật ký",
+    title: "Xem lỗi kỹ thuật & ghi nhật ký trong 10 giây",
     description:
-      "Xem ngay các lỗi kỹ thuật nổi bật theo từng rep, kết hợp ghi nhanh mức tạ, số hiệp và cảm nhận buổi tập bằng tiếng Việt tự nhiên.",
+      "Nhận ngay chỉ dẫn chỉnh tư thế dễ hiểu theo từng nhịp, kết hợp ghi nhanh mức tạ, số hiệp và cảm giác buổi tập bằng tiếng Việt.",
   },
   {
     step: "Bước 03",
-    title: "PT duyệt chéo & theo dõi tiến độ 1RM",
+    title: "PT duyệt lại & theo dõi sức mạnh tăng mỗi tuần",
     description:
-      "Huấn luyện viên xem lại khung xương 2D để xác nhận hoặc bổ sung góp ý, đồng thời biểu đồ 1RM cập nhật liên tục theo từng tuần tập.",
+      "Huấn luyện viên xem khung xương 2D để xác nhận kỹ thuật, đồng thời biểu đồ tiến bộ giúp bạn thấy rõ sức mạnh cải thiện qua từng tuần.",
   },
 ];
 
@@ -100,22 +67,22 @@ const FAQ_ITEMS = [
   {
     question: "Video tập luyện của tôi có bị tải lên máy chủ không?",
     answer:
-      "Không. Việc nhận diện khung xương diễn ra trực tiếp trên trình duyệt của bạn. Chỉ dữ liệu tọa độ khớp 2D và chỉ số góc khớp được lưu để phân tích và cho PT xem lại.",
+      "Không. Việc nhận diện khung xương diễn ra trực tiếp trên trình duyệt của bạn. Hệ thống chỉ lưu tọa độ khớp 2D gọn nhẹ để phân tích và cho huấn luyện viên xem lại.",
   },
   {
     question: "GymAI hiện hỗ trợ phân tích những bài tập nào?",
     answer:
-      "Hệ thống tập trung chuyên sâu vào đánh giá tư thế tĩnh và 3 bài tập sức mạnh nền tảng: Squat, Bench Press và Deadlift.",
+      "GymAI tập trung chuyên sâu vào kiểm tra tư thế đứng và 3 bài tập sức mạnh nền tảng: Squat, Bench Press và Deadlift.",
   },
   {
     question: "Nếu tôi chưa có Huấn luyện viên phụ trách thì sao?",
     answer:
-      "Bạn vẫn sử dụng đầy đủ tính năng phân tích kỹ thuật, ghi nhật ký tập luyện và theo dõi tiến độ 1RM. Kết quả của bạn sẽ được tự động duyệt ngay lập tức.",
+      "Bạn vẫn sử dụng đầy đủ tính năng chấm lỗi kỹ thuật, ghi nhật ký tập luyện và theo dõi sức mạnh tăng mỗi tuần. Kết quả của bạn sẽ được duyệt tự động ngay lập tức.",
   },
   {
     question: "Ghi nhật ký tiếng Việt tự nhiên hoạt động như thế nào?",
     answer:
-      "Bạn chỉ cần nói hoặc nhập câu tự nhiên như bài tập, số hiệp, số rep và mức tạ. Hệ thống tự tách thành dữ liệu chuẩn hóa và cho phép bạn chỉnh tay nếu cần.",
+      "Bạn chỉ cần nói hoặc nhập một câu như khi nhắn tin: tên bài tập, số hiệp, số nhịp và mức tạ. Hệ thống tự sắp xếp gọn gàng vào lịch sử tập và cho phép chỉnh tay bất cứ lúc nào.",
   },
 ];
 
@@ -132,9 +99,9 @@ export function LandingPage() {
           </Link>
 
           <nav className="gymai-landing-links" aria-label="Điều hướng trang chủ">
-            <a href="#tinh-nang">Tính năng</a>
-            <a href="#bai-tap">Bài tập</a>
-            <a href="#ly-do">Lợi thế</a>
+            <a href="#bai-tap">Xem thử</a>
+            <a href="#so-sanh">So sánh</a>
+            <a href="#ly-do">Lợi ích</a>
             <a href="#quy-trinh">Quy trình</a>
             <a href="#hoi-dap">Hỏi đáp</a>
           </nav>
@@ -156,17 +123,9 @@ export function LandingPage() {
       </header>
 
       <main style={{ flex: 1 }}>
-        {/* Split Hero with Hairline Tech Grid, Speed Streaks & Display Headline */}
+        {/* Calm Editorial Split Hero */}
         <section className="hs-hero-wrap">
           <div className="gymai-tech-grid" aria-hidden="true" />
-          <div className="hs-streaks" aria-hidden="true">
-            <span className="hs-streak" />
-            <span className="hs-streak" />
-            <span className="hs-streak" />
-            <span className="hs-streak" />
-            <span className="hs-streak" />
-            <span className="hs-streak" />
-          </div>
 
           <div
             style={{
@@ -175,178 +134,123 @@ export function LandingPage() {
               maxWidth: 1200,
               width: "100%",
               margin: "0 auto",
-              padding: "56px 24px 52px",
+              padding: "80px 24px 72px",
             }}
           >
             <div className="gymai-hero-grid">
               <div>
                 <div
                   style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    padding: "6px 14px",
-                    borderRadius: "var(--radius-pill)",
-                    border: "1px solid var(--border-accent)",
-                    background: "rgba(255, 90, 31, 0.12)",
-                    color: "var(--brand-orange-light)",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    marginBottom: 22,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.09em",
+                    color: "var(--brand-orange)",
+                    marginBottom: 18,
                   }}
                 >
-                  <span
-                    style={{
-                      width: 7,
-                      height: 7,
-                      borderRadius: "50%",
-                      background: "var(--brand-orange)",
-                    }}
-                  />
-                  Nền tảng phân tích kỹ thuật tập gym cùng Huấn luyện viên
+                  TRỢ LÝ KỸ THUẬT TẬP GYM &amp; HUẤN LUYỆN VIÊN
                 </div>
 
                 <h1 className="hs-title">
-                  <span className="hs-title__line1">Tập đúng kỹ thuật.</span>
-                  <br />
-                  <span className="hs-title__accent">Tiến bộ rõ ràng.</span>
+                  <span className="hs-title__line1">Tập đúng từng nhịp.</span>
+                  <span className="hs-title__muted">An toàn mỗi lần nâng tạ.</span>
                 </h1>
 
                 <p
                   style={{
-                    margin: "0 0 30px",
+                    margin: "0 0 32px",
                     color: "var(--text-secondary)",
                     fontSize: 16,
                     lineHeight: 1.72,
-                    maxWidth: 540,
+                    maxWidth: 520,
                   }}
                 >
-                  Phân tích góc khớp từng rep cho Squat, Bench Press và Deadlift ngay trên
-                  trình duyệt, ghi nhật ký bằng tiếng Việt tự nhiên và đồng bộ góp ý chính
-                  xác cùng huấn luyện viên của bạn.
+                  Chấm lỗi chuẩn xác từng nhịp cho Squat, Bench Press và Deadlift ngay trên trình
+                  duyệt, ghi buổi tập bằng một câu tiếng Việt và theo dõi sức mạnh tăng mỗi tuần
+                  cùng huấn luyện viên.
                 </p>
 
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 36 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
                   <Link to="/register">
                     <Button variant="primary" size="lg">
                       Bắt đầu miễn phí
                     </Button>
                   </Link>
-                  <Link to="/login">
+                  <a href="#bai-tap">
                     <Button variant="secondary" size="lg">
-                      Đăng nhập tài khoản
+                      Xem thử phân tích
                     </Button>
-                  </Link>
-                </div>
-
-                {/* 4 Trust Stats with CountUpOnView */}
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
-                    gap: 14,
-                    paddingTop: 24,
-                    borderTop: "1px solid var(--border-subtle)",
-                  }}
-                >
-                  {TRUST_STATS.map((stat) => (
-                    <div key={stat.label}>
-                      <div
-                        className="tabular-nums"
-                        style={{
-                          fontSize: 19,
-                          fontWeight: 800,
-                          color: "var(--text-primary)",
-                          letterSpacing: "-0.02em",
-                          marginBottom: 4,
-                        }}
-                      >
-                        <CountUpOnView target={stat.target} suffix={stat.suffix} />
-                      </div>
-                      <div
-                        style={{
-                          fontSize: 12,
-                          lineHeight: 1.45,
-                          color: "var(--text-secondary)",
-                        }}
-                      >
-                        {stat.label}
-                      </div>
-                    </div>
-                  ))}
+                  </a>
                 </div>
               </div>
 
-              {/* Right Dramatic Athlete Stage with Frosted Floating Glass Cards */}
-              <div className="gymai-hero-stage gymai-photo-dark-surface beam beam-slow">
-                <div className="gymai-hero-halo" aria-hidden="true" />
-                <div className="gymai-hero-watermark" aria-hidden="true">
-                  GYMAI
-                </div>
-
+              {/* Right Clean 1px-Bordered Architectural Frame */}
+              <div className="gymai-hero-stage gymai-photo-dark-surface">
                 <img
                   src="/images/hero-squat.png"
                   alt="Vận động viên thực hiện Squat với khung xương phân tích kỹ thuật GymAI"
                   className="gymai-hero-img"
                 />
-
                 <BiomechanicalHudOverlay preset="squat" compact />
-
-                <div className="hv-card hv-card--1">
-                  <span className="hv-card__label">Quyền riêng tư</span>
-                  <span className="hv-card__val">0 video gửi máy chủ</span>
-                </div>
-
-                <div className="hv-card hv-card--2">
-                  <span className="hv-card__label">Bài tập cốt lõi</span>
-                  <span className="hv-card__val">3 bài · 33 khớp</span>
-                </div>
-
-                <div className="hv-card hv-card--3">
-                  <span className="hv-card__label">Kiểm duyệt 2 lớp</span>
-                  <span className="hv-card__val">AI &amp; Huấn luyện viên</span>
-                </div>
               </div>
             </div>
-          </div>
-        </section>
 
-        {/* Tilted Flame Orange Scrolling Ribbon */}
-        <div className="ticker-tilt-wrap" aria-label="Các trụ cột cốt lõi của GymAI">
-          <div className="ticker-tilt">
-            <div className="ticker-track">
-              {[0, 1].map((dup) => (
-                <div
-                  key={dup}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 28 }}
-                  aria-hidden={dup === 1 ? "true" : undefined}
-                >
-                  {TICKER_PILLARS.map((label) => (
-                    <span key={`${dup}-${label}`} className="ticker-item">
-                      <span>{label}</span>
-                      <span className="ticker-dot" aria-hidden="true" />
-                    </span>
-                  ))}
+            {/* Quiet 4-Column Hairline Trust Strip */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                gap: 20,
+                marginTop: 64,
+                paddingTop: 28,
+                borderTop: "1px solid var(--border-subtle)",
+              }}
+            >
+              {TRUST_STATS.map((stat) => (
+                <div key={stat.label}>
+                  <div
+                    className="tabular-nums"
+                    style={{
+                      fontSize: 20,
+                      fontWeight: 800,
+                      color: "var(--text-primary)",
+                      letterSpacing: "-0.02em",
+                      marginBottom: 4,
+                    }}
+                  >
+                    <CountUpOnView target={stat.target} suffix={stat.suffix} />
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 13,
+                      lineHeight: 1.5,
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    {stat.label}
+                  </div>
                 </div>
               ))}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Interactive Biomechanics Sandbox right below Ticker */}
+        {/* Section 2: Interactive Biomechanics Lab */}
         <section
           id="bai-tap"
           style={{
             maxWidth: 1200,
             width: "100%",
             margin: "0 auto",
-            padding: "56px 24px 44px",
+            padding: "88px 24px 48px",
+            borderTop: "1px solid var(--border-subtle)",
           }}
         >
-          <div style={{ marginBottom: 26 }}>
+          <div style={{ marginBottom: 32 }}>
             <div
               style={{
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: 700,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
@@ -354,101 +258,54 @@ export function LandingPage() {
                 marginBottom: 8,
               }}
             >
-              Chuyên sâu 3 bài tập cốt lõi
+              Trải nghiệm trực tiếp
             </div>
             <h2
               style={{
                 margin: "0 0 10px",
-                fontSize: "clamp(26px, 3.4vw, 36px)",
+                fontSize: "clamp(26px, 3.4vw, 38px)",
                 fontWeight: 800,
-                letterSpacing: "-0.025em",
+                letterSpacing: "-0.03em",
               }}
             >
-              Trải nghiệm phòng đo kỹ thuật ngay trên trang chủ
+              Chấm lỗi chuẩn xác từng nhịp
             </h2>
-            <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 15, maxWidth: 640 }}>
-              Chuyển đổi giữa Squat, Bench Press và Deadlift để xem cách hệ thống đo góc khớp,
-              đối chiếu ngưỡng chuẩn và gợi ý chỉnh kỹ thuật rõ ràng cho từng rep.
+            <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 15, maxWidth: 620, lineHeight: 1.65 }}>
+              Chuyển giữa Squat, Bench Press và Deadlift để xem GymAI đo góc khớp, so sánh ngưỡng
+              an toàn và gợi ý cách chỉnh form dễ hiểu cho từng bài tập.
             </p>
           </div>
 
           <InteractiveBiomechanicsLab />
-
-          <div style={{ marginTop: 40 }}>
-            <BeforeAfterSlider />
-          </div>
         </section>
 
-        {/* 4-Column Value Strip */}
+        {/* Section 3: Calm Before / After Comparison */}
         <section
-          id="tinh-nang"
+          id="so-sanh"
           style={{
-            background: "var(--bg-surface)",
-            borderTop: "1px solid var(--border-subtle)",
-            borderBottom: "1px solid var(--border-subtle)",
-            padding: "48px 24px",
+            maxWidth: 1200,
+            width: "100%",
+            margin: "0 auto",
+            padding: "48px 24px 96px",
           }}
         >
-          <div
-            style={{
-              maxWidth: 1200,
-              margin: "0 auto",
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
-              gap: 20,
-            }}
-          >
-            {VALUE_PILLARS.map((item) => (
-              <article
-                key={item.title}
-                style={{
-                  background: "var(--bg-card)",
-                  border: "1px solid var(--border-subtle)",
-                  borderRadius: 14,
-                  padding: 22,
-                }}
-              >
-                <h2
-                  style={{
-                    margin: "0 0 8px",
-                    fontSize: 16,
-                    fontWeight: 700,
-                    color: "var(--text-primary)",
-                  }}
-                >
-                  {item.title}
-                </h2>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 14,
-                    lineHeight: 1.65,
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  {item.description}
-                </p>
-              </article>
-            ))}
-          </div>
+          <BeforeAfterSlider />
         </section>
 
-        {/* Apple Watch Ultra × Whoop Inverted High-Contrast Editorial Band (01–04) */}
+        {/* Section 4: Inverted Gallery Editorial Band (01–04) */}
         <section id="ly-do" className="gymai-band-inverted">
           <div className="gymai-band-inverted__inner">
-            <div style={{ marginBottom: 28 }}>
-              <div className="gymai-band-inverted__eyebrow">
-                Lợi thế cốt lõi
-              </div>
+            <div style={{ marginBottom: 36 }}>
+              <div className="gymai-band-inverted__eyebrow">Vì sao chọn GymAI</div>
               <h2
                 style={{
                   margin: 0,
-                  fontSize: "clamp(26px, 3.4vw, 36px)",
+                  fontSize: "clamp(26px, 3.4vw, 38px)",
                   fontWeight: 800,
-                  letterSpacing: "-0.025em",
+                  letterSpacing: "-0.03em",
                 }}
               >
-                Tại sao người tập và PT chọn GymAI?
+                Thiết kế cho người tập nghiêm túc và huấn luyện viên
               </h2>
             </div>
 
@@ -456,7 +313,7 @@ export function LandingPage() {
               {WHY_GYMAI.map((item) => (
                 <article key={item.num} className="gymai-why-card">
                   <div className="gymai-why-card__num">{item.num}</div>
-                  <h3 style={{ margin: "0 0 10px", fontSize: 19, fontWeight: 700 }}>
+                  <h3 style={{ margin: "0 0 10px", fontSize: 18, fontWeight: 700, letterSpacing: "-0.02em" }}>
                     {item.title}
                   </h3>
                   <p
@@ -475,21 +332,20 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* MaxFit 3-Step Workflow Split with /images/posture-scan.png */}
+        {/* Section 5: 3-Step Journey with /images/posture-scan.png */}
         <section
           id="quy-trinh"
           style={{
             background: "var(--bg-surface)",
-            borderTop: "1px solid var(--border-subtle)",
             borderBottom: "1px solid var(--border-subtle)",
-            padding: "68px 24px",
+            padding: "96px 24px",
           }}
         >
           <div style={{ maxWidth: 1200, margin: "0 auto" }} className="gymai-workflow-split">
             <div>
               <div
                 style={{
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: 700,
                   textTransform: "uppercase",
                   letterSpacing: "0.08em",
@@ -497,17 +353,17 @@ export function LandingPage() {
                   marginBottom: 8,
                 }}
               >
-                Quy trình sử dụng
+                Quy trình 3 bước
               </div>
               <h2
                 style={{
                   margin: "0 0 12px",
-                  fontSize: "clamp(26px, 3.4vw, 36px)",
+                  fontSize: "clamp(26px, 3.4vw, 38px)",
                   fontWeight: 800,
-                  letterSpacing: "-0.025em",
+                  letterSpacing: "-0.03em",
                 }}
               >
-                Từ khung hình đầu tiên đến tiến bộ rõ rệt
+                Theo dõi sức mạnh tăng mỗi tuần
               </h2>
               <p
                 style={{
@@ -517,8 +373,8 @@ export function LandingPage() {
                   lineHeight: 1.65,
                 }}
               >
-                Ba bước gọn gàng giúp bạn kiểm soát form tập và đồng hành chặt chẽ cùng huấn
-                luyện viên mỗi ngày.
+                Ba bước gọn gàng giúp bạn kiểm soát kỹ thuật ngay tại phòng tập và duy trì tiến bộ
+                đều đặn cùng huấn luyện viên.
               </p>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -529,7 +385,7 @@ export function LandingPage() {
                       background: "var(--bg-card)",
                       border: "1px solid var(--border-subtle)",
                       borderRadius: 14,
-                      padding: "18px 20px",
+                      padding: "20px 22px",
                     }}
                   >
                     <div
@@ -568,8 +424,8 @@ export function LandingPage() {
                 position: "relative",
                 borderRadius: 16,
                 overflow: "hidden",
-                border: "1px solid var(--border-accent)",
-                background: "#09090b",
+                border: "1px solid var(--border-subtle)",
+                background: "#0b0c0e",
                 boxShadow: "var(--shadow-elevated)",
               }}
             >
@@ -589,36 +445,36 @@ export function LandingPage() {
                   inset: "auto 16px 16px 16px",
                   padding: "14px 16px",
                   borderRadius: 12,
-                  background: "rgba(11, 11, 13, 0.86)",
+                  background: "rgba(11, 12, 14, 0.86)",
                   backdropFilter: "blur(10px)",
-                  border: "1px solid var(--border-subtle)",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
                 }}
               >
                 <div style={{ fontSize: 13, fontWeight: 700, color: "var(--brand-orange-light)" }}>
-                  Đánh giá tư thế & trục cân bằng
+                  Kiểm tra tư thế trước khi tập nặng
                 </div>
                 <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 4 }}>
-                  Kiểm tra độ cân đối vai, hông và trục cột sống trước khi bước vào các bài tập nặng.
+                  Đo độ cân đối vai, hông và cột sống ngay từ một bức ảnh đứng thẳng.
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* FAQ Accordion */}
+        {/* Calm FAQ Accordion */}
         <section
           id="hoi-dap"
           style={{
-            maxWidth: 900,
+            maxWidth: 860,
             width: "100%",
             margin: "0 auto",
-            padding: "68px 24px 48px",
+            padding: "88px 24px 32px",
           }}
         >
-          <div style={{ textAlign: "center", marginBottom: 32 }}>
+          <div style={{ textAlign: "center", marginBottom: 36 }}>
             <div
               style={{
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: 700,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
@@ -633,7 +489,7 @@ export function LandingPage() {
                 margin: 0,
                 fontSize: "clamp(26px, 3.4vw, 34px)",
                 fontWeight: 800,
-                letterSpacing: "-0.025em",
+                letterSpacing: "-0.03em",
               }}
             >
               Giải đáp nhanh trước khi bắt đầu
@@ -685,15 +541,15 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Full-bleed Flame Orange CTA Band */}
+        {/* Quiet Obsidian Studio Bottom CTA Card */}
         <section className="cta-full">
           <div className="cta-full__inner">
             <h2 className="cta-full__title">
-              Sẵn sàng nâng chuẩn từng buổi tập của bạn?
+              Sẵn sàng tập chuẩn hơn từ buổi hôm nay?
             </h2>
             <p className="cta-full__sub">
-              Tạo tài khoản hội viên ngay hôm nay để phân tích kỹ thuật trên trình duyệt,
-              lưu nhật ký tiếng Việt và theo dõi sức mạnh 1RM dài hạn.
+              Tạo tài khoản miễn phí để kiểm tra tư thế ngay trên trình duyệt, chấm lỗi từng nhịp
+              tập và theo dõi sức mạnh tăng mỗi tuần.
             </p>
             <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 12 }}>
               <Link to="/register" className="cta-full__btn">
@@ -727,7 +583,7 @@ export function LandingPage() {
         >
           <LogoWordmark size="sm" />
           <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-            GymAI — Nền tảng phân tích kỹ thuật tập gym và đồng hành cùng huấn luyện viên.
+            GymAI — Trợ lý kỹ thuật tập gym và đồng hành cùng huấn luyện viên.
           </span>
         </div>
       </footer>

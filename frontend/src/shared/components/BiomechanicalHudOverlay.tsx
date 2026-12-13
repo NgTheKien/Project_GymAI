@@ -24,7 +24,7 @@ interface HudJointGeometry {
 
 const HUD_PRESETS: Record<HudExercisePreset, HudJointGeometry> = {
   squat: {
-    tag: "KNEE · 88°",
+    tag: "Gối · 88°",
     angleText: "88°",
     p1: [168, 178],
     vertex: [222, 246],
@@ -36,27 +36,27 @@ const HUD_PRESETS: Record<HudExercisePreset, HudJointGeometry> = {
     extraJoint: [188, 108],
   },
   bench: {
-    tag: "ELBOW · 78°",
+    tag: "Khuỷu tay · 78°",
     angleText: "78°",
     p1: [148, 184],
     vertex: [212, 224],
     p2: [236, 146],
     arcPath: "M 189 210 A 28 28 0 0 1 221 197",
-    leaderEnd: [268, 250],
-    tagPos: [268, 234],
-    tagWidth: 112,
+    leaderEnd: [258, 250],
+    tagPos: [258, 234],
+    tagWidth: 130,
     extraJoint: [122, 206],
   },
   deadlift: {
-    tag: "LUMBAR · 18°",
+    tag: "Lưng dưới · 18°",
     angleText: "18°",
     p1: [132, 166],
     vertex: [206, 208],
     p2: [256, 294],
     arcPath: "M 182 194 A 28 28 0 0 0 220 232",
-    leaderEnd: [262, 164],
-    tagPos: [262, 148],
-    tagWidth: 118,
+    leaderEnd: [256, 164],
+    tagPos: [256, 148],
+    tagWidth: 132,
     extraJoint: [242, 356],
   },
 };
@@ -189,19 +189,19 @@ export function BiomechanicalHudOverlay({
             width={g.tagWidth}
             height="28"
             rx="6"
-            fill="rgba(9, 9, 11, 0.86)"
-            stroke="rgba(255, 90, 31, 0.62)"
+            fill="rgba(11, 12, 14, 0.84)"
+            stroke="rgba(255, 90, 31, 0.52)"
             strokeWidth="1"
           />
           <text
             x={g.tagWidth / 2}
             y="18"
             textAnchor="middle"
-            fill="#ffffff"
+            fill="#f4f4f5"
             fontSize={compact ? "10.5" : "11.5"}
             fontWeight="700"
-            fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
-            letterSpacing="0.06em"
+            fontFamily="var(--font-sans)"
+            letterSpacing="0.02em"
           >
             {g.tag}
           </text>
