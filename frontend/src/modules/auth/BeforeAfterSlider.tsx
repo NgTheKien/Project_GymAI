@@ -7,6 +7,13 @@ export interface BeforeAfterSliderProps {
 
 export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderProps) {
   const [pos, setPos] = useState<number>(initialPosition);
+  const [showSkeleton, setShowSkeleton] = useState<boolean>(true);
+
+  // Live interpolated telemetry synchronized with slider position (10..90 -> 0..1)
+  const progress = Math.max(0, Math.min(1, (90 - pos) / 80));
+  const liveKneeDeviation = (11 - progress * 7).toFixed(1).replace(".", ",");
+  const liveHipDepth = Math.round(78 + progress * 14);
+  const isSafeZone = progress >= 0.55;
 
   return (
     <div className="gymai-compare" data-compare-pos={pos}>
@@ -21,12 +28,22 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
             <span className="gymai-compare__title-accent">GymAI chỉ đúng lỗi + PT duyệt</span>
           </h2>
           <p className="gymai-compare__sub">
-            Kéo thanh trượt sang trái hoặc phải để thấy sự khác biệt giữa tập theo cảm giác và
-            phân tích rõ từng lỗi có Huấn luyện viên xác nhận.
+            Kéo thanh trượt sang trái hoặc phải để xem góc gối &amp; độ sâu hông nhảy số trực tiếp
+            giữa tập theo cảm giác và phân tích có PT xác nhận.
           </p>
         </div>
 
-        <span className="gymai-compare__demo-pill">MÔ PHỎNG MINH HỌA</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className={`gymai-compare__toggle ${showSkeleton ? "gymai-compare__toggle--on" : ""}`}
+            aria-pressed={showSkeleton}
+            onClick={() => setShowSkeleton((prev) => !prev)}
+          >
+            {showSkeleton ? "Khung xương 2D: Bật" : "Khung xương 2D: Tắt"}
+          </button>
+          <span className="gymai-compare__demo-pill">MÔ PHỎNG MINH HỌA</span>
+        </div>
       </div>
 
       <div className="gymai-compare__stage gymai-photo-dark-surface">
@@ -47,7 +64,7 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           </div>
         </div>
 
-        {/* Right Layer (Clipped Overlay): Vivid + Animated Biomechanical Motion Loop + HUD */}
+        {/* Right Layer (Clipped Overlay): Vivid + Toggleable 2D Skeleton & HUD */}
         <div
           className="gymai-compare__layer gymai-compare__layer--after"
           style={{ clipPath: `inset(0 0 0 ${pos}%)` }}
@@ -61,38 +78,37 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           <div className="gymai-compare__scrim" aria-hidden="true" />
           <div className="gymai-compare__sweep" aria-hidden="true" />
 
-          {/* Continuous 2D Biomechanical Skeleton Breathing & Depth-Cycle Overlay */}
-          <svg
-            className="gymai-compare__motion-svg"
-            viewBox="0 0 600 420"
-            preserveAspectRatio="xMidYMid slice"
-            aria-hidden="true"
-          >
-            {/* Vertical ideal bar path reference */}
-            <line
-              x1="395"
-              y1="62"
-              x2="395"
-              y2="368"
-              stroke="rgba(74, 222, 128, 0.42)"
-              strokeWidth="1.5"
-              strokeDasharray="5 5"
-            />
-            <g className="gymai-compare__skeleton-loop">
-              {/* Spine & upper body */}
-              <line x1="395" y1="112" x2="365" y2="206" stroke="rgba(255,255,255,0.78)" strokeWidth="2.4" strokeLinecap="round" />
-              {/* Femur & Tibia */}
-              <line x1="365" y1="206" x2="432" y2="254" stroke="#ff8a5b" strokeWidth="2.8" strokeLinecap="round" />
-              <line x1="432" y1="254" x2="398" y2="346" stroke="rgba(255,255,255,0.78)" strokeWidth="2.4" strokeLinecap="round" />
-              {/* Joint nodes */}
-              <circle cx="395" cy="112" r="5" fill="#4ade80" stroke="#09090b" strokeWidth="1.5" />
-              <circle cx="365" cy="206" r="5.5" fill="#ff5a1f" stroke="#ffffff" strokeWidth="1.5" />
-              <circle cx="432" cy="254" r="6.5" fill="#ff5a1f" stroke="#ffffff" strokeWidth="1.6" />
-              <circle cx="398" cy="346" r="4.5" fill="#ffffff" stroke="#09090b" strokeWidth="1.5" />
-            </g>
-          </svg>
+          {showSkeleton && (
+            <>
+              <svg
+                className="gymai-compare__motion-svg"
+                viewBox="0 0 600 420"
+                preserveAspectRatio="xMidYMid slice"
+                aria-hidden="true"
+              >
+                <line
+                  x1="395"
+                  y1="62"
+                  x2="395"
+                  y2="368"
+                  stroke="rgba(74, 222, 128, 0.48)"
+                  strokeWidth="1.5"
+                  strokeDasharray="5 5"
+                />
+                <g className="gymai-compare__skeleton-loop">
+                  <line x1="395" y1="112" x2="365" y2="206" stroke="rgba(255,255,255,0.82)" strokeWidth="2.4" strokeLinecap="round" />
+                  <line x1="365" y1="206" x2="432" y2="254" stroke="#ff8a5b" strokeWidth="2.8" strokeLinecap="round" />
+                  <line x1="432" y1="254" x2="398" y2="346" stroke="rgba(255,255,255,0.82)" strokeWidth="2.4" strokeLinecap="round" />
+                  <circle cx="395" cy="112" r="5" fill="#4ade80" stroke="#09090b" strokeWidth="1.5" />
+                  <circle cx="365" cy="206" r="5.5" fill="#ff5a1f" stroke="#ffffff" strokeWidth="1.5" />
+                  <circle cx="432" cy="254" r="6.5" fill="#ff5a1f" stroke="#ffffff" strokeWidth="1.6" />
+                  <circle cx="398" cy="346" r="4.5" fill="#ffffff" stroke="#09090b" strokeWidth="1.5" />
+                </g>
+              </svg>
+              <BiomechanicalHudOverlay preset="squat" hideStepPill />
+            </>
+          )}
 
-          <BiomechanicalHudOverlay preset="squat" />
           <span className="gymai-compare__badge gymai-compare__badge--after">
             GYMAI CHỈ ĐÚNG LỖI + PT DUYỆT
           </span>
@@ -111,7 +127,7 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           <span className="gymai-compare__handle">↔</span>
         </div>
 
-        {/* Full-Frame Invisible Range Input for 60fps Mouse & Touch Drag */}
+        {/* Full-Frame Invisible Range Input */}
         <input
           type="range"
           min={10}
@@ -121,6 +137,45 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           aria-label="Kéo để so sánh trước và sau khi dùng GymAI"
           className="gymai-compare__range"
         />
+      </div>
+
+      {/* Live Synchronized Telemetry Bar beneath Slider */}
+      <div className="gymai-compare-live" aria-live="polite">
+        <div className="gymai-compare-live__item">
+          <span className="gymai-compare-live__label">Lệch trục gối (Live)</span>
+          <span
+            className={`gymai-compare-live__val tabular-nums ${
+              isSafeZone ? "gymai-compare-live__val--ok" : "gymai-compare-live__val--warn"
+            }`}
+          >
+            {liveKneeDeviation}°
+          </span>
+          <span className="gymai-compare-live__hint">Ngưỡng an toàn ≤ 8°</span>
+        </div>
+
+        <div className="gymai-compare-live__item">
+          <span className="gymai-compare-live__label">Độ sâu hông (Live)</span>
+          <span
+            className={`gymai-compare-live__val tabular-nums ${
+              liveHipDepth >= 88 ? "gymai-compare-live__val--ok" : "gymai-compare-live__val--warn"
+            }`}
+          >
+            {liveHipDepth}°
+          </span>
+          <span className="gymai-compare-live__hint">Đạt chuẩn song song ≥ 88°</span>
+        </div>
+
+        <div className="gymai-compare-live__item">
+          <span className="gymai-compare-live__label">Trạng thái mô phỏng</span>
+          <span
+            className={`gymai-compare-live__pill ${
+              isSafeZone ? "gymai-compare-live__pill--ok" : "gymai-compare-live__pill--warn"
+            }`}
+          >
+            {isSafeZone ? "Form đạt chuẩn · PT xác nhận" : "Đang lệch gối · Cần chỉnh ngay"}
+          </span>
+          <span className="gymai-compare-live__hint">Kéo sang trái để xem form chuẩn</span>
+        </div>
       </div>
     </div>
   );

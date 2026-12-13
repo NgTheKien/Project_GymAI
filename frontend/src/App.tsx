@@ -11,6 +11,7 @@ import { getHomeRouteForRole } from "./modules/auth/roleRoutes";
 import { PosturePage } from "./modules/posture/PosturePage";
 import { TrainerDashboardPage } from "./modules/pt/TrainerDashboardPage";
 import { VideoAnalysisPage } from "./modules/video/VideoAnalysisPage";
+import { LocaleProvider } from "./shared/i18n/LocaleContext";
 
 function ProtectedRoute({
   allowedRoles,
@@ -43,8 +44,9 @@ function ProtectedRoute({
 
 export function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <LocaleProvider>
+      <AuthProvider>
+        <BrowserRouter>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -113,5 +115,6 @@ export function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+    </LocaleProvider>
   );
 }

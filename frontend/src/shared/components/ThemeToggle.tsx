@@ -60,37 +60,53 @@ export function ThemeToggle() {
     return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
   }, []);
 
-  const selectTheme = (mode: ThemeMode) => {
-    setTheme(mode);
-    applyTheme(mode);
+  const toggleTheme = () => {
+    const next: ThemeMode = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    applyTheme(next);
   };
 
+  const isDark = theme === "dark";
+
   return (
-    <div
-      className="gymai-theme-toggle"
-      role="group"
-      aria-label="Chọn giao diện sáng hoặc tối"
+    <button
+      type="button"
+      className="gymai-theme-icon-btn"
+      onClick={toggleTheme}
+      aria-pressed={!isDark}
+      aria-label={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+      title={isDark ? "Chế độ sáng" : "Chế độ tối"}
     >
-      <button
-        type="button"
-        className={`gymai-theme-toggle__btn ${
-          theme === "dark" ? "gymai-theme-toggle__btn--active" : ""
-        }`}
-        aria-pressed={theme === "dark"}
-        onClick={() => selectTheme("dark")}
-      >
-        Tối
-      </button>
-      <button
-        type="button"
-        className={`gymai-theme-toggle__btn ${
-          theme === "light" ? "gymai-theme-toggle__btn--active" : ""
-        }`}
-        aria-pressed={theme === "light"}
-        onClick={() => selectTheme("light")}
-      >
-        Sáng
-      </button>
-    </div>
+      {isDark ? (
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4.5" />
+          <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+        </svg>
+      ) : (
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+        </svg>
+      )}
+    </button>
   );
 }

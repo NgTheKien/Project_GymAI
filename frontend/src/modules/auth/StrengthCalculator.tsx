@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "../../shared/components/Button";
 import { Big3SymmetryRadar } from "../../shared/components/Big3SymmetryRadar";
+import { Button } from "../../shared/components/Button";
 import { ShareCardModal } from "./ShareCardModal";
 
 export type StrengthExerciseId = "squat" | "bench" | "deadlift";
@@ -55,6 +55,12 @@ const TRAINING_ZONES = [
   },
 ];
 
+const BEGINNER_SETS = [
+  { set: "Hiệp 1 · Khởi động", pct: 0.5, reps: "12 lần", rest: "Nghỉ 60s" },
+  { set: "Hiệp 2 · Hiệp chính", pct: 0.7, reps: "8 lần", rest: "Nghỉ 90s" },
+  { set: "Hiệp 3 · Kiểm soát", pct: 0.75, reps: "6 lần", rest: "Nghỉ 120s" },
+] as const;
+
 export function calculateEpley1RM(weight: number, reps: number): number {
   const raw = reps <= 1 ? weight : weight * (1 + reps / 30);
   return Math.round(raw * 10) / 10;
@@ -66,6 +72,10 @@ export function formatViKg(value: number): string {
     ? String(rounded)
     : rounded.toFixed(1).replace(".", ",");
   return `${formatted} kg`;
+}
+
+function roundToPlateStep(kg: number): number {
+  return Math.max(20, Math.round(kg / 2.5) * 2.5);
 }
 
 export function StrengthCalculator() {
@@ -119,7 +129,7 @@ export function StrengthCalculator() {
       </div>
 
       <div className="gymai-calc__grid">
-        {/* Left: Sliders */}
+        {/* Left: Sliders + Radar */}
         <div className="gymai-calc__controls">
           <div className="gymai-calc__slider-group">
             <div className="gymai-calc__slider-head">
@@ -179,7 +189,7 @@ export function StrengthCalculator() {
           />
         </div>
 
-        {/* Right: Result + 4 Logical Training Zone Cards */}
+        {/* Right: Result + 4 Training Zones + 3-Set Beginner Plan */}
         <div className="gymai-calc__result">
           <div className="gymai-calc__summary">
             <div className="gymai-calc__summary-eyebrow">
@@ -215,6 +225,30 @@ export function StrengthCalculator() {
                 </div>
               );
             })}
+          </div>
+
+          {/* Tonal / Apple Fitness style 3-Set Suggested Session */}
+          <div className="gymai-calc-plan">
+            <div className="gymai-calc-plan__head">
+              <span className="gymai-calc-plan__title">
+                Gợi ý 3 hiệp tập thật · {activeExercise.label}
+              </span>
+              <span className="gymai-calc-plan__sub">Làm tròn theo mức bánh tạ 2,5 kg</span>
+            </div>
+            <div className="gymai-calc-plan__grid">
+              {BEGINNER_SETS.map((item) => {
+                const kg = roundToPlateStep(estimated1RM * item.pct);
+                return (
+                  <div key={item.set} className="gymai-calc-plan__card">
+                    <div className="gymai-calc-plan__set">{item.set}</div>
+                    <div className="gymai-calc-plan__kg tabular-nums">{formatViKg(kg)}</div>
+                    <div className="gymai-calc-plan__meta tabular-nums">
+                      {item.reps} · {item.rest}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <div className="gymai-calc__footer">

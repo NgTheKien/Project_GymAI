@@ -40,12 +40,11 @@ describe("ConfirmModal", () => {
 });
 
 describe("ThemeToggle", () => {
-  it("defaults to dark mode and renders segmented Tối / Sáng controls", () => {
+  it("defaults to dark mode and renders an accessible Sun/Moon icon button", () => {
     expect(resolveInitialTheme()).toBe("dark");
     const html = renderToStaticMarkup(<ThemeToggle />);
-    expect(html).toContain('role="group"');
-    expect(html).toContain("Tối");
-    expect(html).toContain("Sáng");
-    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain("gymai-theme-icon-btn");
+    expect(html).toContain("Chuyển sang giao diện sáng");
+    expect(html).toContain("<svg");
   });
 });

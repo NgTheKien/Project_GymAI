@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BiomechanicalHudOverlay } from "../../shared/components/BiomechanicalHudOverlay";
+import {
+  BiomechanicalHudOverlay,
+  HUD_SEQUENCES,
+} from "../../shared/components/BiomechanicalHudOverlay";
 import { Button } from "../../shared/components/Button";
 import { MuscleJointMap } from "../../shared/components/MuscleJointMap";
 import { RepRhythmBar, type RepRhythmItem } from "../../shared/components/RepRhythmBar";
@@ -125,7 +128,28 @@ export function InteractiveBiomechanicsLab({
   initialExercise = "squat",
 }: InteractiveBiomechanicsLabProps) {
   const [activeId, setActiveId] = useState<LabExerciseId>(initialExercise);
+  const [stepIdx, setStepIdx] = useState<number>(0);
+  const [playing, setPlaying] = useState<boolean>(true);
+
   const current = LAB_EXERCISES[activeId];
+  const checkpoints = HUD_SEQUENCES[activeId];
+  const activeCheckpoint = checkpoints[stepIdx] ?? checkpoints[0];
+
+  useEffect(() => {
+    setStepIdx(0);
+  }, [activeId]);
+
+  useEffect(() => {
+    if (!playing || typeof window === "undefined") return;
+    const reducedMotion =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) return;
+
+    const timer = window.setInterval(() => {
+      setStepIdx((prev) => (prev + 1) % 3);
+    }, 2400);
+    return () => window.clearInterval(timer);
+  }, [activeId, playing]);
 
   return (
     <div className="gymai-sandbox" data-active-exercise={current.id}>
@@ -144,7 +168,7 @@ export function InteractiveBiomechanicsLab({
             Xem thử phân tích · {current.category}
           </div>
           <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
-            Chọn bài tập để xem cách GymAI chấm lỗi từng nhịp và đưa ra chỉ dẫn dễ áp dụng.
+            Chọn bài tập để xem từng điểm khớp chuyển động mượt mà và cách chỉnh form theo ngưỡng an toàn.
           </div>
         </div>
 
@@ -175,29 +199,90 @@ export function InteractiveBiomechanicsLab({
       </div>
 
       <div className="gymai-sandbox__grid" role="tabpanel" aria-label={`Phân tích ${current.name}`}>
-        {/* Left Viewport — Dark Photo Surface with Pulsing Flame Orange Joint Alert */}
-        <div className="gymai-sandbox__viewport gymai-photo-dark-surface beam beam-slow">
-          <img
-            src={current.image}
-            alt={current.alt}
-            className="gymai-sandbox__img"
-          />
-          <div className="gymai-sandbox__scrim" aria-hidden="true" />
-          <BiomechanicalHudOverlay preset={activeId} />
+        {/* Left Studio Motion Column: Clean Image + Dock Below (Zero Overlap!) */}
+        <div className="gymai-studio-stage">
+          <div className="gymai-sandbox__viewport gymai-studio-stage__viewport gymai-photo-dark-surface beam beam-slow">
+            <img
+              src={current.image}
+              alt={current.alt}
+              className="gymai-sandbox__img"
+            />
+            <div className="gymai-sandbox__scrim" aria-hidden="true" />
+            <BiomechanicalHudOverlay
+              preset={activeId}
+              activeStep={stepIdx}
+              playing={playing}
+              hideStepPill
+            />
+          </div>
 
-          <span className="gymai-sandbox__demo-badge">
-            Mô phỏng minh họa
-          </span>
+          {/* Studio Motion Control Dock (Sits cleanly BELOW image — never overlaps photo) */}
+          <div className="gymai-studio-dock">
+            <div className="gymai-studio-dock__top">
+              <div className="gymai-studio-dock__meta">
+                <span className="gymai-studio-dock__badge">Mô phỏng minh họa</span>
+                <span className="gymai-studio-dock__alert tabular-nums">
+                  <span className="gymai-pulse-dot" aria-hidden="true" />
+                  <span>{current.jointAlert}</span>
+                </span>
+              </div>
+              <button
+                type="button"
+                className="gymai-studio-dock__play"
+                onClick={() => setPlaying((prev) => !prev)}
+                aria-pressed={playing}
+              >
+                {playing ? "⏸ Tạm dừng" : "▶ Chạy tiếp"}
+              </button>
+            </div>
 
-          <div className="gymai-sandbox__alert-pill">
-            <span className="gymai-pulse-dot" aria-hidden="true" />
-            <span>{current.jointAlert}</span>
+            {/* 3 Interactive Joint Step Tabs */}
+            <div className="gymai-studio-dock__steps" role="group" aria-label="Chọn điểm khớp phân tích">
+              {checkpoints.map((cp, idx) => {
+                const isActive = idx === stepIdx;
+                return (
+                  <button
+                    key={cp.shortName}
+                    type="button"
+                    className={`gymai-studio-step ${isActive ? "gymai-studio-step--active" : ""}`}
+                    aria-pressed={isActive}
+                    onClick={() => {
+                      setStepIdx(idx);
+                      setPlaying(false);
+                    }}
+                  >
+                    <span className="gymai-studio-step__idx tabular-nums">0{idx + 1}</span>
+                    <span className="gymai-studio-step__name">{cp.shortName}</span>
+                    <span className="gymai-studio-step__val tabular-nums">{cp.angleText}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Live Dynamic Angle Gauge */}
+            <div className="gymai-studio-gauge">
+              <div className="gymai-studio-gauge__head">
+                <span>{activeCheckpoint.stepLabel}</span>
+                <span className="tabular-nums">
+                  {activeCheckpoint.status === "warn" ? "Cần chỉnh nhẹ" : "Trong ngưỡng chuẩn"}
+                </span>
+              </div>
+              <div className="gymai-studio-gauge__track" aria-hidden="true">
+                <div
+                  className={`gymai-studio-gauge__fill ${
+                    activeCheckpoint.status === "warn"
+                      ? "gymai-studio-gauge__fill--warn"
+                      : "gymai-studio-gauge__fill--ok"
+                  }`}
+                  style={{ width: `${activeCheckpoint.gaugePct}%` }}
+                />
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Right Telemetry Readout Panel */}
         <div className="gymai-sandbox__readout">
-          {/* 3 Biomechanical Metrics */}
           <div className="gymai-sandbox__metrics">
             {current.metrics.map((metric) => (
               <div
@@ -207,13 +292,12 @@ export function InteractiveBiomechanicsLab({
                 }`}
               >
                 <span className="gymai-sandbox__metric-label">{metric.label}</span>
-                <span className="gymai-sandbox__metric-val">{metric.value}</span>
+                <span className="gymai-sandbox__metric-val tabular-nums">{metric.value}</span>
                 <span className="gymai-sandbox__metric-sub">{metric.sub}</span>
               </div>
             ))}
           </div>
 
-          {/* Rule Comparison Box */}
           <div className="gymai-sandbox__rule">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
               <span
@@ -254,7 +338,6 @@ export function InteractiveBiomechanicsLab({
             </div>
           </div>
 
-          {/* Vietnamese AI Coaching Cue */}
           <div className="gymai-sandbox__cue">
             <div
               style={{
@@ -279,7 +362,6 @@ export function InteractiveBiomechanicsLab({
             </p>
           </div>
 
-          {/* Direct CTA */}
           <div className="gymai-sandbox__footer">
             <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
               Xử lý 33 điểm khớp trực tiếp trên trình duyệt — video không rời khỏi máy.

@@ -1,20 +1,142 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../../shared/components/Button";
 import { CountUpOnView } from "../../shared/components/CountUpOnView";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ScrollProgressNav } from "../../shared/components/ScrollProgressNav";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
+import { LanguageToggle, useLocale, type Locale } from "../../shared/i18n/LocaleContext";
+import { useAuth } from "./AuthContext";
 import { BeforeAfterSlider } from "./BeforeAfterSlider";
 import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
+import { getHomeRouteForRole } from "./roleRoutes";
 import { StickyScrollytelling } from "./StickyScrollytelling";
 import { StrengthCalculator } from "./StrengthCalculator";
 
+const COPY: Record<
+  Locale,
+  {
+    nav: { demo: string; compare: string; oneRm: string; steps: string; faq: string };
+    auth: { login: string; register: string; mySpace: string };
+    hero: {
+      eyebrow: string;
+      line1: string;
+      line2: string;
+      sub: string;
+      ctaPrimary: string;
+      ctaSecondary: string;
+      aiTitle: string;
+      aiHide: string;
+      aiShow: string;
+      aiAnswerLabel: string;
+      aiMeta: string;
+      aiCta: string;
+    };
+    sections: {
+      labEyebrow: string;
+      labTitle: string;
+      labSub: string;
+      whyEyebrow: string;
+      whyTitle: string;
+      faqEyebrow: string;
+      faqTitle: string;
+      ctaTitle: string;
+      ctaSub: string;
+      backToTop: string;
+    };
+  }
+> = {
+  vi: {
+    nav: {
+      demo: "Xem thử",
+      compare: "So sánh",
+      oneRm: "Tính 1RM",
+      steps: "Quy trình",
+      faq: "Hỏi đáp",
+    },
+    auth: {
+      login: "Đăng nhập",
+      register: "Bắt đầu miễn phí",
+      mySpace: "Vào trang của tôi →",
+    },
+    hero: {
+      eyebrow: "TRỢ LÝ KỸ THUẬT TẬP GYM & HUẤN LUYỆN VIÊN",
+      line1: "Tập đúng từng nhịp.",
+      line2: "An toàn mỗi lần nâng tạ.",
+      sub: "Phân tích 33 điểm khớp trực tiếp trên trình duyệt cho Squat, Bench Press và Deadlift, theo dõi 1RM và nhận duyệt kết quả từ PT thật.",
+      ctaPrimary: "Bắt đầu miễn phí",
+      ctaSecondary: "Xem thử phân tích",
+      aiTitle: "Trợ lý GymAI · Gợi ý nhanh",
+      aiHide: "Ẩn",
+      aiShow: "Trợ lý GymAI",
+      aiAnswerLabel: "Gợi ý từ GymAI",
+      aiMeta: "Không cần cài app · Miễn phí",
+      aiCta: "Bắt đầu miễn phí →",
+    },
+    sections: {
+      labEyebrow: "Trải nghiệm trực tiếp · Studio Motion",
+      labTitle: "Chấm lỗi chuẩn xác từng nhịp",
+      labSub:
+        "Chuyển giữa Squat, Bench Press và Deadlift để xem GymAI quét mượt từng khớp, đo góc theo ngưỡng an toàn và hướng dẫn chỉnh form rõ ràng.",
+      whyEyebrow: "Cam kết hệ thống",
+      whyTitle: "Thiết kế cho người tập nghiêm túc và huấn luyện viên",
+      faqEyebrow: "Câu hỏi thường gặp",
+      faqTitle: "Giải đáp nhanh trước khi bắt đầu",
+      ctaTitle: "Sẵn sàng tập chuẩn hơn từ buổi hôm nay?",
+      ctaSub:
+        "Tạo tài khoản hội viên để kiểm tra tư thế ngay trên trình duyệt, chấm lỗi từng nhịp tập và nhận góp ý trực tiếp từ huấn luyện viên.",
+      backToTop: "Lên đầu trang ↑",
+    },
+  },
+  en: {
+    nav: {
+      demo: "Live Lab",
+      compare: "Compare",
+      oneRm: "1RM Calc",
+      steps: "Workflow",
+      faq: "FAQ",
+    },
+    auth: {
+      login: "Sign in",
+      register: "Start free",
+      mySpace: "Go to my workspace →",
+    },
+    hero: {
+      eyebrow: "AI GYM BIOMECHANICS & REAL PT REVIEW",
+      line1: "Own every rep.",
+      line2: "Lift safely with clarity.",
+      sub: "Client-side 33-joint pose analysis for Squat, Bench Press and Deadlift, Epley 1RM tracking, and real Personal Trainer review.",
+      ctaPrimary: "Start free",
+      ctaSecondary: "Try live analysis",
+      aiTitle: "GymAI Coach · Quick Guide",
+      aiHide: "Hide",
+      aiShow: "GymAI Coach",
+      aiAnswerLabel: "GymAI Suggestion",
+      aiMeta: "Browser-only · Free",
+      aiCta: "Start free →",
+    },
+    sections: {
+      labEyebrow: "Interactive Preview · Studio Motion",
+      labTitle: "Joint-by-joint form diagnostics",
+      labSub:
+        "Switch between Squat, Bench Press and Deadlift to inspect smooth joint sweeps, biomechanical thresholds and actionable coaching cues.",
+      whyEyebrow: "Built on real rules",
+      whyTitle: "Engineered for dedicated lifters and real coaches",
+      faqEyebrow: "Frequently asked questions",
+      faqTitle: "Quick answers before you start",
+      ctaTitle: "Ready to lift cleaner from today's session?",
+      ctaSub:
+        "Create a free member account to analyze posture in your browser, score every rep and track weekly strength progression.",
+      backToTop: "Back to top ↑",
+    },
+  },
+};
+
 const TRUST_STATS = [
-  { target: 0, suffix: " video rời máy", label: "Xử lý trực tiếp trên trình duyệt" },
+  { target: 0, suffix: " video rời máy", label: "MediaPipe Pose chạy ngay trên trình duyệt" },
   { target: 3, suffix: " bài tập cốt lõi", label: "Squat, Bench Press & Deadlift" },
-  { target: 2, suffix: " lớp kiểm tra", label: "AI chấm tự động & PT duyệt lại" },
-  { target: 1, suffix: " câu ghi nhật ký", label: "Nói hoặc gõ tiếng Việt tự nhiên" },
+  { target: 2, suffix: " lớp kiểm tra", label: "Rule Engine chấm & PT thật duyệt lại" },
+  { target: 33, suffix: " điểm khớp 2D", label: "Chỉ lưu tọa độ nhẹ, bảo mật video gốc" },
 ];
 
 const HERO_AI_PROMPTS = [
@@ -34,34 +156,34 @@ const HERO_AI_PROMPTS = [
     id: "squat-knee",
     prompt: "Tập Squat sao để không đau gối?",
     answer:
-      "Mở nhẹ mũi chân 10°, dồn lực đều giữa lòng bàn chân và đẩy hai gối đi theo trục mũi chân. GymAI sẽ cảnh báo ngay khi góc đổ gối vượt ngưỡng 8°.",
+      "Mở nhẹ mũi chân 10°, dồn lực đều giữa lòng bàn chân và đẩy hai gối đi theo trục mũi chân. Rule Engine cảnh báo ngay khi góc đổ gối vượt ngưỡng 8°.",
   },
 ];
 
 const WHY_GYMAI = [
   {
     num: "01",
-    title: "Riêng tư tuyệt đối trên điện thoại",
+    title: "Riêng tư tuyệt đối trên thiết bị",
     description:
-      "Việc nhận diện 33 điểm khớp diễn ra ngay trên trình duyệt. Video và ảnh tập luyện gốc không bao giờ bị tải lên máy chủ.",
+      "Nhận diện 33 điểm khớp diễn ra trực tiếp trên trình duyệt. Video và ảnh tập luyện gốc không bao giờ rời khỏi máy hay bị tải lên máy chủ.",
   },
   {
     num: "02",
-    title: "Chỉ đúng lỗi, không nói chung chung",
+    title: "Đo góc khớp minh bạch bằng Rule Engine",
     description:
-      "Thay vì chấm điểm mơ hồ, GymAI đo rõ góc gối, khuỷu tay, lưng dưới và chỉ chính xác nhịp nào đạt, nhịp nào cần chỉnh ngay.",
+      "Thay vì chấm điểm cảm tính, hệ thống đo rõ góc gối, khuỷu tay, lưng dưới theo ngưỡng cố định và giải thích cụ thể từng nhịp cần chỉnh.",
   },
   {
     num: "03",
-    title: "Ghi buổi tập nhanh bằng một câu nói",
+    title: "Ghi buổi tập nhanh & tính 1RM tự động",
     description:
-      "Chỉ cần nói hoặc gõ một câu tiếng Việt tự nhiên, hệ thống tự tách bài tập, mức tạ, số nhịp và vẽ biểu đồ sức mạnh tăng mỗi tuần.",
+      "Lưu bài tập, mức tạ, số nhịp và RPE gọn gàng trong hồ sơ hội viên, tự động ước tính 1RM theo công thức Epley để theo dõi tiến bộ hàng tuần.",
   },
   {
     num: "04",
-    title: "Huấn luyện viên đồng hành từng phiên",
+    title: "Huấn luyện viên đồng hành duyệt từng phiên",
     description:
-      "Bạn có thể tự tập với phản hồi tức thì hoặc gửi khung xương 2D cho PT phụ trách xem lại, xác nhận và bổ sung góp ý chuyên sâu.",
+      "Hội viên chưa có PT được duyệt tự động tức thì; khi đã phân công PT, huấn luyện viên xem lại khung xương 2D để xác nhận hoặc góp ý chuyên sâu.",
   },
 ];
 
@@ -82,51 +204,146 @@ const FAQ_ITEMS = [
       "Bạn vẫn sử dụng đầy đủ tính năng chấm lỗi kỹ thuật, ghi nhật ký tập luyện và theo dõi sức mạnh tăng mỗi tuần. Kết quả của bạn sẽ được duyệt tự động ngay lập tức.",
   },
   {
-    question: "Ghi nhật ký tiếng Việt tự nhiên hoạt động như thế nào?",
+    question: "PT duyệt kết quả phân tích AI như thế nào?",
     answer:
-      "Bạn chỉ cần nói hoặc nhập một câu như khi nhắn tin: tên bài tập, số hiệp, số nhịp và mức tạ. Hệ thống tự sắp xếp gọn gàng vào lịch sử tập và cho phép chỉnh tay bất cứ lúc nào.",
+      "Khi đã có PT phụ trách, phiên tập sẽ ở trạng thái Chờ PT duyệt. PT xem lại khung xương 2D và chỉ số góc khớp để Xác nhận, Chỉnh sửa hoặc Từ chối kèm ghi chú.",
   },
 ];
 
 export function LandingPage() {
+  const { user } = useAuth();
+  const { locale } = useLocale();
+  const t = COPY[locale];
+
   const [openFaq, setOpenFaq] = useState<number>(0);
   const [activePromptId, setActivePromptId] = useState<string>(HERO_AI_PROMPTS[0].id);
+  const [showAiCard, setShowAiCard] = useState<boolean>(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
+  const userHome = user ? getHomeRouteForRole(user.role) : null;
   const activePrompt =
     HERO_AI_PROMPTS.find((item) => item.id === activePromptId) ?? HERO_AI_PROMPTS[0];
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <ScrollProgressNav />
-      {/* Sticky Obsidian Navbar */}
+      {/* Sticky Obsidian Navbar (GymFlow-inspired controls: VI/EN + Sun/Moon + Hamburger Esc) */}
       <header className="gymai-landing-header">
         <div className="gymai-landing-header__inner">
-          <Link to="/">
+          <Link to="/" onClick={() => setMobileMenuOpen(false)}>
             <LogoWordmark size="md" />
           </Link>
 
           <nav className="gymai-landing-links" aria-label="Điều hướng trang chủ">
-            <a href="#bai-tap">Xem thử</a>
-            <a href="#so-sanh">So sánh</a>
-            <a href="#tinh-1rm">Tính 1RM</a>
-            <a href="#quy-trinh">Quy trình</a>
-            <a href="#hoi-dap">Hỏi đáp</a>
+            <a href="#bai-tap">{t.nav.demo}</a>
+            <a href="#so-sanh">{t.nav.compare}</a>
+            <a href="#tinh-1rm">{t.nav.oneRm}</a>
+            <a href="#quy-trinh">{t.nav.steps}</a>
+            <a href="#hoi-dap">{t.nav.faq}</a>
           </nav>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div className="gymai-landing-actions">
+            <LanguageToggle />
             <ThemeToggle />
-            <Link to="/login" className="gymai-nav-login">
-              <Button variant="ghost" size="sm">
-                Đăng nhập
-              </Button>
-            </Link>
-            <Link to="/register" className="gymai-nav-cta">
-              <Button variant="primary" size="sm">
-                Bắt đầu miễn phí
-              </Button>
-            </Link>
+            {userHome ? (
+              <Link to={userHome} className="gymai-nav-cta">
+                <Button variant="primary" size="sm">
+                  {t.auth.mySpace}
+                </Button>
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="gymai-nav-login">
+                  <Button variant="ghost" size="sm">
+                    {t.auth.login}
+                  </Button>
+                </Link>
+                <Link to="/register" className="gymai-nav-cta">
+                  <Button variant="primary" size="sm">
+                    {t.auth.register}
+                  </Button>
+                </Link>
+              </>
+            )}
+            <button
+              type="button"
+              className="gymai-hamburger-btn"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="gymai-mobile-nav-drawer"
+              aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu điều hướng"}
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                {mobileMenuOpen ? (
+                  <path d="M6 6l12 12M18 6L6 18" />
+                ) : (
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                )}
+              </svg>
+            </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <nav
+            id="gymai-mobile-nav-drawer"
+            className="gymai-mobile-drawer"
+            aria-label="Menu di động"
+          >
+            <a href="#bai-tap" onClick={() => setMobileMenuOpen(false)}>
+              {t.nav.demo}
+            </a>
+            <a href="#so-sanh" onClick={() => setMobileMenuOpen(false)}>
+              {t.nav.compare}
+            </a>
+            <a href="#tinh-1rm" onClick={() => setMobileMenuOpen(false)}>
+              {t.nav.oneRm}
+            </a>
+            <a href="#quy-trinh" onClick={() => setMobileMenuOpen(false)}>
+              {t.nav.steps}
+            </a>
+            <a href="#hoi-dap" onClick={() => setMobileMenuOpen(false)}>
+              {t.nav.faq}
+            </a>
+            <div className="gymai-mobile-drawer__cta">
+              {userHome ? (
+                <Link to={userHome} onClick={() => setMobileMenuOpen(false)}>
+                  <Button variant="primary" size="md" fullWidth>
+                    {t.auth.mySpace}
+                  </Button>
+                </Link>
+              ) : (
+                <>
+                  <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="secondary" size="md" fullWidth>
+                      {t.auth.login}
+                    </Button>
+                  </Link>
+                  <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="primary" size="md" fullWidth>
+                      {t.auth.register}
+                    </Button>
+                  </Link>
+                </>
+              )}
+            </div>
+          </nav>
+        )}
       </header>
 
       <main style={{ flex: 1 }}>
@@ -135,95 +352,124 @@ export function LandingPage() {
           <img
             src="/images/hero-focus.jpg"
             alt="Vận động viên dưới ánh sáng studio GymAI"
-            className="gymai-hero-cinematic__bg"
+            className="gymai-hero-cinematic__bg gymai-hero-cinematic__bg--crisp"
           />
-          <div className="gymai-hero-cinematic__scrim" aria-hidden="true" />
+          <div
+            className="gymai-hero-cinematic__scrim gymai-hero-cinematic__scrim--crisp"
+            aria-hidden="true"
+          />
           <div className="gymai-tech-grid" aria-hidden="true" />
 
           <div className="gymai-hero-cinematic__inner">
-            <div className="gymai-hero-cinematic__layout">
+            <div
+              className={`gymai-hero-cinematic__layout ${
+                showAiCard ? "" : "gymai-hero-cinematic__layout--wide"
+              }`.trim()}
+            >
               <div className="gymai-hero-cinematic__copy">
-                <div className="gymai-hero-cinematic__eyebrow">
-                  TRỢ LÝ KỸ THUẬT TẬP GYM &amp; HUẤN LUYỆN VIÊN
-                </div>
+                <div className="gymai-hero-cinematic__eyebrow">{t.hero.eyebrow}</div>
 
                 <h1 className="hs-title gymai-hero-cinematic__title">
-                  <span className="hs-title__line1 gymai-text-shimmer">Tập đúng từng nhịp.</span>
+                  <span className="hs-title__line1 gymai-text-shimmer">{t.hero.line1}</span>
                   <span className="hs-title__muted gymai-hero-cinematic__muted">
-                    An toàn mỗi lần nâng tạ.
+                    {t.hero.line2}
                   </span>
                 </h1>
 
-                <p className="gymai-hero-cinematic__sub">
-                  Chấm lỗi chuẩn xác từng nhịp cho Squat, Bench Press và Deadlift ngay trên trình
-                  duyệt, ghi buổi tập bằng một câu tiếng Việt và theo dõi sức mạnh tăng mỗi tuần
-                  cùng huấn luyện viên.
-                </p>
+                <p className="gymai-hero-cinematic__sub">{t.hero.sub}</p>
 
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
-                  <Link to="/register">
+                  <Link to={userHome ?? "/register"}>
                     <Button variant="primary" size="lg">
-                      Bắt đầu miễn phí
+                      {userHome ? t.auth.mySpace : t.hero.ctaPrimary}
                     </Button>
                   </Link>
                   <a href="#bai-tap">
                     <Button variant="secondary" size="lg" className="gymai-hero-cinematic__ghost">
-                      Xem thử phân tích
+                      {t.hero.ctaSecondary}
                     </Button>
                   </a>
+                  {!showAiCard && (
+                    <button
+                      type="button"
+                      className="gymai-ai-reopen-btn"
+                      onClick={() => setShowAiCard(true)}
+                    >
+                      <span className="gymai-pulse-dot" aria-hidden="true" />
+                      <span>{t.hero.aiShow}</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
-              {/* Website 2027 Floating AI Coach Card */}
-              <aside
-                className="gymai-hero-ai-card"
-                aria-label="Trợ lý GymAI dành cho người mới bắt đầu"
-              >
-                <div className="gymai-hero-ai-card__head">
-                  <span className="gymai-pulse-dot" aria-hidden="true" />
-                  <span className="gymai-hero-ai-card__title">
-                    Trợ lý GymAI · Dành cho người mới bắt đầu
-                  </span>
-                </div>
+              {/* Toggleable Floating AI Coach Card */}
+              {showAiCard && (
+                <aside
+                  className="gymai-hero-ai-card"
+                  aria-label="Trợ lý GymAI dành cho người mới bắt đầu"
+                >
+                  <div className="gymai-hero-ai-card__head gymai-hero-ai-card__head--between">
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span className="gymai-pulse-dot" aria-hidden="true" />
+                      <span className="gymai-hero-ai-card__title">{t.hero.aiTitle}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="gymai-hero-ai-card__hide-btn"
+                      onClick={() => setShowAiCard(false)}
+                      aria-label="Ẩn hộp Trợ lý GymAI"
+                    >
+                      {t.hero.aiHide} ✕
+                    </button>
+                  </div>
 
-                <div className="gymai-hero-ai-card__chips" role="tablist" aria-label="Câu hỏi gợi ý">
-                  {HERO_AI_PROMPTS.map((item) => {
-                    const isSelected = item.id === activePrompt.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isSelected}
-                        className={`gymai-hero-ai-card__chip ${
-                          isSelected ? "gymai-hero-ai-card__chip--active" : ""
-                        }`}
-                        onClick={() => setActivePromptId(item.id)}
-                      >
-                        {item.prompt}
-                      </button>
-                    );
-                  })}
-                </div>
+                  <div
+                    className="gymai-hero-ai-card__chips"
+                    role="tablist"
+                    aria-label="Câu hỏi gợi ý"
+                  >
+                    {HERO_AI_PROMPTS.map((item) => {
+                      const isSelected = item.id === activePrompt.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isSelected}
+                          className={`gymai-hero-ai-card__chip ${
+                            isSelected ? "gymai-hero-ai-card__chip--active" : ""
+                          }`}
+                          onClick={() => setActivePromptId(item.id)}
+                        >
+                          {item.prompt}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                <div className="gymai-hero-ai-card__answer" aria-live="polite">
-                  <div className="gymai-hero-ai-card__answer-label">Gợi ý từ GymAI</div>
-                  <p className="gymai-hero-ai-card__answer-text">{activePrompt.answer}</p>
-                </div>
+                  <div className="gymai-hero-ai-card__answer" aria-live="polite">
+                    <div className="gymai-hero-ai-card__answer-label">{t.hero.aiAnswerLabel}</div>
+                    <p className="gymai-hero-ai-card__answer-text">{activePrompt.answer}</p>
+                  </div>
 
-                <div className="gymai-hero-ai-card__footer">
-                  <span className="gymai-hero-ai-card__meta">Không cần cài app · Miễn phí</span>
-                  <Link to="/register" className="gymai-hero-ai-card__cta">
-                    Bắt đầu miễn phí →
-                  </Link>
-                </div>
-              </aside>
+                  <div className="gymai-hero-ai-card__footer">
+                    <span className="gymai-hero-ai-card__meta">{t.hero.aiMeta}</span>
+                    <Link to={userHome ?? "/register"} className="gymai-hero-ai-card__cta">
+                      {userHome ? t.auth.mySpace : t.hero.aiCta}
+                    </Link>
+                  </div>
+                </aside>
+              )}
             </div>
 
-            {/* Quiet 4-Column Hairline Trust Strip */}
-            <div className="gymai-hero-cinematic__trust">
-              {TRUST_STATS.map((stat) => (
-                <div key={stat.label}>
+            {/* Modern Animated 4-Column Trust Strip (100% real system facts) */}
+            <div className="gymai-hero-cinematic__trust gymai-trust-glide">
+              {TRUST_STATS.map((stat, index) => (
+                <div
+                  key={stat.label}
+                  className="gymai-trust-card"
+                  style={{ animationDelay: `${index * 90}ms` }}
+                >
                   <div className="gymai-hero-cinematic__stat-val tabular-nums">
                     <CountUpOnView target={stat.target} suffix={stat.suffix} />
                   </div>
@@ -234,7 +480,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Section 2: Interactive Biomechanics Lab */}
+        {/* Section 2: Interactive Biomechanics Lab (Studio Motion) */}
         <section
           id="bai-tap"
           style={{
@@ -256,7 +502,7 @@ export function LandingPage() {
                 marginBottom: 8,
               }}
             >
-              Trải nghiệm trực tiếp
+              {t.sections.labEyebrow}
             </div>
             <h2
               style={{
@@ -266,18 +512,25 @@ export function LandingPage() {
                 letterSpacing: "-0.03em",
               }}
             >
-              Chấm lỗi chuẩn xác từng nhịp
+              {t.sections.labTitle}
             </h2>
-            <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 15, maxWidth: 620, lineHeight: 1.65 }}>
-              Chuyển giữa Squat, Bench Press và Deadlift để xem GymAI đo góc khớp, so sánh ngưỡng
-              an toàn và gợi ý cách chỉnh form dễ hiểu cho từng bài tập.
+            <p
+              style={{
+                margin: 0,
+                color: "var(--text-secondary)",
+                fontSize: 15,
+                maxWidth: 640,
+                lineHeight: 1.65,
+              }}
+            >
+              {t.sections.labSub}
             </p>
           </div>
 
           <InteractiveBiomechanicsLab />
         </section>
 
-        {/* Section 3: Calm Before / After Comparison */}
+        {/* Section 3: Live-Telemetry Before / After Comparison */}
         <section
           id="so-sanh"
           style={{
@@ -290,7 +543,7 @@ export function LandingPage() {
           <BeforeAfterSlider />
         </section>
 
-        {/* Section 3b: Interactive 1RM Calculator */}
+        {/* Section 3b: Apple Fitness / Tonal-style 1RM Calculator */}
         <section
           id="tinh-1rm"
           style={{
@@ -307,7 +560,7 @@ export function LandingPage() {
         <section id="ly-do" className="gymai-band-inverted">
           <div className="gymai-band-inverted__inner">
             <div style={{ marginBottom: 36 }}>
-              <div className="gymai-band-inverted__eyebrow">Vì sao chọn GymAI</div>
+              <div className="gymai-band-inverted__eyebrow">{t.sections.whyEyebrow}</div>
               <h2
                 style={{
                   margin: 0,
@@ -316,7 +569,7 @@ export function LandingPage() {
                   letterSpacing: "-0.03em",
                 }}
               >
-                Thiết kế cho người tập nghiêm túc và huấn luyện viên
+                {t.sections.whyTitle}
               </h2>
             </div>
 
@@ -324,7 +577,14 @@ export function LandingPage() {
               {WHY_GYMAI.map((item) => (
                 <article key={item.num} className="gymai-why-card">
                   <div className="gymai-why-card__num">{item.num}</div>
-                  <h3 style={{ margin: "0 0 10px", fontSize: 18, fontWeight: 700, letterSpacing: "-0.02em" }}>
+                  <h3
+                    style={{
+                      margin: "0 0 10px",
+                      fontSize: 18,
+                      fontWeight: 700,
+                      letterSpacing: "-0.02em",
+                    }}
+                  >
                     {item.title}
                   </h3>
                   <p
@@ -367,7 +627,7 @@ export function LandingPage() {
                 marginBottom: 8,
               }}
             >
-              Câu hỏi thường gặp
+              {t.sections.faqEyebrow}
             </div>
             <h2
               style={{
@@ -377,7 +637,7 @@ export function LandingPage() {
                 letterSpacing: "-0.03em",
               }}
             >
-              Giải đáp nhanh trước khi bắt đầu
+              {t.sections.faqTitle}
             </h2>
           </div>
 
@@ -426,50 +686,90 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Quiet Obsidian Studio Bottom CTA Card */}
+        {/* Full-Width Bottom CTA */}
         <section className="cta-full">
           <div className="cta-full__inner">
-            <h2 className="cta-full__title">
-              Sẵn sàng tập chuẩn hơn từ buổi hôm nay?
-            </h2>
-            <p className="cta-full__sub">
-              Tạo tài khoản miễn phí để kiểm tra tư thế ngay trên trình duyệt, chấm lỗi từng nhịp
-              tập và theo dõi sức mạnh tăng mỗi tuần.
-            </p>
+            <h2 className="cta-full__title">{t.sections.ctaTitle}</h2>
+            <p className="cta-full__sub">{t.sections.ctaSub}</p>
             <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 12 }}>
-              <Link to="/register" className="cta-full__btn">
-                Bắt đầu miễn phí
-              </Link>
-              <Link to="/login" className="cta-full__btn cta-full__btn--outline">
-                Đăng nhập tài khoản
-              </Link>
+              {userHome ? (
+                <Link to={userHome} className="cta-full__btn">
+                  {t.auth.mySpace}
+                </Link>
+              ) : (
+                <>
+                  <Link to="/register" className="cta-full__btn">
+                    {t.auth.register}
+                  </Link>
+                  <Link to="/login" className="cta-full__btn cta-full__btn--outline">
+                    {t.auth.login}
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </section>
       </main>
 
-      <footer
-        style={{
-          borderTop: "1px solid var(--border-subtle)",
-          background: "var(--bg-surface)",
-          padding: "28px 24px",
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 1200,
-            margin: "0 auto",
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-          }}
-        >
-          <LogoWordmark size="sm" />
-          <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-            GymAI — Trợ lý kỹ thuật tập gym và đồng hành cùng huấn luyện viên.
-          </span>
+      {/* Complete 4-Column Footer (GymFlow parity) */}
+      <footer className="gymai-rich-footer">
+        <div className="gymai-rich-footer__grid">
+          <div>
+            <LogoWordmark size="sm" />
+            <p className="gymai-rich-footer__desc">
+              Hệ thống phân tích kỹ thuật tập gym bằng AI trên trình duyệt, đồng hành cùng huấn
+              luyện viên thật.
+            </p>
+          </div>
+
+          <div>
+            <div className="gymai-rich-footer__heading">Khám phá</div>
+            <ul className="gymai-rich-footer__list">
+              <li>
+                <a href="#bai-tap">{t.nav.demo}</a>
+              </li>
+              <li>
+                <a href="#so-sanh">{t.nav.compare}</a>
+              </li>
+              <li>
+                <a href="#tinh-1rm">{t.nav.oneRm}</a>
+              </li>
+              <li>
+                <a href="#quy-trinh">{t.nav.steps}</a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <div className="gymai-rich-footer__heading">Tài khoản</div>
+            <ul className="gymai-rich-footer__list">
+              <li>
+                <Link to="/login">{t.auth.login}</Link>
+              </li>
+              <li>
+                <Link to="/register">{t.auth.register}</Link>
+              </li>
+              <li>
+                <a href="#hoi-dap">{t.nav.faq}</a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <div className="gymai-rich-footer__heading">Quyền riêng tư &amp; Liên hệ</div>
+            <ul className="gymai-rich-footer__list">
+              <li>Xử lý 100% MediaPipe tại thiết bị</li>
+              <li>Không lưu ảnh &amp; video gốc</li>
+              <li>Đồ án tốt nghiệp · GymAI</li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="gymai-rich-footer__bottom">
+          <span>© 2026 GymAI — Squat · Bench Press · Deadlift</span>
+          <button type="button" className="gymai-back-top-btn" onClick={scrollToTop}>
+            {t.sections.backToTop}
+          </button>
         </div>
       </footer>
     </div>
