@@ -12,6 +12,8 @@ export interface RepRhythmItem {
 export interface RepRhythmBarProps {
   reps: RepRhythmItem[];
   initialRep?: number;
+  selectedRep?: number;
+  onSelectRep?: (rep: number) => void;
 }
 
 const STATUS_COLOR: Record<RepRhythmStatus, string> = {
@@ -30,9 +32,15 @@ function formatDurationVi(seconds: number): string {
   return `${seconds.toFixed(1).replace(".", ",")} giây`;
 }
 
-export function RepRhythmBar({ reps, initialRep }: RepRhythmBarProps) {
+export function RepRhythmBar({
+  reps,
+  initialRep,
+  selectedRep: controlledRep,
+  onSelectRep,
+}: RepRhythmBarProps) {
   const fallbackRep = reps[0]?.rep ?? 1;
-  const [selectedRep, setSelectedRep] = useState<number>(initialRep ?? fallbackRep);
+  const [internalRep, setInternalRep] = useState<number>(initialRep ?? fallbackRep);
+  const selectedRep = controlledRep ?? internalRep;
 
   if (reps.length === 0) {
     return null;
@@ -40,6 +48,11 @@ export function RepRhythmBar({ reps, initialRep }: RepRhythmBarProps) {
 
   const active = reps.find((item) => item.rep === selectedRep) ?? reps[0];
   const maxDuration = Math.max(...reps.map((item) => item.durationSec), 1);
+
+  const handleSelect = (repNumber: number) => {
+    setInternalRep(repNumber);
+    onSelectRep?.(repNumber);
+  };
 
   return (
     <div className="gymai-rep-rhythm" data-active-rep={active.rep}>
@@ -66,7 +79,7 @@ export function RepRhythmBar({ reps, initialRep }: RepRhythmBarProps) {
                 isSelected ? "gymai-rep-rhythm__col--active" : ""
               }`}
               aria-pressed={isSelected}
-              onClick={() => setSelectedRep(item.rep)}
+              onClick={() => handleSelect(item.rep)}
             >
               <span className="gymai-rep-rhythm__sec tabular-nums">
                 {item.durationSec.toFixed(1).replace(".", ",")}s

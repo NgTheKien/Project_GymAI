@@ -3,6 +3,8 @@ package com.gymai.modules.ai;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gymai.modules.posture.PostureDtos.PostureFinding;
+import com.gymai.modules.video.ExerciseType;
+import com.gymai.modules.video.VideoDtos.RepResultDto;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
@@ -25,6 +27,11 @@ public class GymAiOrchestrator {
             "Bạn là trợ lý diễn đạt kết quả đo tư thế của GymAI. "
                     + "CHỈ diễn đạt lại các tỷ lệ và lỗi đã được Rule Engine tính toán; "
                     + "KHÔNG tự bịa thêm bệnh lý hay bài tập mới.";
+
+    private static final String VIDEO_SYSTEM_PROMPT =
+            "Bạn là trợ lý diễn đạt kết quả phân tích video kỹ thuật tập gym của GymAI. "
+                    + "CHỈ diễn đạt lại các chỉ số từng rep đã được Rule Engine tính toán; "
+                    + "KHÔNG tự bịa thêm chẩn đoán y khoa hay lỗi ngoài dữ liệu.";
 
     private static final String GEMINI_URL_TEMPLATE =
             "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}";
@@ -109,6 +116,101 @@ public class GymAiOrchestrator {
         long latencyMs = elapsedMs(startNanos);
         log.info("ai_trace traceId={} useCase={} latencyMs={} provider=fallback", traceId, useCase, latencyMs);
         return buildFallbackPostureExplanation(viewType, ratios, findings);
+    }
+
+    public String explainVideo(ExerciseType exercise, List<RepResultDto> reps) {
+        String traceId = UUID.randomUUID().toString();
+        long startNanos = System.nanoTime();
+        String useCase = "video_explain";
+
+        String rawUserPrompt = buildVideoUserPrompt(exercise, reps);
+        String safePrompt = piiMaskingService.mask(promptInjectionGuard.sanitize(rawUserPrompt));
+
+        if (apiKey.isBlank()) {
+            long latencyMs = elapsedMs(startNanos);
+            log.info("ai_trace traceId={} useCase={} latencyMs={} provider=fallback", traceId, useCase, latencyMs);
+            return buildFallbackVideoExplanation(exercise, reps);
+        }
+
+        try {
+            Map<String, Object> requestBody = Map.of(
+                    "system_instruction", Map.of(
+                            "parts", List.of(Map.of("text", VIDEO_SYSTEM_PROMPT))
+                    ),
+                    "contents", List.of(Map.of(
+                            "role", "user",
+                            "parts", List.of(Map.of("text", safePrompt))
+                    )),
+                    "generationConfig", Map.of(
+                            "temperature", 0.2,
+                            "maxOutputTokens", 450
+                    )
+            );
+
+            String rawResponse = restClient.post()
+                    .uri(GEMINI_URL_TEMPLATE, model, apiKey)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(requestBody)
+                    .retrieve()
+                    .body(String.class);
+
+            String text = extractGeminiText(rawResponse);
+            if (text != null && !text.isBlank()) {
+                long latencyMs = elapsedMs(startNanos);
+                log.info("ai_trace traceId={} useCase={} latencyMs={} provider=gemini", traceId, useCase, latencyMs);
+                return text.trim();
+            }
+        } catch (Exception ex) {
+            log.warn("Gemini call failed for traceId={}, falling back to rule-based video explanation: {}",
+                    traceId, ex.getMessage());
+        }
+
+        long latencyMs = elapsedMs(startNanos);
+        log.info("ai_trace traceId={} useCase={} latencyMs={} provider=fallback", traceId, useCase, latencyMs);
+        return buildFallbackVideoExplanation(exercise, reps);
+    }
+
+    private String buildVideoUserPrompt(ExerciseType exercise, List<RepResultDto> reps) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Bài tập: ").append(exercise != null ? exercise.name() : "UNKNOWN").append('\n');
+        sb.append("Tổng số rep Rule Engine đếm được: ").append(reps == null ? 0 : reps.size()).append('\n');
+        if (reps != null) {
+            for (RepResultDto rep : reps) {
+                sb.append("- Rep ").append(rep.repIndex())
+                        .append(": depthOk=").append(rep.depthOk())
+                        .append(", kneeValgus=").append(rep.kneeValgus())
+                        .append(", backRounding=").append(rep.backRounding())
+                        .append(", asymmetry=").append(rep.asymmetry())
+                        .append(", durationMs=").append(rep.durationMs())
+                        .append(", isSlow=").append(rep.isSlow())
+                        .append(" (").append(rep.summaryVi()).append(")\n");
+            }
+        }
+        sb.append("Hãy tóm tắt ngắn gọn, dễ hiểu bằng tiếng Việt chỉ dựa trên các chỉ số trên.");
+        return sb.toString();
+    }
+
+    private String buildFallbackVideoExplanation(ExerciseType exercise, List<RepResultDto> reps) {
+        String exerciseName = exercise != null ? exercise.name() : "VIDEO";
+        if (reps == null || reps.isEmpty()) {
+            return "Chưa ghi nhận rep hợp lệ cho bài " + exerciseName + ".";
+        }
+        long flaggedCount = reps.stream().filter(RepResultDto::aiFlagged).count();
+        StringBuilder sb = new StringBuilder();
+        sb.append(String.format(Locale.US,
+                "Phân tích Rule Engine cho bài %s (%d rep): ", exerciseName, reps.size()));
+        if (flaggedCount == 0) {
+            sb.append("Tất cả các rep đều đạt chuẩn kỹ thuật về độ sâu, trục khớp và nhịp độ.");
+        } else {
+            sb.append(String.format(Locale.US, "Có %d/%d rep cần điều chỉnh kỹ thuật. ", flaggedCount, reps.size()));
+            for (int i = 0; i < reps.size(); i++) {
+                if (i > 0) {
+                    sb.append(' ');
+                }
+                sb.append(reps.get(i).summaryVi());
+            }
+        }
+        return sb.toString();
     }
 
     private String buildPostureUserPrompt(

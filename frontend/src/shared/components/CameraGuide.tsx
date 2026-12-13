@@ -4,6 +4,9 @@ export interface CameraGuideProps {
   viewType: PostureViewType;
   landmarkCount?: number;
   extracting?: boolean;
+  badgeLabel?: string;
+  hintText?: string;
+  emptyLabel?: string;
 }
 
 const CHECKLIST_ITEMS = [
@@ -28,13 +31,16 @@ export function CameraGuide({
   viewType,
   landmarkCount = 0,
   extracting = false,
+  badgeLabel,
+  hintText,
+  emptyLabel = "Chưa có ảnh",
 }: CameraGuideProps) {
   const ready = landmarkCount >= 33;
   const readinessLabel = extracting
     ? "Đang nhận diện 33 khớp..."
     : ready
       ? "Đủ 33 khớp · Sẵn sàng phân tích"
-      : "Chưa có ảnh";
+      : emptyLabel;
 
   return (
     <div className="gymai-camera-guide" data-view={viewType}>
@@ -45,25 +51,26 @@ export function CameraGuide({
         <span className="gymai-ar-corner gymai-ar-corner--bl" aria-hidden="true" />
         <span className="gymai-ar-corner gymai-ar-corner--br" aria-hidden="true" />
 
-        {/* Live readiness pill */}
-        <div
-          className={`gymai-readiness-pill ${
-            ready
-              ? "gymai-readiness-pill--ready"
-              : extracting
-                ? "gymai-readiness-pill--busy"
-                : ""
-          }`}
-          role="status"
-          aria-live="polite"
-        >
-          <span className="gymai-readiness-pill__dot" aria-hidden="true" />
-          <span>{readinessLabel}</span>
-        </div>
+        {/* Top overlay row (wraps cleanly on narrow mobile screens) */}
+        <div className="gymai-camera-guide__topbar">
+          <div
+            className={`gymai-readiness-pill ${
+              ready
+                ? "gymai-readiness-pill--ready"
+                : extracting
+                  ? "gymai-readiness-pill--busy"
+                  : ""
+            }`}
+            role="status"
+            aria-live="polite"
+          >
+            <span className="gymai-readiness-pill__dot" aria-hidden="true" />
+            <span>{readinessLabel}</span>
+          </div>
 
-        {/* Angle badge */}
-        <div className="gymai-camera-guide__angle-badge">
-          {viewType === "FRONT" ? "Góc nhìn trước" : "Góc nhìn nghiêng"}
+          <div className="gymai-camera-guide__angle-badge">
+            {badgeLabel ?? (viewType === "FRONT" ? "Góc nhìn trước" : "Góc nhìn nghiêng")}
+          </div>
         </div>
 
         {/* Posture silhouette SVG */}
@@ -259,8 +266,12 @@ export function CameraGuide({
         </svg>
 
         <p className="gymai-camera-guide__hint">
-          Chọn ảnh toàn thân hoặc nhấn <strong>Dùng ảnh mẫu thử ngay</strong> để
-          xem hệ thống vẽ khung xương 33 khớp.
+          {hintText ?? (
+            <>
+              Chọn ảnh toàn thân hoặc nhấn <strong>Dùng ảnh mẫu thử ngay</strong> để
+              xem hệ thống vẽ khung xương 33 khớp.
+            </>
+          )}
         </p>
       </div>
 

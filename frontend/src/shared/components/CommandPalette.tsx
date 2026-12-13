@@ -76,6 +76,14 @@ export function buildCommandItems({
         group: "Điều hướng",
         shortcut: "/member/posture",
         action: () => onNavigate("/member/posture"),
+      },
+      {
+        id: "nav-member-video",
+        label: "Phân tích video",
+        keywords: "video squat bench deadlift phan tich /member/video",
+        group: "Điều hướng",
+        shortcut: "/member/video",
+        action: () => onNavigate("/member/video"),
       }
     );
   }

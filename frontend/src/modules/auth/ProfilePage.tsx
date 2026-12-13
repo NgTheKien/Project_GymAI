@@ -233,15 +233,15 @@ export function ProfilePage() {
             <span className="gymai-quickstart-tile__cta">Mở ngay →</span>
           </Link>
 
-          <div className="gymai-quickstart-tile gymai-quickstart-tile--muted" aria-disabled="true">
+          <Link to="/member/video" className="gymai-quickstart-tile gymai-quickstart-tile--active">
             <div>
               <div className="gymai-quickstart-tile__title">Phân tích video tập</div>
               <div className="gymai-quickstart-tile__desc">
                 Chấm lỗi từng nhịp cho Squat, Bench Press và Deadlift rồi gửi PT duyệt.
               </div>
             </div>
-            <span className="gymai-quickstart-tile__soon">Sắp ra mắt · Tuần 3</span>
-          </div>
+            <span className="gymai-quickstart-tile__cta">Mở ngay →</span>
+          </Link>
 
           <div className="gymai-quickstart-tile gymai-quickstart-tile--muted" aria-disabled="true">
             <div>
@@ -299,10 +299,10 @@ export function ProfilePage() {
               <span className="gymai-bento-row__title">Phân tích tư thế ảnh tĩnh</span>
               <span className="gymai-bento-pill gymai-bento-pill--ready">Sẵn sàng</span>
             </Link>
-            <div className="gymai-bento-row gymai-bento-row--muted" aria-disabled="true">
+            <Link to="/member/video" className="gymai-bento-row gymai-bento-row--active">
               <span className="gymai-bento-row__title">Phân tích video 3 bài tập</span>
-              <span className="gymai-bento-pill gymai-bento-pill--soon">Sắp mở · Tuần 3</span>
-            </div>
+              <span className="gymai-bento-pill gymai-bento-pill--ready">Sẵn sàng</span>
+            </Link>
             <div className="gymai-bento-row gymai-bento-row--muted" aria-disabled="true">
               <span className="gymai-bento-row__title">Nhật ký tập giọng nói</span>
               <span className="gymai-bento-pill gymai-bento-pill--soon">Sắp mở · Tuần 4</span>

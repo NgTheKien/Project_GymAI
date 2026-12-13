@@ -1461,6 +1461,23 @@ textarea {
   letter-spacing: 0.02em;
 }
 
+.gymai-camera-guide__topbar {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.gymai-camera-guide__topbar .gymai-readiness-pill,
+.gymai-camera-guide__topbar .gymai-camera-guide__angle-badge {
+  position: static;
+}
+
 .gymai-camera-guide__svg {
   width: 100%;
   max-width: 220px;
@@ -4978,4 +4995,312 @@ textarea {
   .gymai-tempo__phase {
     transition: none;
   }
+}
+
+/* ============================================================================
+   UC-03 Video Biomechanics & Innovation #1 SkeletonReplay 2D
+   ============================================================================ */
+.gymai-skeleton-replay {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gymai-skeleton-replay__stage {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0b0c0e;
+  border: 1px solid var(--border-accent);
+}
+
+.gymai-skeleton-replay__hud-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+
+.gymai-skeleton-replay__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(11, 12, 14, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gymai-skeleton-replay__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff5a1f;
+  box-shadow: 0 0 8px rgba(255, 90, 31, 0.85);
+}
+
+.gymai-skeleton-replay__rep-tag {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 90, 31, 0.18);
+  border: 1px solid rgba(255, 90, 31, 0.45);
+  color: #ffb28d;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.gymai-skeleton-replay__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  background: #0b0c0e;
+}
+
+.gymai-skeleton-replay__angle-hud {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.gymai-skeleton-replay__angle-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(11, 12, 14, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  min-width: 78px;
+}
+
+.gymai-skeleton-replay__angle-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #a1a1aa;
+}
+
+.gymai-skeleton-replay__angle-val {
+  font-size: 14px;
+  font-weight: 800;
+  color: #f4f4f5;
+}
+
+.gymai-skeleton-replay__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.gymai-skeleton-replay__control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gymai-skeleton-replay__play-btn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-accent);
+  background: rgba(255, 90, 31, 0.14);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.gymai-skeleton-replay__play-btn:hover:not(:disabled) {
+  background: rgba(255, 90, 31, 0.24);
+}
+
+.gymai-skeleton-replay__play-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.gymai-skeleton-replay__speed {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  gap: 3px;
+}
+
+.gymai-skeleton-replay__speed-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.gymai-skeleton-replay__speed-btn--active {
+  background: var(--brand-orange);
+  color: #ffffff;
+}
+
+.gymai-skeleton-replay__frame-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-left: auto;
+}
+
+.gymai-skeleton-replay__scrubber {
+  width: 100%;
+  accent-color: var(--brand-orange);
+  cursor: pointer;
+}
+
+/* Video Analysis Page */
+.gymai-video-summary-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gymai-video-summary-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gymai-rep-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gymai-rep-row {
+  width: 100%;
+  text-align: left;
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.gymai-rep-row:hover {
+  border-color: var(--border-accent);
+}
+
+.gymai-rep-row--active {
+  border-color: var(--brand-orange);
+  background: var(--bg-demo-box);
+}
+
+.gymai-rep-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gymai-rep-row__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.gymai-rep-row__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.gymai-rep-row__dot--ok {
+  background: var(--status-success);
+}
+
+.gymai-rep-row__dot--warn {
+  background: var(--brand-orange);
+}
+
+.gymai-rep-row__dot--slow {
+  background: var(--status-danger);
+}
+
+.gymai-rep-row__meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.gymai-rep-row__summary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.gymai-rep-row__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gymai-video-history {
+  margin-top: 24px;
+  padding: 20px;
+}
+
+.gymai-video-history__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.gymai-video-history__title {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.gymai-video-history__sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
 }
