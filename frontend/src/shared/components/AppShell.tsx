@@ -15,7 +15,7 @@ interface NavItem {
 const ROLE_NAV: Record<UserRole, NavItem[]> = {
   MEMBER: [
     { label: "Hồ sơ cá nhân", shortLabel: "Hồ sơ", to: "/member/profile" },
-    { label: "Đánh giá tư thế", shortLabel: "Tư thế", to: "/app/posture" },
+    { label: "Đánh giá tư thế", shortLabel: "Tư thế", to: "/member/posture" },
     { label: "Phân tích video", shortLabel: "Video", to: "/app/video" },
     { label: "Nhật ký tập luyện", shortLabel: "Nhật ký", to: "/app/logs" },
     { label: "Tiến độ 1RM", shortLabel: "1RM", to: "/app/progress" },

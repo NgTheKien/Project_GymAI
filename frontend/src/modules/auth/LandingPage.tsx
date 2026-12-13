@@ -166,12 +166,12 @@ export function LandingPage() {
 
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <ThemeToggle />
-            <Link to="/login">
+            <Link to="/login" className="gymai-nav-login">
               <Button variant="ghost" size="sm">
                 Đăng nhập
               </Button>
             </Link>
-            <Link to="/register">
+            <Link to="/register" className="gymai-nav-cta">
               <Button variant="primary" size="sm">
                 Bắt đầu miễn phí
               </Button>

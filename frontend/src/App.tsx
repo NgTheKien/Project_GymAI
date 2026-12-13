@@ -7,6 +7,7 @@ import { LandingPage } from "./modules/auth/LandingPage";
 import { LoginPage } from "./modules/auth/LoginPage";
 import { ProfilePage } from "./modules/auth/ProfilePage";
 import { RegisterPage } from "./modules/auth/RegisterPage";
+import { PosturePage } from "./modules/posture/PosturePage";
 
 function ProtectedRoute({
   allowedRoles,
@@ -55,6 +56,16 @@ export function App() {
             }
           />
           <Route path="/app/profile" element={<Navigate to="/member/profile" replace />} />
+
+          <Route
+            path="/member/posture"
+            element={
+              <ProtectedRoute allowedRoles={["MEMBER"]}>
+                <PosturePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/app/posture" element={<Navigate to="/member/posture" replace />} />
 
           <Route
             path="/admin/users"

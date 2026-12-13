@@ -659,14 +659,19 @@ textarea {
     gap: 8px;
   }
 
-  .gymai-landing-nav .gymai-btn {
-    white-space: nowrap;
-    padding: 8px 12px;
-    font-size: 12px;
+  .gymai-nav-login {
+    display: none;
   }
 
-  .gymai-landing-nav .gymai-btn--ghost {
-    display: none;
+  .gymai-nav-cta,
+  .gymai-nav-cta .gymai-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .gymai-nav-cta .gymai-btn {
+    padding: 8px 12px;
+    font-size: 12px;
   }
 }
 
@@ -1476,5 +1481,575 @@ textarea {
   .cta-full__btn,
   .gymai-btn {
     transition: none !important;
+  }
+}
+
+/* Posture Analysis Page, CameraGuide (Innovation #5), PoseOverlay & Explainable AI (Innovation #4) */
+.gymai-posture-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.gymai-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  gap: 4px;
+}
+
+.gymai-segmented__btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.gymai-segmented__btn:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.gymai-segmented__btn--active {
+  background: rgba(255, 90, 31, 0.16);
+  color: var(--text-primary);
+  border-color: var(--border-accent);
+}
+
+.gymai-posture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.gymai-posture-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.gymai-posture-visual-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* CameraGuide AR-style stage */
+.gymai-camera-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gymai-camera-guide__stage {
+  position: relative;
+  border-radius: 14px;
+  background: radial-gradient(
+      circle at 50% 24%,
+      rgba(255, 90, 31, 0.16),
+      transparent 58%
+    ),
+    #0e0e13;
+  border: 1px solid var(--border-subtle);
+  padding: 52px 20px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 410px;
+  overflow: hidden;
+  color: #ffffff;
+}
+
+.gymai-ar-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: var(--brand-orange);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.gymai-ar-corner--tl {
+  top: 14px;
+  left: 14px;
+  border-width: 2.5px 0 0 2.5px;
+  border-top-left-radius: 6px;
+}
+
+.gymai-ar-corner--tr {
+  top: 14px;
+  right: 14px;
+  border-width: 2.5px 2.5px 0 0;
+  border-top-right-radius: 6px;
+}
+
+.gymai-ar-corner--bl {
+  bottom: 14px;
+  left: 14px;
+  border-width: 0 0 2.5px 2.5px;
+  border-bottom-left-radius: 6px;
+}
+
+.gymai-ar-corner--br {
+  bottom: 14px;
+  right: 14px;
+  border-width: 0 2.5px 2.5px 0;
+  border-bottom-right-radius: 6px;
+}
+
+.gymai-readiness-pill {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(16, 16, 20, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e4e4e7;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gymai-readiness-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #71717a;
+}
+
+.gymai-readiness-pill--ready {
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #dcfce7;
+}
+
+.gymai-readiness-pill--ready .gymai-readiness-pill__dot {
+  background: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.8);
+}
+
+.gymai-readiness-pill--busy {
+  border-color: rgba(255, 90, 31, 0.55);
+  color: #ffedd5;
+}
+
+.gymai-readiness-pill--busy .gymai-readiness-pill__dot {
+  background: #ff5a1f;
+}
+
+.gymai-camera-guide__angle-badge {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  z-index: 2;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 90, 31, 0.18);
+  border: 1px solid rgba(255, 90, 31, 0.45);
+  color: #ff9c6b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.gymai-camera-guide__svg {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  display: block;
+}
+
+.gymai-camera-guide__hint {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #a1a1aa;
+  text-align: center;
+  max-width: 340px;
+}
+
+.gymai-camera-guide__hint strong {
+  color: #ffffff;
+}
+
+.gymai-camera-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.gymai-camera-checklist__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.gymai-camera-checklist__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(255, 90, 31, 0.15);
+  border: 1px solid var(--border-accent);
+  color: var(--brand-orange);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.gymai-camera-checklist__title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.gymai-camera-checklist__detail {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+/* PoseOverlay Canvas */
+.gymai-pose-overlay {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0b0b0d;
+  border: 1px solid var(--border-accent);
+}
+
+.gymai-pose-overlay__hud {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(11, 11, 13, 0.92);
+  border-bottom: 1px solid rgba(255, 90, 31, 0.25);
+}
+
+.gymai-pose-overlay__hud .gymai-readiness-pill,
+.gymai-pose-overlay__hud .gymai-camera-guide__angle-badge {
+  position: static;
+}
+
+.gymai-pose-overlay__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 540px;
+  object-fit: contain;
+}
+
+/* Privacy badge */
+.gymai-privacy-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.09);
+  border: 1px solid rgba(74, 222, 128, 0.34);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.gymai-privacy-badge svg {
+  color: var(--status-success);
+  flex-shrink: 0;
+}
+
+.gymai-privacy-badge strong {
+  color: var(--text-primary);
+}
+
+/* Right column: KPI cards + Explainable AI Card */
+.gymai-posture-results {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gymai-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gymai-kpi-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: var(--shadow-elevated);
+}
+
+.gymai-kpi-card__label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.gymai-kpi-card__value {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--brand-orange);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  margin-bottom: 6px;
+}
+
+.gymai-kpi-card__sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.gymai-submetrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.gymai-submetrics-row strong {
+  color: var(--text-primary);
+}
+
+.gymai-explainable-card {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.gymai-explainable-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.gymai-explainable-card__eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brand-orange);
+  margin-bottom: 4px;
+}
+
+.gymai-explainable-card__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gymai-explainable-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gymai-explainable-section--ai {
+  padding-top: 16px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.gymai-explainable-section__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.gymai-explainable-section__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gymai-layer-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.gymai-layer-badge--rule {
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--status-info);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.gymai-layer-badge--ai {
+  background: rgba(255, 90, 31, 0.14);
+  color: var(--brand-orange);
+  border: 1px solid var(--border-accent);
+}
+
+.gymai-explainable-empty {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.gymai-findings-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gymai-finding-item {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gymai-finding-item__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gymai-finding-item__label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gymai-finding-item__metric {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand-orange);
+  font-variant-numeric: tabular-nums;
+}
+
+.gymai-finding-item__explain {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.gymai-finding-pass {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(74, 222, 128, 0.32);
+}
+
+.gymai-finding-pass p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+.gymai-ai-feedback-box {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--bg-demo-box);
+  border: 1px solid var(--border-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gymai-ai-feedback-box__text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-primary);
+  white-space: pre-line;
+}
+
+.gymai-ai-feedback-box__note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 960px) {
+  .gymai-posture-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .gymai-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gymai-segmented {
+    width: 100%;
+  }
+
+  .gymai-segmented__btn {
+    flex: 1;
+    text-align: center;
+    padding: 8px 10px;
+    font-size: 12px;
   }
 }

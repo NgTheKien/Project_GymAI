@@ -19,6 +19,13 @@
 ## Lộ trình theo Tuần (Sprint Briefs)
 - [Tuần 1 (14/12 – 20/12/2026): Khung dự án, DB 11 bảng, CI, Auth & Admin](../sprints/week-01.md)
 
+## 5 Đổi mới đã chốt (áp dụng xuyên suốt Tuần 2–6, 100% trong phạm vi SRS v2.1)
+1. **Chạm Rep → Tua đúng khung xương 2D (`SkeletonReplay`)** (Tuần 3 & 5 — Ban 04, Ban 07)
+2. **Biểu đồ 1RM kèm dải mốc cảnh báo thông minh & thẻ `.beam` nổi bật** (Tuần 5 — Ban 06)
+3. **Nhập nhật ký giọng nói tiếng Việt trực tiếp (`Web Speech API` `vi-VN`)** (Tuần 4 — Ban 05)
+4. **Thẻ Explainable AI (tách bạch ngưỡng Rule Engine vs lời khuyên Gemini + đồng thuận PT)** (Tuần 2, 3, 6 — Ban 03, 04, 05, 07)
+5. **Khung dẫn hướng đặt camera AR-style (`CameraGuide`) + kiểm tra đủ 33 khớp tại trình duyệt** (Tuần 2 & 3 — Ban 03, 04, 08)
+
 ## Quy tắc phối hợp đa Agent (Neon / Carbon / Hydrogen)
 1. **Đọc trước khi code:** Mở đúng file Ban của mình + `CLAUDE.md` + mục liên quan trong `docs/SRS_v2.0.md`.
 2. **Ranh giới sở hữu:** Chỉ sửa file trong thư mục Ban mình phụ trách. Nếu cần sửa hợp đồng chung (`common/`, `db/migration/`, `shared/`), mở PR riêng vào Ban 01 hoặc Ban 08.
