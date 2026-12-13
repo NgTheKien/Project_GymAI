@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { BiomechanicalHudOverlay } from "../../shared/components/BiomechanicalHudOverlay";
 import { Button } from "../../shared/components/Button";
 import { CountUpOnView } from "../../shared/components/CountUpOnView";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
+import { BeforeAfterSlider } from "./BeforeAfterSlider";
 import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
 
 const TICKER_PILLARS = [
@@ -288,6 +290,8 @@ export function LandingPage() {
                   className="gymai-hero-img"
                 />
 
+                <BiomechanicalHudOverlay preset="squat" compact />
+
                 <div className="hv-card hv-card--1">
                   <span className="hv-card__label">Quyền riêng tư</span>
                   <span className="hv-card__val">0 video gửi máy chủ</span>
@@ -369,6 +373,10 @@ export function LandingPage() {
           </div>
 
           <InteractiveBiomechanicsLab />
+
+          <div style={{ marginTop: 40 }}>
+            <BeforeAfterSlider />
+          </div>
         </section>
 
         {/* 4-Column Value Strip */}
@@ -425,60 +433,45 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* IronGym 2x2 Numbered Grid */}
-        <section
-          id="ly-do"
-          style={{
-            maxWidth: 1200,
-            width: "100%",
-            margin: "0 auto",
-            padding: "56px 24px",
-          }}
-        >
-          <div style={{ marginBottom: 28 }}>
-            <div
-              style={{
-                fontSize: 13,
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                color: "var(--brand-orange)",
-                marginBottom: 8,
-              }}
-            >
-              Lợi thế cốt lõi
+        {/* Apple Watch Ultra × Whoop Inverted High-Contrast Editorial Band (01–04) */}
+        <section id="ly-do" className="gymai-band-inverted">
+          <div className="gymai-band-inverted__inner">
+            <div style={{ marginBottom: 28 }}>
+              <div className="gymai-band-inverted__eyebrow">
+                Lợi thế cốt lõi
+              </div>
+              <h2
+                style={{
+                  margin: 0,
+                  fontSize: "clamp(26px, 3.4vw, 36px)",
+                  fontWeight: 800,
+                  letterSpacing: "-0.025em",
+                }}
+              >
+                Tại sao người tập và PT chọn GymAI?
+              </h2>
             </div>
-            <h2
-              style={{
-                margin: 0,
-                fontSize: "clamp(26px, 3.4vw, 36px)",
-                fontWeight: 800,
-                letterSpacing: "-0.025em",
-              }}
-            >
-              Tại sao người tập và PT chọn GymAI?
-            </h2>
-          </div>
 
-          <div className="gymai-why-grid">
-            {WHY_GYMAI.map((item) => (
-              <article key={item.num} className="gymai-why-card">
-                <div className="gymai-why-card__num">{item.num}</div>
-                <h3 style={{ margin: "0 0 10px", fontSize: 19, fontWeight: 700 }}>
-                  {item.title}
-                </h3>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 14,
-                    lineHeight: 1.7,
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  {item.description}
-                </p>
-              </article>
-            ))}
+            <div className="gymai-why-grid">
+              {WHY_GYMAI.map((item) => (
+                <article key={item.num} className="gymai-why-card">
+                  <div className="gymai-why-card__num">{item.num}</div>
+                  <h3 style={{ margin: "0 0 10px", fontSize: 19, fontWeight: 700 }}>
+                    {item.title}
+                  </h3>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: 14,
+                      lineHeight: 1.7,
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    {item.description}
+                  </p>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { BiomechanicalHudOverlay } from "../../shared/components/BiomechanicalHudOverlay";
 import { Button } from "../../shared/components/Button";
 
 export type LabExerciseId = "squat" | "bench" | "deadlift";
@@ -154,6 +155,7 @@ export function InteractiveBiomechanicsLab({
             className="gymai-sandbox__img"
           />
           <div className="gymai-sandbox__scrim" aria-hidden="true" />
+          <BiomechanicalHudOverlay preset={activeId} />
 
           <span className="gymai-sandbox__demo-badge">
             Mô phỏng minh họa

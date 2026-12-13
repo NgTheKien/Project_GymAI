@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
@@ -32,13 +33,54 @@ function computeBmi(heightCm: string, weightKg: string) {
   else if (value < 25) label = "Cân đối";
   else if (value < 30) label = "Thừa cân";
   return {
+    raw: value,
     formatted: value.toFixed(1).replace(".", ","),
     label,
   };
 }
 
-const RING_RADIUS = 35;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const MINI_RING_RADIUS = 25;
+const MINI_RING_CIRCUMFERENCE = 2 * Math.PI * MINI_RING_RADIUS;
+
+interface MiniRingProps {
+  value: string;
+  label: string;
+  sub: string;
+  progress: number;
+  accent?: "orange" | "success" | "info";
+}
+
+function MiniTelemetryRing({
+  value,
+  label,
+  sub,
+  progress,
+  accent = "orange",
+}: MiniRingProps) {
+  const clamped = Math.max(0, Math.min(1, progress));
+  const offset = MINI_RING_CIRCUMFERENCE * (1 - clamped);
+
+  return (
+    <div className="gymai-bento-ring">
+      <div className="gymai-bento-ring__wrap" aria-label={`${label}: ${value}`}>
+        <svg className="gymai-bento-ring__svg" viewBox="0 0 62 62" aria-hidden="true">
+          <circle className="gymai-bento-ring__track" cx="31" cy="31" r={MINI_RING_RADIUS} />
+          <circle
+            className={`gymai-bento-ring__arc gymai-bento-ring__arc--${accent}`}
+            cx="31"
+            cy="31"
+            r={MINI_RING_RADIUS}
+            strokeDasharray={MINI_RING_CIRCUMFERENCE}
+            strokeDashoffset={offset}
+          />
+        </svg>
+        <span className="gymai-bento-ring__val tabular-nums">{value}</span>
+      </div>
+      <div className="gymai-bento-ring__label">{label}</div>
+      <div className="gymai-bento-ring__sub">{sub}</div>
+    </div>
+  );
+}
 
 export function ProfilePage() {
   const { user, refreshMe } = useAuth();
@@ -99,7 +141,7 @@ export function ProfilePage() {
     (v) => v.trim().length > 0
   ).length;
   const completenessPct = Math.round((filledMetrics / 5) * 100);
-  const ringOffset = RING_CIRCUMFERENCE * (1 - completenessPct / 100);
+  const bmiProgress = bmi ? Math.min(1, Math.max(0.28, bmi.raw / 30)) : 0;
 
   return (
     <AppShell
@@ -120,6 +162,89 @@ export function ProfilePage() {
           />
         </div>
       )}
+
+      {/* Whoop × Garmin Bento-Grid Command Center */}
+      <section className="gymai-bento-hub" aria-label="Trung tâm chỉ số và truy cập nhanh">
+        {/* Card 1: 3 Mini Whoop SVG Telemetry Rings */}
+        <div className="gymai-bento-card gymai-bento-card--telemetry beam beam-slow">
+          <div className="gymai-bento-card__head">
+            <span className="gymai-bento-card__eyebrow">Chỉ số sinh trắc</span>
+            <span className="gymai-bento-card__meta tabular-nums">{filledMetrics}/5 mục</span>
+          </div>
+          <div className="gymai-bento-rings">
+            <MiniTelemetryRing
+              value={`${completenessPct}%`}
+              label="Hồ sơ"
+              sub={completenessPct === 100 ? "Hoàn thiện" : "Đang cập nhật"}
+              progress={completenessPct / 100}
+              accent="orange"
+            />
+            <MiniTelemetryRing
+              value={bmi ? bmi.formatted : "—"}
+              label="BMI"
+              sub={bmi ? bmi.label : "Chưa có số liệu"}
+              progress={bmiProgress}
+              accent="success"
+            />
+            <MiniTelemetryRing
+              value="33"
+              label="Khớp AI"
+              sub="Sẵn sàng quét"
+              progress={1}
+              accent="info"
+            />
+          </div>
+        </div>
+
+        {/* Card 2: Truy cập nhanh */}
+        <div className="gymai-bento-card">
+          <div className="gymai-bento-card__head">
+            <span className="gymai-bento-card__eyebrow">Truy cập nhanh</span>
+            <span className="gymai-bento-card__meta">3 mô-đun</span>
+          </div>
+          <div className="gymai-bento-actions">
+            <Link to="/member/posture" className="gymai-bento-row gymai-bento-row--active">
+              <span className="gymai-bento-row__title">Phân tích tư thế ảnh tĩnh</span>
+              <span className="gymai-bento-pill gymai-bento-pill--ready">Sẵn sàng</span>
+            </Link>
+            <div className="gymai-bento-row gymai-bento-row--muted" aria-disabled="true">
+              <span className="gymai-bento-row__title">Phân tích video 3 bài tập</span>
+              <span className="gymai-bento-pill gymai-bento-pill--soon">Sắp mở · Tuần 3</span>
+            </div>
+            <div className="gymai-bento-row gymai-bento-row--muted" aria-disabled="true">
+              <span className="gymai-bento-row__title">Nhật ký tập giọng nói</span>
+              <span className="gymai-bento-pill gymai-bento-pill--soon">Sắp mở · Tuần 4</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 3: Đồng bộ Huấn luyện viên */}
+        <div className="gymai-bento-card gymai-bento-card--pt">
+          <div className="gymai-bento-card__head">
+            <span className="gymai-bento-card__eyebrow">Đồng bộ Huấn luyện viên</span>
+            <StatusChip status={hasTrainer ? "ACTIVE" : "AUTO_APPROVED"} />
+          </div>
+          <div className="gymai-bento-pt__body">
+            <div className="gymai-bento-pt__name">
+              {hasTrainer ? trainerName ?? "Huấn luyện viên của bạn" : "Tự động duyệt"}
+            </div>
+            <div className="gymai-bento-pt__spec">
+              {hasTrainer
+                ? trainerSpecialty ?? "Duyệt chéo khung xương 2D & phản hồi kỹ thuật"
+                : "Chế độ tự luyện · Hệ thống duyệt kết quả tức thì"}
+            </div>
+          </div>
+          <div className="gymai-bento-pt__foot">
+            <span className="gymai-bento-pt__live">
+              <span className="gymai-pulse-dot" aria-hidden="true" />
+              {hasTrainer ? "Đang kết nối 2 lớp" : "Tự động đồng bộ"}
+            </span>
+            <Link to="/member/posture" className="gymai-bento-pt__link">
+              Mở phòng quét →
+            </Link>
+          </div>
+        </div>
+      </section>
 
       <div
         style={{
@@ -348,45 +473,6 @@ export function ProfilePage() {
               >
                 33 khớp AI
               </span>
-            </div>
-
-            {/* Whoop-style SVG Telemetry Progress Ring Card */}
-            <div className="gymai-ring-card beam beam-slow">
-              <div className="gymai-ring-card__svg-wrap" aria-label={`Hoàn thiện hồ sơ ${completenessPct}%`}>
-                <svg className="gymai-ring-card__svg" viewBox="0 0 84 84" aria-hidden="true">
-                  <circle className="gymai-ring-card__track" cx="42" cy="42" r={RING_RADIUS} />
-                  <circle
-                    className="gymai-ring-card__arc"
-                    cx="42"
-                    cy="42"
-                    r={RING_RADIUS}
-                    strokeDasharray={RING_CIRCUMFERENCE}
-                    strokeDashoffset={ringOffset}
-                  />
-                </svg>
-                <div className="gymai-ring-card__center">
-                  <span className="gymai-ring-card__pct">{completenessPct}%</span>
-                  <span className="gymai-ring-card__pct-label">Hồ sơ</span>
-                </div>
-              </div>
-
-              <div className="gymai-ring-card__stats">
-                <div className="gymai-ring-card__stat">
-                  <div className="gymai-ring-card__stat-label">Chỉ số BMI</div>
-                  <div className="gymai-ring-card__stat-val">{bmi ? bmi.formatted : "—"}</div>
-                  <div className="gymai-ring-card__stat-sub">
-                    {bmi ? bmi.label : "Nhập chiều cao & cân nặng"}
-                  </div>
-                </div>
-
-                <div className="gymai-ring-card__stat">
-                  <div className="gymai-ring-card__stat-label">Hoàn thiện</div>
-                  <div className="gymai-ring-card__stat-val">{filledMetrics}/5</div>
-                  <div className="gymai-ring-card__stat-sub">
-                    {filledMetrics === 5 ? "Đủ dữ liệu tham chiếu" : "Chỉ số cơ thể"}
-                  </div>
-                </div>
-              </div>
             </div>
 
             <div
