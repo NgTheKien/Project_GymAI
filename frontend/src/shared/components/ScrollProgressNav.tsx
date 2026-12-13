@@ -10,7 +10,6 @@ export const LANDING_CHAPTERS: ChapterItem[] = [
   { id: "bai-tap", label: "Thử AI" },
   { id: "so-sanh", label: "So sánh" },
   { id: "tinh-1rm", label: "Tính 1RM" },
-  { id: "nhat-ky-thu", label: "Nhật ký" },
   { id: "quy-trinh", label: "Quy trình" },
 ];
 

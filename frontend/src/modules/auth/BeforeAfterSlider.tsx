@@ -47,7 +47,7 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           </div>
         </div>
 
-        {/* Right Layer (Clipped Overlay): Vivid + Biomechanical HUD — GymAI chỉ đúng lỗi + PT duyệt */}
+        {/* Right Layer (Clipped Overlay): Vivid + Animated Biomechanical Motion Loop + HUD */}
         <div
           className="gymai-compare__layer gymai-compare__layer--after"
           style={{ clipPath: `inset(0 0 0 ${pos}%)` }}
@@ -55,10 +55,43 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           <img
             src="/images/hero-squat.png"
             alt="Phân tích Squat với GymAI chỉ đúng lỗi và Huấn luyện viên duyệt"
-            className="gymai-compare__img"
+            className="gymai-compare__img gymai-compare__img--after-live"
             draggable={false}
           />
           <div className="gymai-compare__scrim" aria-hidden="true" />
+          <div className="gymai-compare__sweep" aria-hidden="true" />
+
+          {/* Continuous 2D Biomechanical Skeleton Breathing & Depth-Cycle Overlay */}
+          <svg
+            className="gymai-compare__motion-svg"
+            viewBox="0 0 600 420"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+          >
+            {/* Vertical ideal bar path reference */}
+            <line
+              x1="395"
+              y1="62"
+              x2="395"
+              y2="368"
+              stroke="rgba(74, 222, 128, 0.42)"
+              strokeWidth="1.5"
+              strokeDasharray="5 5"
+            />
+            <g className="gymai-compare__skeleton-loop">
+              {/* Spine & upper body */}
+              <line x1="395" y1="112" x2="365" y2="206" stroke="rgba(255,255,255,0.78)" strokeWidth="2.4" strokeLinecap="round" />
+              {/* Femur & Tibia */}
+              <line x1="365" y1="206" x2="432" y2="254" stroke="#ff8a5b" strokeWidth="2.8" strokeLinecap="round" />
+              <line x1="432" y1="254" x2="398" y2="346" stroke="rgba(255,255,255,0.78)" strokeWidth="2.4" strokeLinecap="round" />
+              {/* Joint nodes */}
+              <circle cx="395" cy="112" r="5" fill="#4ade80" stroke="#09090b" strokeWidth="1.5" />
+              <circle cx="365" cy="206" r="5.5" fill="#ff5a1f" stroke="#ffffff" strokeWidth="1.5" />
+              <circle cx="432" cy="254" r="6.5" fill="#ff5a1f" stroke="#ffffff" strokeWidth="1.6" />
+              <circle cx="398" cy="346" r="4.5" fill="#ffffff" stroke="#09090b" strokeWidth="1.5" />
+            </g>
+          </svg>
+
           <BiomechanicalHudOverlay preset="squat" />
           <span className="gymai-compare__badge gymai-compare__badge--after">
             GYMAI CHỈ ĐÚNG LỖI + PT DUYỆT

@@ -25,9 +25,34 @@ const EXERCISES: Array<{ id: StrengthExerciseId; label: string; tip: string }> =
 ];
 
 const TRAINING_ZONES = [
-  { label: "Sức mạnh · 85%", pct: 0.85, detail: "3–5 lần/hiệp · Tăng lực tối đa" },
-  { label: "Tăng cơ · 75%", pct: 0.75, detail: "8–10 lần/hiệp · Phát triển cơ bắp" },
-  { label: "Sửa kỹ thuật · 65%", pct: 0.65, detail: "6–8 lần chậm · Chuẩn hóa form" },
+  {
+    label: "Khởi động · 50%",
+    pct: 0.5,
+    reps: "12–15 lần",
+    detail: "12–15 lần/hiệp · Làm nóng khớp & kích hoạt cơ",
+    tone: "warmup",
+  },
+  {
+    label: "Sửa kỹ thuật · 65%",
+    pct: 0.65,
+    reps: "10–12 lần",
+    detail: "10–12 lần/hiệp · Chuẩn hóa form an toàn",
+    tone: "form",
+  },
+  {
+    label: "Tăng cơ · 75%",
+    pct: 0.75,
+    reps: "8–10 lần",
+    detail: "8–10 lần/hiệp · Phát triển cơ bắp tối ưu",
+    tone: "hypertrophy",
+  },
+  {
+    label: "Sức mạnh · 85%",
+    pct: 0.85,
+    reps: "3–5 lần",
+    detail: "3–5 lần/hiệp · Tăng lực tối đa",
+    tone: "strength",
+  },
 ];
 
 export function calculateEpley1RM(weight: number, reps: number): number {
@@ -63,8 +88,8 @@ export function StrengthCalculator() {
           <div className="gymai-calc__eyebrow">Công cụ tính nhanh miễn phí</div>
           <h2 className="gymai-calc__title">Ước tính mức tạ tối đa (1RM)</h2>
           <p className="gymai-calc__sub">
-            Kéo mức tạ và số lần lặp bạn đang tập để biết ngưỡng sức mạnh tối đa và mức tạ gợi ý
-            cho từng mục tiêu — không cần đăng nhập.
+            1RM là mức tạ tối đa bạn có thể nâng chuẩn kỹ thuật trong 1 lần duy nhất — cơ sở để
+            chọn mức tạ an toàn cho từng mục tiêu.
           </p>
         </div>
 
@@ -154,7 +179,7 @@ export function StrengthCalculator() {
           />
         </div>
 
-        {/* Right: Result + 3 Training Weight Cards */}
+        {/* Right: Result + 4 Logical Training Zone Cards */}
         <div className="gymai-calc__result">
           <div className="gymai-calc__summary">
             <div className="gymai-calc__summary-eyebrow">
@@ -168,14 +193,23 @@ export function StrengthCalculator() {
             </div>
           </div>
 
-          <div className="gymai-calc__zones">
+          <div className="gymai-calc__zones gymai-calc__zones--four">
             {TRAINING_ZONES.map((zone) => {
               const targetWeight = Math.round(estimated1RM * zone.pct * 10) / 10;
               return (
                 <div key={zone.label} className="gymai-calc__zone-card">
-                  <div className="gymai-calc__zone-label">{zone.label}</div>
+                  <div className="gymai-calc__zone-top">
+                    <span className="gymai-calc__zone-label">{zone.label}</span>
+                    <span className="gymai-calc__zone-reps tabular-nums">{zone.reps}</span>
+                  </div>
                   <div className="gymai-calc__zone-val tabular-nums">
                     {formatViKg(targetWeight)}
+                  </div>
+                  <div className="gymai-calc__zone-bar" aria-hidden="true">
+                    <span
+                      className={`gymai-calc__zone-bar-fill gymai-calc__zone-bar-fill--${zone.tone}`}
+                      style={{ width: `${Math.round(zone.pct * 100)}%` }}
+                    />
                   </div>
                   <div className="gymai-calc__zone-detail">{zone.detail}</div>
                 </div>

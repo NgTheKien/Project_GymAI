@@ -35,6 +35,8 @@ describe("StrengthCalculator", () => {
     expect(html).toContain("Mức tạ đang tập (kg)");
     expect(html).toContain("Số lần lặp thực hiện được");
     expect(html).toContain("80 kg × 5 lần → 93,3 kg");
+    expect(html).toContain("1RM là mức tạ tối đa");
+    expect(html).toContain("Khởi động · 50%");
     expect(html).toContain("Sức mạnh · 85%");
     expect(html).toContain("Tăng cơ · 75%");
     expect(html).toContain("Sửa kỹ thuật · 65%");
@@ -44,9 +46,11 @@ describe("StrengthCalculator", () => {
 });
 
 describe("MuscleJointMap", () => {
-  it("renders anatomical SVG and Vietnamese focus captions for all 4 modes", () => {
+  it("renders anatomical Front + Back SVGs and Vietnamese focus captions for all 4 modes", () => {
     const squatHtml = renderToStaticMarkup(<MuscleJointMap focus="squat" />);
-    expect(squatHtml).toContain('viewBox="0 0 180 260"');
+    expect(squatHtml).toContain('viewBox="-10 -10 1020 2230"');
+    expect(squatHtml).toContain("Mặt trước");
+    expect(squatHtml).toContain("Mặt sau");
     expect(squatHtml).toContain("Vùng chịu lực: Đùi trước · Điểm chú ý: Khớp gối");
 
     const benchHtml = renderToStaticMarkup(<MuscleJointMap focus="bench" />);

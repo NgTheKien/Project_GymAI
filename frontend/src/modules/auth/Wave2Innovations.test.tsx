@@ -159,7 +159,7 @@ describe("Wave-2 SSR component renders", () => {
     expect(openHtml).toContain("Tải ảnh PNG");
   });
 
-  it("renders ScrollProgressNav with progress bar and all 6 Vietnamese chapter dots", () => {
+  it("renders ScrollProgressNav with progress bar and all 5 Vietnamese chapter dots", () => {
     const html = renderToStaticMarkup(<ScrollProgressNav />);
 
     expect(html).toContain("gymai-scroll-bar");
@@ -167,7 +167,6 @@ describe("Wave-2 SSR component renders", () => {
     expect(html).toContain("Thử AI");
     expect(html).toContain("So sánh");
     expect(html).toContain("Tính 1RM");
-    expect(html).toContain("Nhật ký");
     expect(html).toContain("Quy trình");
   });
 });

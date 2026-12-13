@@ -299,6 +299,10 @@ textarea {
   min-height: 100vh;
 }
 
+.gymai-shell > * {
+  min-width: 0;
+}
+
 .gymai-sidebar {
   display: flex;
   flex-direction: column;
@@ -374,7 +378,9 @@ textarea {
   color: var(--brand-orange-light);
 }
 
-.gymai-shell__main {
+.gymai-shell__main,
+.gymai-main {
+  min-width: 0;
   padding: 32px 36px 56px;
   max-width: 1180px;
   width: 100%;
@@ -746,7 +752,7 @@ textarea {
 
 @media (max-width: 900px) {
   .gymai-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .gymai-mobile-bar {
@@ -5303,4 +5309,670 @@ textarea {
   margin: 0;
   font-size: 13px;
   color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Ban 08 · Website 2027 Visual Upgrades
+   ========================================================================== */
+
+/* 1. Full-Bleed Cinematic Hero + Shimmering Light-Wave Text + Floating AI Coach Card */
+@keyframes gymaiTextShimmer {
+  0% {
+    background-position: 120% 0;
+  }
+  50% {
+    background-position: -20% 0;
+  }
+  100% {
+    background-position: 120% 0;
+  }
+}
+
+.gymai-hero-cinematic {
+  position: relative;
+  min-height: 86vh;
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  background: #09090b;
+  color: #f4f4f5;
+}
+
+.gymai-hero-cinematic__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+  filter: saturate(1.06) contrast(1.04);
+}
+
+.gymai-hero-cinematic__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(9, 9, 11, 0.92) 0%,
+      rgba(9, 9, 11, 0.72) 44%,
+      rgba(9, 9, 11, 0.36) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(9, 9, 11, 0.32) 0%,
+      rgba(9, 9, 11, 0.16) 45%,
+      rgba(9, 9, 11, 0.94) 100%
+    );
+  pointer-events: none;
+}
+
+.gymai-hero-cinematic__inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 72px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+}
+
+.gymai-hero-cinematic__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: end;
+  gap: 36px;
+  margin-top: auto;
+}
+
+.gymai-hero-cinematic__copy {
+  padding-bottom: 8px;
+}
+
+.gymai-hero-cinematic__eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #ff8a5b;
+  margin-bottom: 18px;
+}
+
+.gymai-hero-cinematic__title {
+  color: #f4f4f5;
+  margin-bottom: 20px;
+}
+
+.gymai-text-shimmer {
+  display: inline-block;
+  background: linear-gradient(
+    110deg,
+    #f4f4f5 0%,
+    #f4f4f5 36%,
+    #ff8a5b 50%,
+    #f4f4f5 64%,
+    #f4f4f5 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gymaiTextShimmer 4.8s ease-in-out infinite;
+}
+
+.gymai-hero-cinematic__muted {
+  color: rgba(244, 244, 245, 0.72);
+}
+
+.gymai-hero-cinematic__sub {
+  margin: 0 0 30px;
+  color: rgba(228, 228, 231, 0.86);
+  font-size: 16px;
+  line-height: 1.72;
+  max-width: 530px;
+}
+
+.gymai-hero-cinematic__ghost {
+  background: rgba(24, 24, 27, 0.68) !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  backdrop-filter: blur(10px);
+}
+
+.gymai-hero-cinematic__ghost:hover {
+  background: rgba(39, 39, 42, 0.85) !important;
+  border-color: rgba(255, 138, 91, 0.6) !important;
+}
+
+/* Floating AI Coach Card */
+.gymai-hero-ai-card {
+  justify-self: end;
+  width: 100%;
+  max-width: 440px;
+  padding: 20px;
+  border-radius: 18px;
+  background: rgba(15, 15, 18, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gymai-hero-ai-card__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.gymai-hero-ai-card__title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #f4f4f5;
+}
+
+.gymai-hero-ai-card__chips {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.gymai-hero-ai-card__chip {
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(244, 244, 245, 0.88);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.gymai-hero-ai-card__chip:hover {
+  border-color: rgba(255, 138, 91, 0.55);
+  background: rgba(255, 90, 31, 0.12);
+  color: #ffffff;
+}
+
+.gymai-hero-ai-card__chip--active {
+  border-color: #ff5a1f;
+  background: rgba(255, 90, 31, 0.2);
+  color: #ffffff;
+}
+
+.gymai-hero-ai-card__answer {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(9, 9, 11, 0.72);
+  border: 1px solid rgba(255, 90, 31, 0.34);
+}
+
+.gymai-hero-ai-card__answer-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #ff8a5b;
+  margin-bottom: 5px;
+}
+
+.gymai-hero-ai-card__answer-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.58;
+  color: #e4e4e7;
+}
+
+.gymai-hero-ai-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.gymai-hero-ai-card__meta {
+  font-size: 12px;
+  color: rgba(161, 161, 170, 0.9);
+}
+
+.gymai-hero-ai-card__cta {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ff8a5b;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.gymai-hero-ai-card__cta:hover {
+  color: #ffffff;
+}
+
+.gymai-hero-cinematic__trust {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.gymai-hero-cinematic__stat-val {
+  font-size: 20px;
+  font-weight: 800;
+  color: #f4f4f5;
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+
+.gymai-hero-cinematic__stat-label {
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(212, 212, 216, 0.76);
+}
+
+/* 2. GymFlow-Inspired Front + Back Anatomical MuscleJointMap */
+.gymai-muscle-map {
+  grid-template-columns: 168px minmax(0, 1fr);
+}
+
+.gymai-muscle-map__stage {
+  padding: 10px 8px;
+}
+
+.gymai-muscle-map__bodies {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  align-items: end;
+}
+
+.gymai-muscle-map__fig {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.gymai-muscle-map__svg {
+  width: 68px;
+  height: auto;
+  display: block;
+}
+
+.gymai-muscle-map__figcap {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.gymai-muscle-map__part polygon {
+  fill: var(--bg-elevated);
+  stroke: var(--border-subtle);
+  stroke-width: 14;
+  stroke-linejoin: round;
+  transition: fill 200ms ease, stroke 200ms ease;
+}
+
+.gymai-muscle-map__part--static polygon {
+  fill: var(--bg-elevated);
+  opacity: 0.6;
+}
+
+.gymai-muscle-map__part--secondary polygon {
+  fill: rgba(255, 90, 31, 0.35);
+  stroke: rgba(255, 90, 31, 0.62);
+}
+
+.gymai-muscle-map__part--primary polygon {
+  fill: #ff5a1f;
+  stroke: #ff8a5b;
+}
+
+.gymai-muscle-map__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.gymai-muscle-map__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.gymai-muscle-map__pill--primary {
+  background: rgba(255, 90, 31, 0.14);
+  border: 1px solid rgba(255, 90, 31, 0.48);
+  color: var(--text-primary);
+}
+
+.gymai-muscle-map__pill--secondary {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.gymai-muscle-map__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 3. Sequential Step-by-Step Checkpoint Pill in BiomechanicalHudOverlay */
+.gymai-hud-step-pill {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(9, 9, 11, 0.8);
+  border: 1px solid rgba(255, 90, 31, 0.45);
+  backdrop-filter: blur(10px);
+  color: #f4f4f5;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.gymai-hud-step-pill__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gymai-hud-step-pill__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  transition: background 200ms ease, transform 200ms ease;
+}
+
+.gymai-hud-step-pill__dot--active {
+  background: #ff5a1f;
+  transform: scale(1.25);
+  box-shadow: 0 0 8px rgba(255, 90, 31, 0.75);
+}
+
+.gymai-hud-step-pill__text {
+  white-space: nowrap;
+}
+
+/* 4. Modern Pro-Grade Telemetry RepRhythmBar */
+.gymai-rep-rhythm__chart {
+  position: relative;
+  padding-top: 4px;
+}
+
+.gymai-rep-rhythm__grid {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 32px;
+  height: 92px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gymai-rep-rhythm__gridline {
+  display: block;
+  width: 100%;
+  border-top: 1px dashed var(--border-subtle);
+  opacity: 0.75;
+}
+
+.gymai-rep-rhythm__bars {
+  position: relative;
+  z-index: 1;
+}
+
+.gymai-rep-rhythm__col {
+  background: color-mix(in srgb, var(--bg-card) 82%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 9px 6px;
+}
+
+.gymai-rep-rhythm__col--active {
+  box-shadow: 0 8px 20px rgba(255, 90, 31, 0.14);
+}
+
+.gymai-rep-rhythm__sec {
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 10.5px;
+}
+
+.gymai-rep-rhythm__col--active .gymai-rep-rhythm__sec {
+  background: rgba(255, 90, 31, 0.16);
+  border-color: rgba(255, 90, 31, 0.45);
+  color: var(--text-primary);
+}
+
+.gymai-rep-rhythm__track {
+  width: 22px;
+  height: 92px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.16);
+  padding: 3px;
+}
+
+.gymai-rep-rhythm__fill {
+  border-radius: 7px;
+  transition: height 260ms var(--ease-out), box-shadow 220ms ease;
+}
+
+.gymai-rep-rhythm__badge--ok {
+  color: #16a34a;
+  border-color: rgba(74, 222, 128, 0.4);
+  background: rgba(74, 222, 128, 0.12);
+}
+
+.gymai-rep-rhythm__badge--warn {
+  color: #ff5a1f;
+  border-color: rgba(255, 90, 31, 0.4);
+  background: rgba(255, 90, 31, 0.12);
+}
+
+.gymai-rep-rhythm__badge--slow {
+  color: #e11d48;
+  border-color: rgba(251, 113, 133, 0.4);
+  background: rgba(251, 113, 133, 0.12);
+}
+
+/* 5. Animated 2D Biomechanical Motion Loop on BeforeAfterSlider */
+@keyframes gymaiSquatCycle {
+  0%,
+  100% {
+    transform: translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateY(10px) scaleY(0.95);
+  }
+}
+
+@keyframes gymaiCompareSweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.45;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateX(120%);
+    opacity: 0;
+  }
+}
+
+.gymai-compare__motion-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.gymai-compare__skeleton-loop {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: gymaiSquatCycle 3.2s ease-in-out infinite;
+}
+
+.gymai-compare__sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 122, 61, 0.16) 50%,
+    transparent 65%
+  );
+  animation: gymaiCompareSweep 4.6s ease-in-out infinite;
+}
+
+/* 6. 4 Logical Training Zones with Progress Intensity Bars in StrengthCalculator */
+.gymai-calc__zones--four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gymai-calc__zone-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.gymai-calc__zone-top .gymai-calc__zone-label {
+  margin-bottom: 0;
+}
+
+.gymai-calc__zone-reps {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.gymai-calc__zone-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+.gymai-calc__zone-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 220ms var(--ease-out);
+}
+
+.gymai-calc__zone-bar-fill--warmup {
+  background: linear-gradient(90deg, #38bdf8, #0ea5e9);
+}
+
+.gymai-calc__zone-bar-fill--form {
+  background: linear-gradient(90deg, #4ade80, #16a34a);
+}
+
+.gymai-calc__zone-bar-fill--hypertrophy {
+  background: linear-gradient(90deg, #fb923c, #ff5a1f);
+}
+
+.gymai-calc__zone-bar-fill--strength {
+  background: linear-gradient(90deg, #ff5a1f, #e11d48);
+}
+
+@media (max-width: 960px) {
+  .gymai-hero-cinematic {
+    min-height: auto;
+  }
+
+  .gymai-hero-cinematic__layout {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .gymai-hero-ai-card {
+    justify-self: stretch;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .gymai-muscle-map {
+    grid-template-columns: 1fr;
+  }
+
+  .gymai-calc__zones--four {
+    grid-template-columns: 1fr;
+  }
+
+  .gymai-hud-step-pill {
+    top: 10px;
+    left: 10px;
+    font-size: 10px;
+    padding: 4px 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gymai-text-shimmer {
+    animation: none;
+    background-position: 50% 0;
+    color: #f4f4f5;
+    -webkit-text-fill-color: #f4f4f5;
+  }
+
+  .gymai-compare__skeleton-loop,
+  .gymai-compare__sweep {
+    animation: none;
+  }
 }

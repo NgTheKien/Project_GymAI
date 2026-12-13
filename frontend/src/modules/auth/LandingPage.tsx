@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { BiomechanicalHudOverlay } from "../../shared/components/BiomechanicalHudOverlay";
 import { Button } from "../../shared/components/Button";
 import { CountUpOnView } from "../../shared/components/CountUpOnView";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
@@ -8,7 +7,6 @@ import { ScrollProgressNav } from "../../shared/components/ScrollProgressNav";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { BeforeAfterSlider } from "./BeforeAfterSlider";
 import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
-import { LiveVoiceLogPreview } from "./LiveVoiceLogPreview";
 import { StickyScrollytelling } from "./StickyScrollytelling";
 import { StrengthCalculator } from "./StrengthCalculator";
 
@@ -17,6 +15,27 @@ const TRUST_STATS = [
   { target: 3, suffix: " bài tập cốt lõi", label: "Squat, Bench Press & Deadlift" },
   { target: 2, suffix: " lớp kiểm tra", label: "AI chấm tự động & PT duyệt lại" },
   { target: 1, suffix: " câu ghi nhật ký", label: "Nói hoặc gõ tiếng Việt tự nhiên" },
+];
+
+const HERO_AI_PROMPTS = [
+  {
+    id: "start",
+    prompt: "Tôi chưa biết gì về gym, bắt đầu sao?",
+    answer:
+      "Bắt đầu với 3 buổi toàn thân mỗi tuần, chọn tạ nhẹ để làm quen nhịp thở và quay 1 video Squat ngắn — GymAI sẽ đo góc khớp và chỉ bạn chỉnh từng bước an toàn.",
+  },
+  {
+    id: "schedule",
+    prompt: "Lên lịch 3 buổi/tuần cho người mới",
+    answer:
+      "Thứ 2 – Thứ 4 – Thứ 6 (45 phút/buổi): xen kẽ Squat, Bench Press và Deadlift ở mức 50–65% 1RM, nghỉ 90 giây giữa hiệp để cơ thể thích nghi vững chắc.",
+  },
+  {
+    id: "squat-knee",
+    prompt: "Tập Squat sao để không đau gối?",
+    answer:
+      "Mở nhẹ mũi chân 10°, dồn lực đều giữa lòng bàn chân và đẩy hai gối đi theo trục mũi chân. GymAI sẽ cảnh báo ngay khi góc đổ gối vượt ngưỡng 8°.",
+  },
 ];
 
 const WHY_GYMAI = [
@@ -71,6 +90,10 @@ const FAQ_ITEMS = [
 
 export function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number>(0);
+  const [activePromptId, setActivePromptId] = useState<string>(HERO_AI_PROMPTS[0].id);
+
+  const activePrompt =
+    HERO_AI_PROMPTS.find((item) => item.id === activePromptId) ?? HERO_AI_PROMPTS[0];
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
@@ -107,49 +130,31 @@ export function LandingPage() {
       </header>
 
       <main style={{ flex: 1 }}>
-        {/* Calm Editorial Split Hero */}
-        <section id="tong-quan" className="hs-hero-wrap">
+        {/* Website 2027 Full-Bleed Cinematic Hero */}
+        <section id="tong-quan" className="gymai-hero-cinematic gymai-photo-dark-surface">
+          <img
+            src="/images/hero-squat.png"
+            alt="Vận động viên thực hiện Squat với phân tích kỹ thuật GymAI"
+            className="gymai-hero-cinematic__bg"
+          />
+          <div className="gymai-hero-cinematic__scrim" aria-hidden="true" />
           <div className="gymai-tech-grid" aria-hidden="true" />
 
-          <div
-            style={{
-              position: "relative",
-              zIndex: 1,
-              maxWidth: 1200,
-              width: "100%",
-              margin: "0 auto",
-              padding: "80px 24px 72px",
-            }}
-          >
-            <div className="gymai-hero-grid">
-              <div>
-                <div
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.09em",
-                    color: "var(--brand-orange)",
-                    marginBottom: 18,
-                  }}
-                >
+          <div className="gymai-hero-cinematic__inner">
+            <div className="gymai-hero-cinematic__layout">
+              <div className="gymai-hero-cinematic__copy">
+                <div className="gymai-hero-cinematic__eyebrow">
                   TRỢ LÝ KỸ THUẬT TẬP GYM &amp; HUẤN LUYỆN VIÊN
                 </div>
 
-                <h1 className="hs-title">
-                  <span className="hs-title__line1">Tập đúng từng nhịp.</span>
-                  <span className="hs-title__muted">An toàn mỗi lần nâng tạ.</span>
+                <h1 className="hs-title gymai-hero-cinematic__title">
+                  <span className="hs-title__line1 gymai-text-shimmer">Tập đúng từng nhịp.</span>
+                  <span className="hs-title__muted gymai-hero-cinematic__muted">
+                    An toàn mỗi lần nâng tạ.
+                  </span>
                 </h1>
 
-                <p
-                  style={{
-                    margin: "0 0 32px",
-                    color: "var(--text-secondary)",
-                    fontSize: 16,
-                    lineHeight: 1.72,
-                    maxWidth: 520,
-                  }}
-                >
+                <p className="gymai-hero-cinematic__sub">
                   Chấm lỗi chuẩn xác từng nhịp cho Squat, Bench Press và Deadlift ngay trên trình
                   duyệt, ghi buổi tập bằng một câu tiếng Việt và theo dõi sức mạnh tăng mỗi tuần
                   cùng huấn luyện viên.
@@ -162,58 +167,67 @@ export function LandingPage() {
                     </Button>
                   </Link>
                   <a href="#bai-tap">
-                    <Button variant="secondary" size="lg">
+                    <Button variant="secondary" size="lg" className="gymai-hero-cinematic__ghost">
                       Xem thử phân tích
                     </Button>
                   </a>
                 </div>
               </div>
 
-              {/* Right Clean 1px-Bordered Architectural Frame */}
-              <div className="gymai-hero-stage gymai-photo-dark-surface">
-                <img
-                  src="/images/hero-squat.png"
-                  alt="Vận động viên thực hiện Squat với khung xương phân tích kỹ thuật GymAI"
-                  className="gymai-hero-img"
-                />
-                <BiomechanicalHudOverlay preset="squat" compact />
-              </div>
+              {/* Website 2027 Floating AI Coach Card */}
+              <aside
+                className="gymai-hero-ai-card"
+                aria-label="Trợ lý GymAI dành cho người mới bắt đầu"
+              >
+                <div className="gymai-hero-ai-card__head">
+                  <span className="gymai-pulse-dot" aria-hidden="true" />
+                  <span className="gymai-hero-ai-card__title">
+                    Trợ lý GymAI · Dành cho người mới bắt đầu
+                  </span>
+                </div>
+
+                <div className="gymai-hero-ai-card__chips" role="tablist" aria-label="Câu hỏi gợi ý">
+                  {HERO_AI_PROMPTS.map((item) => {
+                    const isSelected = item.id === activePrompt.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        className={`gymai-hero-ai-card__chip ${
+                          isSelected ? "gymai-hero-ai-card__chip--active" : ""
+                        }`}
+                        onClick={() => setActivePromptId(item.id)}
+                      >
+                        {item.prompt}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="gymai-hero-ai-card__answer" aria-live="polite">
+                  <div className="gymai-hero-ai-card__answer-label">Gợi ý từ GymAI</div>
+                  <p className="gymai-hero-ai-card__answer-text">{activePrompt.answer}</p>
+                </div>
+
+                <div className="gymai-hero-ai-card__footer">
+                  <span className="gymai-hero-ai-card__meta">Không cần cài app · Miễn phí</span>
+                  <Link to="/register" className="gymai-hero-ai-card__cta">
+                    Bắt đầu miễn phí →
+                  </Link>
+                </div>
+              </aside>
             </div>
 
             {/* Quiet 4-Column Hairline Trust Strip */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                gap: 20,
-                marginTop: 64,
-                paddingTop: 28,
-                borderTop: "1px solid var(--border-subtle)",
-              }}
-            >
+            <div className="gymai-hero-cinematic__trust">
               {TRUST_STATS.map((stat) => (
                 <div key={stat.label}>
-                  <div
-                    className="tabular-nums"
-                    style={{
-                      fontSize: 20,
-                      fontWeight: 800,
-                      color: "var(--text-primary)",
-                      letterSpacing: "-0.02em",
-                      marginBottom: 4,
-                    }}
-                  >
+                  <div className="gymai-hero-cinematic__stat-val tabular-nums">
                     <CountUpOnView target={stat.target} suffix={stat.suffix} />
                   </div>
-                  <div
-                    style={{
-                      fontSize: 13,
-                      lineHeight: 1.5,
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    {stat.label}
-                  </div>
+                  <div className="gymai-hero-cinematic__stat-label">{stat.label}</div>
                 </div>
               ))}
             </div>
@@ -276,7 +290,7 @@ export function LandingPage() {
           <BeforeAfterSlider />
         </section>
 
-        {/* Section 3b: Hevy-inspired Interactive 1RM Calculator */}
+        {/* Section 3b: Interactive 1RM Calculator */}
         <section
           id="tinh-1rm"
           style={{
@@ -288,9 +302,6 @@ export function LandingPage() {
         >
           <StrengthCalculator />
         </section>
-
-        {/* Section 3c: Vietnamese Natural-Language & Web Speech API Sandbox */}
-        <LiveVoiceLogPreview />
 
         {/* Section 4: Inverted Gallery Editorial Band (01–04) */}
         <section id="ly-do" className="gymai-band-inverted">
@@ -332,7 +343,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Section 5: Apple / Linear / Awwwards 3-Step Sticky Scrollytelling */}
+        {/* Section 5: 3-Step Sticky Scrollytelling */}
         <StickyScrollytelling />
 
         {/* Calm FAQ Accordion */}
