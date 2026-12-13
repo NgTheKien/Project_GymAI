@@ -7,28 +7,29 @@ import { LogoWordmark } from "./LogoWordmark";
 
 interface NavItem {
   label: string;
+  shortLabel: string;
   to: string;
 }
 
 const ROLE_NAV: Record<UserRole, NavItem[]> = {
   MEMBER: [
-    { label: "Hồ sơ cá nhân", to: "/member/profile" },
-    { label: "Đánh giá tư thế", to: "/app/posture" },
-    { label: "Phân tích video", to: "/app/video" },
-    { label: "Nhật ký tập luyện", to: "/app/logs" },
-    { label: "Tiến độ 1RM", to: "/app/progress" },
-    { label: "Cảnh báo tập luyện", to: "/app/alerts" },
+    { label: "Hồ sơ cá nhân", shortLabel: "Hồ sơ", to: "/member/profile" },
+    { label: "Đánh giá tư thế", shortLabel: "Tư thế", to: "/app/posture" },
+    { label: "Phân tích video", shortLabel: "Video", to: "/app/video" },
+    { label: "Nhật ký tập luyện", shortLabel: "Nhật ký", to: "/app/logs" },
+    { label: "Tiến độ 1RM", shortLabel: "1RM", to: "/app/progress" },
+    { label: "Cảnh báo tập luyện", shortLabel: "Cảnh báo", to: "/app/alerts" },
   ],
   TRAINER: [
-    { label: "Hội viên phụ trách", to: "/pt/members" },
-    { label: "Duyệt bài tập", to: "/pt/reviews" },
-    { label: "Gắn nhãn đánh giá", to: "/pt/labels" },
-    { label: "Báo cáo tổng quan", to: "/pt/dashboard" },
+    { label: "Hội viên phụ trách", shortLabel: "Hội viên", to: "/pt/members" },
+    { label: "Duyệt bài tập", shortLabel: "Duyệt bài", to: "/pt/reviews" },
+    { label: "Gắn nhãn đánh giá", shortLabel: "Gắn nhãn", to: "/pt/labels" },
+    { label: "Báo cáo tổng quan", shortLabel: "Báo cáo", to: "/pt/dashboard" },
   ],
   ADMIN: [
-    { label: "Quản lý tài khoản", to: "/admin/users" },
-    { label: "Phân công PT", to: "/admin/assignments" },
-    { label: "Báo cáo hệ thống", to: "/admin/dashboard" },
+    { label: "Quản lý tài khoản", shortLabel: "Tài khoản", to: "/admin/users" },
+    { label: "Phân công PT", shortLabel: "Phân công", to: "/admin/assignments" },
+    { label: "Báo cáo hệ thống", shortLabel: "Báo cáo", to: "/admin/dashboard" },
   ],
 };
 
@@ -52,6 +53,7 @@ export function AppShell({ role, title, subtitle, children }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const items = ROLE_NAV[role];
+  const mobileItems = items.slice(0, 4);
 
   const handleLogout = () => {
     logout();
@@ -159,6 +161,23 @@ export function AppShell({ role, title, subtitle, children }: AppShellProps) {
           {children}
         </main>
       </div>
+
+      <nav className="gymai-bottom-nav" aria-label="Điều hướng nhanh di động">
+        {mobileItems.map((item) => {
+          const active = location.pathname === item.to;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`gymai-bottom-nav__item ${active ? "gymai-bottom-nav__item--active" : ""}`}
+              aria-current={active ? "page" : undefined}
+            >
+              <span className="gymai-bottom-nav__dot" aria-hidden="true" />
+              <span>{item.shortLabel}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

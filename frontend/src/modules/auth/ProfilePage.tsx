@@ -217,73 +217,147 @@ export function ProfilePage() {
           </form>
         </section>
 
-        <aside className="gymai-card">
-          <h2 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 700 }}>
-            Huấn luyện viên đồng hành
-          </h2>
-          <p
-            style={{
-              margin: "0 0 20px",
-              fontSize: 13,
-              color: "var(--text-muted)",
-              lineHeight: 1.5,
-            }}
-          >
-            PT phụ trách sẽ trực tiếp xem khung xương 2D và duyệt kết quả phân tích của
-            bạn.
-          </p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+          {/* Assigned Trainer Card */}
+          <aside className="gymai-card">
+            <h2 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 700 }}>
+              Huấn luyện viên đồng hành
+            </h2>
+            <p
+              style={{
+                margin: "0 0 20px",
+                fontSize: 13,
+                color: "var(--text-muted)",
+                lineHeight: 1.5,
+              }}
+            >
+              PT phụ trách sẽ trực tiếp xem khung xương 2D và duyệt kết quả phân tích của
+              bạn.
+            </p>
 
-          {hasTrainer ? (
+            {hasTrainer ? (
+              <div
+                style={{
+                  padding: 18,
+                  borderRadius: 12,
+                  background: "var(--bg-surface)",
+                  border: "1px solid var(--border-accent)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <div style={{ fontSize: 17, fontWeight: 700 }}>
+                    {trainerName ?? "Huấn luyện viên của bạn"}
+                  </div>
+                  <StatusChip status="ACTIVE" />
+                </div>
+                {trainerSpecialty && (
+                  <div style={{ fontSize: 13, color: "var(--brand-orange-light)", fontWeight: 600 }}>
+                    Chuyên môn: {trainerSpecialty}
+                  </div>
+                )}
+                <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                  {trainerBio ??
+                    "Mọi bài phân tích video và nhật ký tập của bạn sẽ được gửi tới PT để đánh giá và phản hồi chi tiết."}
+                </p>
+              </div>
+            ) : (
+              <div
+                style={{
+                  padding: 18,
+                  borderRadius: 12,
+                  background: "var(--bg-surface)",
+                  border: "1px dashed var(--border-subtle)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  <span style={{ fontWeight: 600, fontSize: 15 }}>Chưa phân công PT</span>
+                  <StatusChip status="AUTO_APPROVED" />
+                </div>
+                <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                  Bạn hiện tập luyện độc lập. Mọi kết quả phân tích kỹ thuật và nhật ký tập
+                  sẽ được tự động duyệt ngay lập tức để không gián đoạn quá trình tập.
+                </p>
+              </div>
+            )}
+          </aside>
+
+          {/* Posture Reference Card */}
+          <aside className="gymai-card" style={{ padding: 22 }}>
             <div
               style={{
-                padding: 18,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                marginBottom: 14,
+              }}
+            >
+              <div>
+                <h2 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 700 }}>
+                  Hình thể tham chiếu
+                </h2>
+                <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
+                  Trục dọi chuẩn kiểm tra cân bằng vai, hông và cột sống.
+                </p>
+              </div>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: "var(--brand-orange-light)",
+                  background: "rgba(255, 90, 31, 0.14)",
+                  border: "1px solid var(--border-accent)",
+                  padding: "4px 10px",
+                  borderRadius: "var(--radius-pill)",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                33 khớp AI
+              </span>
+            </div>
+
+            <div
+              style={{
+                position: "relative",
                 borderRadius: 12,
-                background: "rgba(26, 34, 25, 0.65)",
+                overflow: "hidden",
                 border: "1px solid var(--border-subtle)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 10,
+                background: "#0b0b0d",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                <div style={{ fontSize: 17, fontWeight: 700 }}>
-                  {trainerName ?? "Huấn luyện viên của bạn"}
-                </div>
-                <StatusChip status="ACTIVE" />
+              <img
+                src="/images/posture-scan.png"
+                alt="Hình thể tham chiếu với trục dọi phân tích tư thế GymAI"
+                style={{
+                  width: "100%",
+                  height: 240,
+                  objectFit: "cover",
+                  objectPosition: "center top",
+                  display: "block",
+                }}
+              />
+              <div
+                style={{
+                  position: "absolute",
+                  inset: "auto 0 0 0",
+                  padding: "12px 14px",
+                  background:
+                    "linear-gradient(180deg, rgba(11, 11, 13, 0) 0%, rgba(11, 11, 13, 0.92) 70%)",
+                  fontSize: 12,
+                  color: "var(--text-secondary)",
+                }}
+              >
+                Cập nhật chiều cao, cân nặng và tỷ lệ mỡ định kỳ để kết hợp đối chiếu tư thế chính xác hơn.
               </div>
-              {trainerSpecialty && (
-                <div style={{ fontSize: 13, color: "var(--sage-300)", fontWeight: 600 }}>
-                  Chuyên môn: {trainerSpecialty}
-                </div>
-              )}
-              <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-                {trainerBio ??
-                  "Mọi bài phân tích video và nhật ký tập của bạn sẽ được gửi tới PT để đánh giá và phản hồi chi tiết."}
-              </p>
             </div>
-          ) : (
-            <div
-              style={{
-                padding: 18,
-                borderRadius: 12,
-                background: "rgba(26, 34, 25, 0.5)",
-                border: "1px dashed var(--border-subtle)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 10,
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <span style={{ fontWeight: 600, fontSize: 15 }}>Chưa phân công PT</span>
-                <StatusChip status="AUTO_APPROVED" />
-              </div>
-              <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-                Bạn hiện tập luyện độc lập. Mọi kết quả phân tích kỹ thuật và nhật ký tập
-                sẽ được tự động duyệt ngay lập tức để không gián đoạn quá trình tập.
-              </p>
-            </div>
-          )}
-        </aside>
+          </aside>
+        </div>
       </div>
     </AppShell>
   );

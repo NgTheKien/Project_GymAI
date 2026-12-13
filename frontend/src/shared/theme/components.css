@@ -1,4 +1,4 @@
-/* GymAI Dark Athletic Sage — Shared Component & Layout Styles */
+/* GymAI Obsidian Black × Flame Orange — Shared Component & Layout Styles */
 
 a {
   color: inherit;
@@ -12,7 +12,7 @@ textarea {
   font-family: inherit;
 }
 
-/* Wordmark */
+/* Wordmark (Pure Typography — No Icon) */
 .gymai-wordmark {
   display: inline-flex;
   align-items: baseline;
@@ -35,11 +35,11 @@ textarea {
 }
 
 .gymai-wordmark__gym {
-  color: var(--cream-50);
+  color: #ffffff;
 }
 
 .gymai-wordmark__ai {
-  color: var(--sage-300);
+  color: var(--brand-orange);
 }
 
 /* Buttons */
@@ -55,11 +55,11 @@ textarea {
   padding: 11px 20px;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: transform 140ms ease, filter 140ms ease, background 140ms ease, border-color 140ms ease, opacity 140ms ease;
+  transition: transform 140ms ease, filter 140ms ease, background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
 }
 
 .gymai-btn:focus-visible {
-  outline: 2px solid var(--sage-300);
+  outline: 2px solid var(--brand-orange-light);
   outline-offset: 2px;
 }
 
@@ -85,25 +85,26 @@ textarea {
 
 .gymai-btn--primary {
   background: var(--btn-primary);
-  color: var(--cream-50);
-  border-color: rgba(169, 189, 162, 0.35);
-  box-shadow: 0 4px 14px rgba(14, 20, 13, 0.35);
+  color: #ffffff;
+  border-color: rgba(255, 122, 61, 0.45);
+  box-shadow: var(--shadow-orange);
 }
 
 .gymai-btn--primary:hover:not(:disabled) {
-  filter: brightness(1.09);
+  filter: brightness(1.08);
   transform: translateY(-1px);
+  box-shadow: 0 8px 24px -2px rgba(255, 90, 31, 0.52);
 }
 
 .gymai-btn--secondary {
-  background: rgba(42, 54, 41, 0.7);
-  color: var(--cream-50);
+  background: #1c1c23;
+  color: var(--text-primary);
   border-color: var(--border-subtle);
 }
 
 .gymai-btn--secondary:hover:not(:disabled) {
-  background: rgba(58, 75, 57, 0.85);
-  border-color: var(--sage-400);
+  background: #24242d;
+  border-color: var(--border-accent);
 }
 
 .gymai-btn--ghost {
@@ -113,18 +114,18 @@ textarea {
 }
 
 .gymai-btn--ghost:hover:not(:disabled) {
-  background: rgba(120, 149, 117, 0.14);
-  color: var(--cream-50);
+  background: rgba(255, 90, 31, 0.12);
+  color: var(--text-primary);
 }
 
 .gymai-btn--danger {
-  background: rgba(194, 105, 62, 0.16);
+  background: rgba(239, 68, 68, 0.14);
   color: var(--status-danger);
-  border-color: rgba(247, 178, 170, 0.4);
+  border-color: rgba(248, 113, 113, 0.4);
 }
 
 .gymai-btn--danger:hover:not(:disabled) {
-  background: rgba(194, 105, 62, 0.28);
+  background: rgba(239, 68, 68, 0.24);
   border-color: var(--status-danger);
 }
 
@@ -132,8 +133,8 @@ textarea {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid rgba(250, 251, 244, 0.35);
-  border-top-color: var(--cream-50);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
   animation: gymai-spin 0.7s linear infinite;
 }
 
@@ -158,27 +159,27 @@ textarea {
 }
 
 .gymai-chip--success {
-  background: rgba(75, 97, 73, 0.35);
-  color: var(--sage-100);
-  border-color: rgba(169, 189, 162, 0.45);
+  background: rgba(34, 197, 94, 0.14);
+  color: var(--status-success);
+  border-color: rgba(74, 222, 128, 0.36);
 }
 
 .gymai-chip--info {
-  background: rgba(163, 211, 227, 0.14);
+  background: rgba(56, 189, 248, 0.14);
   color: var(--status-info);
-  border-color: rgba(163, 211, 227, 0.38);
+  border-color: rgba(56, 189, 248, 0.38);
 }
 
 .gymai-chip--warning {
-  background: rgba(245, 208, 138, 0.14);
+  background: rgba(245, 158, 11, 0.14);
   color: var(--status-warning);
-  border-color: rgba(245, 208, 138, 0.4);
+  border-color: rgba(251, 191, 36, 0.4);
 }
 
 .gymai-chip--danger {
-  background: rgba(247, 178, 170, 0.14);
+  background: rgba(239, 68, 68, 0.14);
   color: var(--status-danger);
-  border-color: rgba(247, 178, 170, 0.4);
+  border-color: rgba(248, 113, 113, 0.4);
 }
 
 /* Toast */
@@ -190,7 +191,7 @@ textarea {
   padding: 13px 16px;
   border-radius: 12px;
   border: 1px solid var(--border-subtle);
-  background: var(--sage-900);
+  background: var(--bg-surface);
   box-shadow: var(--shadow-elevated);
   font-size: 14px;
   line-height: 1.5;
@@ -205,27 +206,27 @@ textarea {
 }
 
 .gymai-toast--success {
-  border-color: rgba(169, 189, 162, 0.55);
-  background: linear-gradient(135deg, rgba(75, 97, 73, 0.92), rgba(42, 54, 41, 0.96));
-  color: var(--cream-50);
+  border-color: rgba(74, 222, 128, 0.48);
+  background: linear-gradient(135deg, rgba(22, 62, 38, 0.94), rgba(18, 28, 22, 0.97));
+  color: var(--text-primary);
 }
 
 .gymai-toast--error {
-  border-color: rgba(247, 178, 170, 0.55);
-  background: linear-gradient(135deg, rgba(96, 44, 38, 0.95), rgba(46, 30, 28, 0.96));
-  color: var(--cream-50);
+  border-color: rgba(248, 113, 113, 0.5);
+  background: linear-gradient(135deg, rgba(84, 24, 26, 0.95), rgba(32, 16, 18, 0.97));
+  color: var(--text-primary);
 }
 
 .gymai-toast--warning {
-  border-color: rgba(245, 208, 138, 0.55);
-  background: linear-gradient(135deg, rgba(92, 74, 38, 0.95), rgba(46, 42, 28, 0.96));
-  color: var(--cream-50);
+  border-color: rgba(251, 191, 36, 0.5);
+  background: linear-gradient(135deg, rgba(82, 54, 16, 0.95), rgba(32, 24, 14, 0.97));
+  color: var(--text-primary);
 }
 
 .gymai-toast--info {
-  border-color: rgba(163, 211, 227, 0.5);
-  background: linear-gradient(135deg, rgba(42, 66, 74, 0.95), rgba(30, 42, 46, 0.96));
-  color: var(--cream-50);
+  border-color: rgba(56, 189, 248, 0.45);
+  background: linear-gradient(135deg, rgba(16, 54, 72, 0.95), rgba(16, 26, 34, 0.97));
+  color: var(--text-primary);
 }
 
 .gymai-toast__close {
@@ -270,21 +271,21 @@ textarea {
   padding: 11px 14px;
   border-radius: var(--radius-input);
   border: 1px solid var(--border-subtle);
-  background: rgba(26, 34, 25, 0.78);
-  color: var(--cream-50);
+  background: var(--bg-input);
+  color: var(--text-primary);
   font-size: 14px;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .gymai-input::placeholder {
-  color: var(--sage-400);
+  color: var(--text-muted);
 }
 
 .gymai-input:focus,
 .gymai-select:focus {
   outline: none;
-  border-color: var(--sage-300);
-  box-shadow: 0 0 0 3px rgba(169, 189, 162, 0.16);
+  border-color: var(--brand-orange);
+  box-shadow: 0 0 0 3px rgba(255, 90, 31, 0.2);
 }
 
 /* AppShell Layout */
@@ -299,7 +300,7 @@ textarea {
   flex-direction: column;
   justify-content: space-between;
   padding: 24px 16px;
-  background: rgba(21, 28, 20, 0.92);
+  background: var(--bg-surface);
   border-right: 1px solid var(--border-subtle);
   position: sticky;
   top: 0;
@@ -316,7 +317,7 @@ textarea {
 .gymai-sidebar__nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .gymai-nav-item {
@@ -333,21 +334,21 @@ textarea {
 }
 
 .gymai-nav-item:hover {
-  background: rgba(120, 149, 117, 0.12);
-  color: var(--cream-50);
+  background: rgba(255, 90, 31, 0.08);
+  color: var(--text-primary);
 }
 
 .gymai-nav-item--active {
-  background: linear-gradient(135deg, rgba(75, 97, 73, 0.45), rgba(58, 75, 57, 0.35));
-  color: var(--cream-50);
-  font-weight: 600;
-  border-color: rgba(169, 189, 162, 0.35);
+  background: rgba(255, 90, 31, 0.16);
+  color: #ffffff;
+  font-weight: 700;
+  border-color: rgba(255, 90, 31, 0.55);
 }
 
 .gymai-profile-box {
   padding: 14px;
   border-radius: 12px;
-  background: rgba(42, 54, 41, 0.65);
+  background: rgba(28, 28, 35, 0.9);
   border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -357,7 +358,7 @@ textarea {
 .gymai-profile-box__name {
   font-size: 14px;
   font-weight: 700;
-  color: var(--cream-50);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -365,7 +366,8 @@ textarea {
 
 .gymai-profile-box__role {
   font-size: 12px;
-  color: var(--sage-300);
+  font-weight: 600;
+  color: var(--brand-orange-light);
 }
 
 .gymai-shell__main {
@@ -379,7 +381,11 @@ textarea {
   display: none;
 }
 
-/* Auth Centered Layout */
+.gymai-bottom-nav {
+  display: none;
+}
+
+/* Auth Centered Fallback & Split-Screen Layout */
 .gymai-auth-page {
   min-height: 100vh;
   display: flex;
@@ -394,13 +400,268 @@ textarea {
   max-width: 440px;
 }
 
+.gymai-auth-split {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  background: var(--bg-canvas);
+}
+
+.gymai-auth-visual {
+  position: relative;
+  overflow: hidden;
+  background: #0b0b0d;
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 36px 44px;
+}
+
+.gymai-auth-visual__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.56;
+  filter: contrast(1.06);
+}
+
+.gymai-auth-visual__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(9, 9, 11, 0.62) 0%,
+    rgba(9, 9, 11, 0.3) 45%,
+    rgba(9, 9, 11, 0.92) 100%
+  );
+}
+
+.gymai-auth-visual__content {
+  position: relative;
+  z-index: 2;
+}
+
+.gymai-auth-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+}
+
+/* Landing Page Styles */
+.gymai-landing-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(11, 11, 13, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.gymai-landing-header__inner {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.gymai-landing-links {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.gymai-landing-links a:hover {
+  color: var(--text-primary);
+}
+
+.gymai-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.gymai-hero-stage {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #0b0b0d;
+  border: 1px solid var(--border-accent);
+  box-shadow: var(--shadow-elevated), 0 0 64px -16px rgba(255, 90, 31, 0.35);
+  min-height: 480px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.gymai-hero-halo {
+  position: absolute;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 90, 31, 0.38) 0%, rgba(255, 90, 31, 0) 70%);
+  top: -60px;
+  right: -60px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.gymai-hero-watermark {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  font-size: clamp(64px, 8vw, 108px);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  color: rgba(255, 255, 255, 0.055);
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
+
+.gymai-hero-img {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 500px;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.gymai-stat-pill {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(16, 16, 20, 0.86);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 90, 31, 0.45);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.gymai-stat-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-orange);
+  flex-shrink: 0;
+}
+
+.gymai-exercise-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  box-shadow: var(--shadow-elevated);
+  display: flex;
+  flex-direction: column;
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.gymai-exercise-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-accent);
+}
+
+.gymai-exercise-card__media {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  background: #0b0b0d;
+}
+
+.gymai-exercise-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gymai-why-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.gymai-why-card {
+  background: var(--bg-card);
+  border: 1px solid rgba(255, 90, 31, 0.32);
+  border-radius: var(--radius-card);
+  padding: 28px;
+  box-shadow: var(--shadow-elevated);
+}
+
+.gymai-why-card__num {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--brand-orange);
+  line-height: 1;
+  margin-bottom: 14px;
+}
+
+.gymai-workflow-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  gap: 36px;
+  align-items: center;
+}
+
+.gymai-faq-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: border-color 140ms ease;
+}
+
+.gymai-faq-item--open {
+  border-color: var(--border-accent);
+}
+
+.gymai-faq-trigger {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  padding: 20px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* Data Table */
 .gymai-table-wrap {
   width: 100%;
   overflow-x: auto;
   border-radius: 12px;
   border: 1px solid var(--border-subtle);
-  background: rgba(26, 34, 25, 0.55);
+  background: var(--bg-surface);
 }
 
 .gymai-table {
@@ -413,7 +674,7 @@ textarea {
 .gymai-table td {
   padding: 13px 16px;
   text-align: left;
-  border-bottom: 1px solid rgba(120, 149, 117, 0.18);
+  border-bottom: 1px solid rgba(46, 46, 56, 0.85);
 }
 
 .gymai-table th {
@@ -421,8 +682,8 @@ textarea {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--sage-300);
-  background: rgba(42, 54, 41, 0.55);
+  color: var(--text-secondary);
+  background: #1c1c23;
 }
 
 .gymai-table tbody tr:last-child td {
@@ -430,10 +691,30 @@ textarea {
 }
 
 .gymai-table tbody tr:hover {
-  background: rgba(75, 97, 73, 0.14);
+  background: rgba(255, 90, 31, 0.07);
 }
 
 /* Responsive */
+@media (max-width: 960px) {
+  .gymai-hero-grid,
+  .gymai-workflow-split,
+  .gymai-auth-split {
+    grid-template-columns: 1fr;
+  }
+
+  .gymai-auth-visual {
+    display: none;
+  }
+
+  .gymai-landing-links {
+    display: none;
+  }
+
+  .gymai-why-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 900px) {
   .gymai-shell {
     grid-template-columns: 1fr;
@@ -444,7 +725,8 @@ textarea {
     align-items: center;
     justify-content: space-between;
     padding: 14px 20px;
-    background: rgba(21, 28, 20, 0.95);
+    background: rgba(20, 20, 24, 0.96);
+    backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border-subtle);
     position: sticky;
     top: 0;
@@ -468,11 +750,72 @@ textarea {
   .gymai-shell__backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(21, 28, 20, 0.72);
+    background: rgba(9, 9, 11, 0.78);
     z-index: 45;
   }
 
   .gymai-shell__main {
     padding: 24px 18px 48px;
+  }
+}
+
+/* Mobile Bottom Navigation Bar (<768px — Gym-App Inspired) */
+@media (max-width: 767px) {
+  .gymai-shell__main {
+    padding-bottom: 92px;
+  }
+
+  .gymai-bottom-nav {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 42;
+    background: rgba(20, 20, 24, 0.96);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border-subtle);
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+    gap: 4px;
+  }
+
+  .gymai-bottom-nav__item {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 7px 4px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .gymai-bottom-nav__item--active {
+    background: rgba(255, 90, 31, 0.16);
+    border-color: rgba(255, 90, 31, 0.55);
+    color: #ffffff;
+  }
+
+  .gymai-bottom-nav__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-muted);
+  }
+
+  .gymai-bottom-nav__item--active .gymai-bottom-nav__dot {
+    background: var(--brand-orange);
+    box-shadow: 0 0 8px rgba(255, 90, 31, 0.75);
   }
 }
