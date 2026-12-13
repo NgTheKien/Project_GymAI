@@ -27,7 +27,7 @@ export function resolveInitialTheme(): ThemeMode {
       // Ignore storage access errors in restricted browsers.
     }
   }
-  return "dark";
+  return "light";
 }
 
 export const THEME_CHANGE_EVENT = "gymai-theme-change";

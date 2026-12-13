@@ -40,8 +40,8 @@ describe("ConfirmModal", () => {
 });
 
 describe("ThemeToggle", () => {
-  it("defaults to dark mode and renders segmented Tối / Sáng controls", () => {
-    expect(resolveInitialTheme()).toBe("dark");
+  it("defaults to light editorial cream mode and renders segmented Tối / Sáng controls", () => {
+    expect(resolveInitialTheme()).toBe("light");
     const html = renderToStaticMarkup(<ThemeToggle />);
     expect(html).toContain('role="group"');
     expect(html).toContain("Tối");
