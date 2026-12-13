@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BiomechanicalHudOverlay } from "../../shared/components/BiomechanicalHudOverlay";
 import { Button } from "../../shared/components/Button";
+import { MuscleJointMap } from "../../shared/components/MuscleJointMap";
+import { RepRhythmBar, type RepRhythmItem } from "../../shared/components/RepRhythmBar";
 
 export type LabExerciseId = "squat" | "bench" | "deadlift";
 
@@ -25,6 +27,8 @@ export interface LabExercisePreset {
   standardRange: string;
   measuredValue: string;
   coachingCue: string;
+  initialRep: number;
+  reps: RepRhythmItem[];
 }
 
 export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
@@ -46,6 +50,14 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
     measuredValue: "11°",
     coachingCue:
       "Mở nhẹ mũi chân 10° và chủ động đẩy hai đầu gối hướng ra ngoài theo trục mũi chân trong nửa đầu pha đứng lên.",
+    initialRep: 3,
+    reps: [
+      { rep: 1, durationSec: 2.6, status: "ok", note: "Độ sâu đạt ngưỡng, gối giữ thẳng trục mũi chân" },
+      { rep: 2, durationSec: 2.7, status: "ok", note: "Nhịp hạ tạ đều, giữ lưng trung lập tốt" },
+      { rep: 3, durationSec: 3.1, status: "warn", note: "Gối hơi đổ vào trong ở đáy nhịp" },
+      { rep: 4, durationSec: 2.9, status: "ok", note: "Đã chỉnh trục gối ổn định trở lại" },
+      { rep: 5, durationSec: 3.8, status: "slow", note: "Pha đứng lên chậm do mỏi đùi trước" },
+    ],
   },
   bench: {
     id: "bench",
@@ -65,6 +77,14 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
     measuredValue: "78°",
     coachingCue:
       "Khép khuỷu tay về khoảng 55° so với thân người và giữ hai bả vai ép chặt xuống mặt ghế trong suốt pha hạ thanh đòn.",
+    initialRep: 3,
+    reps: [
+      { rep: 1, durationSec: 1.7, status: "ok", note: "Góc khuỷu 56°, đường thanh đòn gọn và đều" },
+      { rep: 2, durationSec: 1.8, status: "ok", note: "Ép bả vai ổn định suốt pha hạ tạ" },
+      { rep: 3, durationSec: 2.0, status: "warn", note: "Khuỷu tay mở rộng 78° khi chạm ngực" },
+      { rep: 4, durationSec: 1.9, status: "ok", note: "Khép khuỷu tốt hơn, đẩy lên cân hai vai" },
+      { rep: 5, durationSec: 2.7, status: "slow", note: "Nhịp khóa khuỷu cuối chậm hơn 40%" },
+    ],
   },
   deadlift: {
     id: "deadlift",
@@ -84,6 +104,14 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
     measuredValue: "18°",
     coachingCue:
       "Hít sâu gồng chặt cơ bụng trước khi kéo, kéo vai về sau để khóa lưng thẳng rồi mới đạp mạnh gót chân xuống sàn.",
+    initialRep: 3,
+    reps: [
+      { rep: 1, durationSec: 2.2, status: "ok", note: "Khóa lưng thẳng, thanh đòn sát ống chân" },
+      { rep: 2, durationSec: 2.3, status: "ok", note: "Góc hông khởi phát 64°, kéo mượt" },
+      { rep: 3, durationSec: 2.6, status: "warn", note: "Lưng dưới hơi cong 18° ngay khi rời sàn" },
+      { rep: 4, durationSec: 2.4, status: "ok", note: "Gồng bụng chắc, khóa hông gọn ở đỉnh nhịp" },
+      { rep: 5, durationSec: 3.3, status: "slow", note: "Hông nâng sớm hơn vai ở nhịp cuối" },
+    ],
   },
 };
 
@@ -263,6 +291,12 @@ export function InteractiveBiomechanicsLab({
             </Link>
           </div>
         </div>
+      </div>
+
+      {/* Fitbod Muscle & Joint Map + Tonal Rep-by-Rep Rhythm Strip */}
+      <div className="gymai-sandbox__insights">
+        <MuscleJointMap focus={activeId} />
+        <RepRhythmBar key={activeId} reps={current.reps} initialRep={current.initialRep} />
       </div>
     </div>
   );

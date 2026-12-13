@@ -3,6 +3,7 @@ import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { CameraGuide } from "../../shared/components/CameraGuide";
+import { MuscleJointMap } from "../../shared/components/MuscleJointMap";
 import { PoseOverlay } from "../../shared/components/PoseOverlay";
 import { Toast, type ToastVariant } from "../../shared/components/Toast";
 import { MESSAGES, type MessageCode } from "../../shared/constants/messages";
@@ -292,6 +293,8 @@ export function PosturePage() {
               được gửi đi để tính tỉ lệ hình học.
             </span>
           </div>
+
+          <MuscleJointMap focus="posture" />
         </section>
 
         {/* Right column: 3 Geometric Ratio KPIs + Innovation #4 Explainable AI Card */}

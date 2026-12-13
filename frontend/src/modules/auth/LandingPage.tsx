@@ -7,6 +7,8 @@ import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { BeforeAfterSlider } from "./BeforeAfterSlider";
 import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
+import { StickyScrollytelling } from "./StickyScrollytelling";
+import { StrengthCalculator } from "./StrengthCalculator";
 
 const TRUST_STATS = [
   { target: 0, suffix: " video rời máy", label: "Xử lý trực tiếp trên trình duyệt" },
@@ -39,27 +41,6 @@ const WHY_GYMAI = [
     title: "Huấn luyện viên đồng hành từng phiên",
     description:
       "Bạn có thể tự tập với phản hồi tức thì hoặc gửi khung xương 2D cho PT phụ trách xem lại, xác nhận và bổ sung góp ý chuyên sâu.",
-  },
-];
-
-const WORKFLOW_STEPS = [
-  {
-    step: "Bước 01",
-    title: "Chọn ảnh tư thế hoặc video bài tập",
-    description:
-      "Chụp tư thế đứng hoặc quay nhanh bài Squat, Bench Press, Deadlift trên máy. Trình duyệt tự trích xuất khung xương mà không gửi video gốc lên mạng.",
-  },
-  {
-    step: "Bước 02",
-    title: "Xem lỗi kỹ thuật & ghi nhật ký trong 10 giây",
-    description:
-      "Nhận ngay chỉ dẫn chỉnh tư thế dễ hiểu theo từng nhịp, kết hợp ghi nhanh mức tạ, số hiệp và cảm giác buổi tập bằng tiếng Việt.",
-  },
-  {
-    step: "Bước 03",
-    title: "PT duyệt lại & theo dõi sức mạnh tăng mỗi tuần",
-    description:
-      "Huấn luyện viên xem khung xương 2D để xác nhận kỹ thuật, đồng thời biểu đồ tiến bộ giúp bạn thấy rõ sức mạnh cải thiện qua từng tuần.",
   },
 ];
 
@@ -101,7 +82,7 @@ export function LandingPage() {
           <nav className="gymai-landing-links" aria-label="Điều hướng trang chủ">
             <a href="#bai-tap">Xem thử</a>
             <a href="#so-sanh">So sánh</a>
-            <a href="#ly-do">Lợi ích</a>
+            <a href="#tinh-1rm">Tính 1RM</a>
             <a href="#quy-trinh">Quy trình</a>
             <a href="#hoi-dap">Hỏi đáp</a>
           </nav>
@@ -286,10 +267,23 @@ export function LandingPage() {
             maxWidth: 1200,
             width: "100%",
             margin: "0 auto",
-            padding: "48px 24px 96px",
+            padding: "48px 24px 64px",
           }}
         >
           <BeforeAfterSlider />
+        </section>
+
+        {/* Section 3b: Hevy-inspired Interactive 1RM Calculator */}
+        <section
+          id="tinh-1rm"
+          style={{
+            maxWidth: 1200,
+            width: "100%",
+            margin: "0 auto",
+            padding: "24px 24px 96px",
+          }}
+        >
+          <StrengthCalculator />
         </section>
 
         {/* Section 4: Inverted Gallery Editorial Band (01–04) */}
@@ -332,134 +326,8 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Section 5: 3-Step Journey with /images/posture-scan.png */}
-        <section
-          id="quy-trinh"
-          style={{
-            background: "var(--bg-surface)",
-            borderBottom: "1px solid var(--border-subtle)",
-            padding: "96px 24px",
-          }}
-        >
-          <div style={{ maxWidth: 1200, margin: "0 auto" }} className="gymai-workflow-split">
-            <div>
-              <div
-                style={{
-                  fontSize: 12,
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.08em",
-                  color: "var(--brand-orange)",
-                  marginBottom: 8,
-                }}
-              >
-                Quy trình 3 bước
-              </div>
-              <h2
-                style={{
-                  margin: "0 0 12px",
-                  fontSize: "clamp(26px, 3.4vw, 38px)",
-                  fontWeight: 800,
-                  letterSpacing: "-0.03em",
-                }}
-              >
-                Theo dõi sức mạnh tăng mỗi tuần
-              </h2>
-              <p
-                style={{
-                  margin: "0 0 28px",
-                  color: "var(--text-secondary)",
-                  fontSize: 15,
-                  lineHeight: 1.65,
-                }}
-              >
-                Ba bước gọn gàng giúp bạn kiểm soát kỹ thuật ngay tại phòng tập và duy trì tiến bộ
-                đều đặn cùng huấn luyện viên.
-              </p>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                {WORKFLOW_STEPS.map((s) => (
-                  <div
-                    key={s.step}
-                    style={{
-                      background: "var(--bg-card)",
-                      border: "1px solid var(--border-subtle)",
-                      borderRadius: 14,
-                      padding: "20px 22px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.06em",
-                        color: "var(--brand-orange)",
-                        marginBottom: 6,
-                      }}
-                    >
-                      {s.step}
-                    </div>
-                    <h3 style={{ margin: "0 0 6px", fontSize: 17, fontWeight: 700 }}>
-                      {s.title}
-                    </h3>
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: 14,
-                        lineHeight: 1.65,
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      {s.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div
-              className="gymai-photo-dark-surface"
-              style={{
-                position: "relative",
-                borderRadius: 16,
-                overflow: "hidden",
-                border: "1px solid var(--border-subtle)",
-                background: "#0b0c0e",
-                boxShadow: "var(--shadow-elevated)",
-              }}
-            >
-              <img
-                src="/images/posture-scan.png"
-                alt="Quét tư thế đứng thẳng với trục dọi kiểm tra cân bằng hình thể"
-                style={{
-                  width: "100%",
-                  height: 500,
-                  objectFit: "cover",
-                  display: "block",
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  inset: "auto 16px 16px 16px",
-                  padding: "14px 16px",
-                  borderRadius: 12,
-                  background: "rgba(11, 12, 14, 0.86)",
-                  backdropFilter: "blur(10px)",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                }}
-              >
-                <div style={{ fontSize: 13, fontWeight: 700, color: "var(--brand-orange-light)" }}>
-                  Kiểm tra tư thế trước khi tập nặng
-                </div>
-                <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 4 }}>
-                  Đo độ cân đối vai, hông và cột sống ngay từ một bức ảnh đứng thẳng.
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* Section 5: Apple / Linear / Awwwards 3-Step Sticky Scrollytelling */}
+        <StickyScrollytelling />
 
         {/* Calm FAQ Accordion */}
         <section

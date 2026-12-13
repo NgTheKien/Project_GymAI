@@ -3007,3 +3007,663 @@ textarea {
     opacity: 0.35;
   }
 }
+
+/* ==========================================================================
+   Ban 08 — Fitbod × Tonal × Hevy × Awwwards Commercial Fitness-Tech UX
+   ========================================================================== */
+
+/* Sandbox Insights Row (MuscleJointMap + RepRhythmBar) */
+.gymai-sandbox__insights {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+/* 1. Fitbod-inspired SVG Muscle & Joint Heatmap (.gymai-muscle-map) */
+.gymai-muscle-map {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.gymai-muscle-map__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  padding: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.gymai-muscle-map__svg {
+  width: 96px;
+  height: auto;
+  display: block;
+}
+
+.gymai-muscle-map__axis {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.gymai-muscle-map__body {
+  fill: var(--bg-elevated);
+  stroke: var(--text-muted);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.gymai-muscle-map__info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gymai-muscle-map__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--brand-orange);
+}
+
+.gymai-muscle-map__caption {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.gymai-muscle-map__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.gymai-muscle-map__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.gymai-muscle-map__dot--muscle {
+  background: rgba(255, 90, 31, 0.34);
+  border: 1px solid var(--brand-orange);
+}
+
+.gymai-muscle-map__dot--joint {
+  background: var(--brand-orange);
+  box-shadow: 0 0 8px rgba(255, 90, 31, 0.65);
+}
+
+/* 2. Tonal-inspired Rep-by-Rep Rhythm Strip (.gymai-rep-rhythm) */
+.gymai-rep-rhythm {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.gymai-rep-rhythm__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gymai-rep-rhythm__title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-primary);
+}
+
+.gymai-rep-rhythm__hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.gymai-rep-rhythm__bars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gymai-rep-rhythm__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+
+.gymai-rep-rhythm__col:hover {
+  border-color: var(--border-accent);
+  color: var(--text-primary);
+}
+
+.gymai-rep-rhythm__col--active {
+  border-color: var(--brand-orange);
+  background: var(--bg-demo-box);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.gymai-rep-rhythm__sec {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.gymai-rep-rhythm__col--active .gymai-rep-rhythm__sec {
+  color: var(--text-primary);
+}
+
+.gymai-rep-rhythm__track {
+  width: 16px;
+  height: 68px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: flex-end;
+  padding: 2px;
+  overflow: hidden;
+}
+
+.gymai-rep-rhythm__fill {
+  width: 100%;
+  border-radius: 999px;
+  transition: height 220ms var(--ease-out);
+}
+
+.gymai-rep-rhythm__label {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gymai-rep-rhythm__readout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.gymai-rep-rhythm__status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.gymai-rep-rhythm__detail {
+  flex: 1;
+  min-width: 0;
+}
+
+.gymai-rep-rhythm__badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+/* 3. Hevy-inspired Interactive 1RM Calculator (.gymai-calc) */
+.gymai-calc {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: var(--shadow-elevated);
+}
+
+.gymai-calc__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.gymai-calc__eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brand-orange);
+  margin-bottom: 6px;
+}
+
+.gymai-calc__title {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.gymai-calc__sub {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  max-width: 560px;
+}
+
+.gymai-calc__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.gymai-calc__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.gymai-calc__slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gymai-calc__slider-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gymai-calc__label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gymai-calc__slider-val {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--brand-orange);
+  letter-spacing: -0.02em;
+}
+
+.gymai-range {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  accent-color: var(--brand-orange);
+  cursor: pointer;
+}
+
+.gymai-calc__ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.gymai-calc__tip {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.gymai-calc__result {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gymai-calc__summary {
+  padding: 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-accent);
+}
+
+.gymai-calc__summary-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.gymai-calc__summary-value {
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.gymai-calc__summary-formula {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-orange-light);
+}
+
+.gymai-calc__zones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gymai-calc__zone-card {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.gymai-calc__zone-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.gymai-calc__zone-val {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.gymai-calc__zone-detail {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.gymai-calc__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.gymai-calc__formula-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  max-width: 360px;
+}
+
+/* 4. Apple / Linear / Awwwards 3-Step Sticky Scrollytelling (.gymai-scrolly) */
+.gymai-scrolly {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 96px 24px;
+}
+
+.gymai-scrolly__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.gymai-scrolly__header {
+  margin-bottom: 40px;
+  max-width: 680px;
+}
+
+.gymai-scrolly__eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brand-orange);
+  margin-bottom: 8px;
+}
+
+.gymai-scrolly__title {
+  margin: 0 0 12px;
+  font-size: clamp(26px, 3.4vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.gymai-scrolly__sub {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.gymai-scrolly__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.gymai-scrolly__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gymai-scrolly__card {
+  position: relative;
+  text-align: left;
+  width: 100%;
+  padding: 28px 26px 28px 30px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms var(--ease-out);
+}
+
+.gymai-scrolly__card:hover {
+  border-color: var(--border-accent);
+}
+
+.gymai-scrolly__card--active {
+  border-color: var(--brand-orange);
+  background: linear-gradient(180deg, var(--bg-demo-box) 0%, var(--bg-card) 100%);
+  box-shadow: var(--shadow-elevated);
+}
+
+.gymai-scrolly__card-bar {
+  position: absolute;
+  top: 20px;
+  bottom: 20px;
+  left: 12px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  transition: background 180ms ease;
+}
+
+.gymai-scrolly__card--active .gymai-scrolly__card-bar {
+  background: var(--brand-orange);
+}
+
+.gymai-scrolly__card-title {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.gymai-scrolly__card-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.gymai-scrolly__sticky-col {
+  position: sticky;
+  top: 96px;
+}
+
+.gymai-scrolly__viewport {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: #0b0c0e;
+  box-shadow: var(--shadow-elevated);
+  aspect-ratio: 4 / 3.4;
+  min-height: 440px;
+}
+
+.gymai-scrolly__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  animation: gymaiFadeScene 260ms var(--ease-out);
+}
+
+@keyframes gymaiFadeScene {
+  from {
+    opacity: 0.45;
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.gymai-scrolly__overlay {
+  position: absolute;
+  inset: auto 16px 16px 16px;
+  z-index: 4;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: rgba(11, 12, 14, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.gymai-scrolly__overlay-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #ff7a3d;
+  margin-bottom: 6px;
+}
+
+.gymai-scrolly__overlay-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f4f4f5;
+  line-height: 1.4;
+}
+
+.gymai-scrolly__overlay-sub {
+  font-size: 13px;
+  color: #a1a1aa;
+  margin-top: 4px;
+}
+
+@media (max-width: 960px) {
+  .gymai-sandbox__insights,
+  .gymai-calc__grid,
+  .gymai-scrolly__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gymai-scrolly__sticky-col {
+    position: static;
+  }
+
+  .gymai-scrolly__viewport {
+    min-height: 320px;
+  }
+}
+
+@media (max-width: 600px) {
+  .gymai-calc {
+    padding: 18px;
+  }
+
+  .gymai-calc__zones {
+    grid-template-columns: 1fr;
+  }
+
+  .gymai-muscle-map {
+    grid-template-columns: 1fr;
+  }
+
+  .gymai-rep-rhythm__readout {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gymai-scrolly__img {
+    animation: none;
+  }
+
+  .gymai-scrolly__card,
+  .gymai-rep-rhythm__col,
+  .gymai-rep-rhythm__fill {
+    transition: none;
+  }
+}

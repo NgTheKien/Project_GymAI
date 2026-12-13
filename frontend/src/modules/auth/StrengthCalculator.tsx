@@ -1,0 +1,186 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Button } from "../../shared/components/Button";
+
+export type StrengthExerciseId = "squat" | "bench" | "deadlift";
+
+const EXERCISES: Array<{ id: StrengthExerciseId; label: string; tip: string }> = [
+  {
+    id: "squat",
+    label: "Squat",
+    tip: "Dùng mức 65% để luyện độ sâu hông và giữ gối thẳng trục mũi chân.",
+  },
+  {
+    id: "bench",
+    label: "Bench Press",
+    tip: "Dùng mức 75% để ổn định góc khuỷu tay 55° và kiểm soát nhịp hạ tạ.",
+  },
+  {
+    id: "deadlift",
+    label: "Deadlift",
+    tip: "Dùng mức 85% cho các hiệp nặng ngắn 3–5 lần, luôn giữ lưng dưới thẳng.",
+  },
+];
+
+const TRAINING_ZONES = [
+  { label: "Sức mạnh · 85%", pct: 0.85, detail: "3–5 lần/hiệp · Tăng lực tối đa" },
+  { label: "Tăng cơ · 75%", pct: 0.75, detail: "8–10 lần/hiệp · Phát triển cơ bắp" },
+  { label: "Sửa kỹ thuật · 65%", pct: 0.65, detail: "6–8 lần chậm · Chuẩn hóa form" },
+];
+
+export function calculateEpley1RM(weight: number, reps: number): number {
+  const raw = reps <= 1 ? weight : weight * (1 + reps / 30);
+  return Math.round(raw * 10) / 10;
+}
+
+export function formatViKg(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  const formatted = Number.isInteger(rounded)
+    ? String(rounded)
+    : rounded.toFixed(1).replace(".", ",");
+  return `${formatted} kg`;
+}
+
+export function StrengthCalculator() {
+  const [exercise, setExercise] = useState<StrengthExerciseId>("squat");
+  const [weight, setWeight] = useState<number>(80);
+  const [reps, setReps] = useState<number>(5);
+
+  const estimated1RM = calculateEpley1RM(weight, reps);
+  const activeExercise = EXERCISES.find((item) => item.id === exercise) ?? EXERCISES[0];
+
+  return (
+    <div className="gymai-calc" data-calc-exercise={exercise}>
+      <div className="gymai-calc__header">
+        <div>
+          <div className="gymai-calc__eyebrow">Công cụ tính nhanh miễn phí</div>
+          <h2 className="gymai-calc__title">Ước tính mức tạ tối đa (1RM)</h2>
+          <p className="gymai-calc__sub">
+            Kéo mức tạ và số lần lặp bạn đang tập để biết ngưỡng sức mạnh tối đa và mức tạ gợi ý
+            cho từng mục tiêu — không cần đăng nhập.
+          </p>
+        </div>
+
+        <div
+          className="gymai-segmented"
+          role="tablist"
+          aria-label="Chọn bài tập tính mức tạ tối đa"
+        >
+          {EXERCISES.map((item) => {
+            const isActive = item.id === exercise;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`gymai-segmented__btn ${
+                  isActive ? "gymai-segmented__btn--active" : ""
+                }`}
+                onClick={() => setExercise(item.id)}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="gymai-calc__grid">
+        {/* Left: Sliders */}
+        <div className="gymai-calc__controls">
+          <div className="gymai-calc__slider-group">
+            <div className="gymai-calc__slider-head">
+              <label htmlFor="gymai-calc-weight" className="gymai-calc__label">
+                Mức tạ đang tập (kg)
+              </label>
+              <span className="gymai-calc__slider-val tabular-nums">{formatViKg(weight)}</span>
+            </div>
+            <input
+              id="gymai-calc-weight"
+              type="range"
+              className="gymai-range"
+              min={20}
+              max={240}
+              step={2.5}
+              value={weight}
+              onChange={(e) => setWeight(Number(e.target.value))}
+            />
+            <div className="gymai-calc__ticks tabular-nums" aria-hidden="true">
+              <span>20 kg</span>
+              <span>130 kg</span>
+              <span>240 kg</span>
+            </div>
+          </div>
+
+          <div className="gymai-calc__slider-group">
+            <div className="gymai-calc__slider-head">
+              <label htmlFor="gymai-calc-reps" className="gymai-calc__label">
+                Số lần lặp thực hiện được
+              </label>
+              <span className="gymai-calc__slider-val tabular-nums">{reps} lần</span>
+            </div>
+            <input
+              id="gymai-calc-reps"
+              type="range"
+              className="gymai-range"
+              min={1}
+              max={15}
+              step={1}
+              value={reps}
+              onChange={(e) => setReps(Number(e.target.value))}
+            />
+            <div className="gymai-calc__ticks tabular-nums" aria-hidden="true">
+              <span>1 lần</span>
+              <span>8 lần</span>
+              <span>15 lần</span>
+            </div>
+          </div>
+
+          <p className="gymai-calc__tip">{activeExercise.tip}</p>
+        </div>
+
+        {/* Right: Result + 3 Training Weight Cards */}
+        <div className="gymai-calc__result">
+          <div className="gymai-calc__summary">
+            <div className="gymai-calc__summary-eyebrow">
+              Mức tối đa ước tính · {activeExercise.label}
+            </div>
+            <div className="gymai-calc__summary-value tabular-nums">
+              {formatViKg(estimated1RM)}
+            </div>
+            <div className="gymai-calc__summary-formula tabular-nums">
+              {formatViKg(weight)} × {reps} lần → {formatViKg(estimated1RM)}
+            </div>
+          </div>
+
+          <div className="gymai-calc__zones">
+            {TRAINING_ZONES.map((zone) => {
+              const targetWeight = Math.round(estimated1RM * zone.pct * 10) / 10;
+              return (
+                <div key={zone.label} className="gymai-calc__zone-card">
+                  <div className="gymai-calc__zone-label">{zone.label}</div>
+                  <div className="gymai-calc__zone-val tabular-nums">
+                    {formatViKg(targetWeight)}
+                  </div>
+                  <div className="gymai-calc__zone-detail">{zone.detail}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="gymai-calc__footer">
+            <span className="gymai-calc__formula-note">
+              Tính theo công thức Epley chuẩn thể lực — lưu lại để theo dõi biểu đồ tiến bộ mỗi tuần.
+            </span>
+            <Link to="/register">
+              <Button variant="primary" size="md">
+                Lưu chỉ số này miễn phí →
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
