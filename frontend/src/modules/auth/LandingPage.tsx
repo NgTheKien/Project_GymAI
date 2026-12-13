@@ -133,8 +133,8 @@ export function LandingPage() {
         {/* Website 2027 Full-Bleed Cinematic Hero */}
         <section id="tong-quan" className="gymai-hero-cinematic gymai-photo-dark-surface">
           <img
-            src="/images/hero-squat.png"
-            alt="Vận động viên thực hiện Squat với phân tích kỹ thuật GymAI"
+            src="/images/hero-focus.jpg"
+            alt="Vận động viên dưới ánh sáng studio GymAI"
             className="gymai-hero-cinematic__bg"
           />
           <div className="gymai-hero-cinematic__scrim" aria-hidden="true" />

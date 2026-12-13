@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
 import { Button } from "../../shared/components/Button";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
@@ -7,43 +7,82 @@ import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
 import { useAuth } from "./AuthContext";
+import { validateEmail } from "./passwordValidation";
+import { getHomeRouteForRole } from "./roleRoutes";
 
-const DEMO_ACCOUNTS = [
+interface LoginLocationState {
+  from?: { pathname?: string };
+  registeredEmail?: string;
+}
+
+const DEMO_QUICK_LOGIN_ENABLED = import.meta.env.VITE_DEMO_QUICK_LOGIN === "true";
+const DEMO_EMAILS = [
   { role: "Hội viên", email: "khang@gymai.vn" },
   { role: "PT", email: "pt.quan@gymai.vn" },
   { role: "Quản trị", email: "admin@gymai.vn" },
 ] as const;
 
-const DEMO_PASSWORD = "Password123";
-
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const state = (location.state as LoginLocationState | null) ?? null;
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(state?.registeredEmail ?? "");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [emailError, setEmailError] = useState<string | undefined>();
+  const [passwordError, setPasswordError] = useState<string | undefined>();
   const [errorCode, setErrorCode] = useState<MessageCode | undefined>();
   const [errorMessage, setErrorMessage] = useState<string | undefined>();
+  const [registeredNotice, setRegisteredNotice] = useState<string | undefined>(
+    state?.registeredEmail
+      ? "Đăng ký thành công. Vui lòng nhập mật khẩu để đăng nhập."
+      : undefined
+  );
+
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  const handlePasswordKeyEvent = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (typeof e.getModifierState === "function") {
+      setCapsLockOn(e.getModifierState("CapsLock"));
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorCode(undefined);
     setErrorMessage(undefined);
 
-    if (!email.trim() || !password) {
-      setErrorCode("MSG-09");
+    const nextEmailError = validateEmail(email);
+    const nextPasswordError = password ? undefined : "Vui lòng nhập mật khẩu.";
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
+
+    if (nextEmailError) {
+      emailRef.current?.focus();
+      return;
+    }
+    if (nextPasswordError) {
+      passwordRef.current?.focus();
       return;
     }
 
     setSubmitting(true);
     try {
       const user = await login({ email: email.trim(), password });
-      if (user.role === "ADMIN") {
-        navigate("/admin/users", { replace: true });
-      } else {
-        navigate("/member/profile", { replace: true });
-      }
+      const requestedPath = state?.from?.pathname;
+      const canUseRequested =
+        requestedPath &&
+        requestedPath !== "/login" &&
+        requestedPath !== "/register" &&
+        requestedPath !== "/";
+      navigate(canUseRequested ? requestedPath : getHomeRouteForRole(user.role), {
+        replace: true,
+      });
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 403) {
@@ -64,10 +103,10 @@ export function LoginPage() {
   return (
     <div className="gymai-auth-split">
       {/* Left Athletic Visual Panel */}
-      <aside className="gymai-auth-visual" aria-label="Hình ảnh minh họa Squat">
+      <aside className="gymai-auth-visual" aria-label="Hình ảnh minh họa GymAI">
         <img
-          src="/images/hero-squat.png"
-          alt="Vận động viên tập Squat với khung xương phân tích kỹ thuật GymAI"
+          src="/images/hero-focus.jpg"
+          alt="Vận động viên dưới ánh sáng studio GymAI"
           className="gymai-auth-visual__img"
         />
         <div className="gymai-auth-visual__scrim" aria-hidden="true" />
@@ -128,12 +167,26 @@ export function LoginPage() {
         </div>
 
         <section className="gymai-card gymai-auth-card">
+          <Link to="/" className="gymai-auth-back">
+            ← Trang chủ
+          </Link>
+
           <h1 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 700 }}>
             Đăng nhập tài khoản
           </h1>
           <p style={{ margin: "0 0 24px", fontSize: 14, color: "var(--text-secondary)" }}>
             Chào mừng bạn quay lại hành trình tập luyện chuẩn kỹ thuật.
           </p>
+
+          {registeredNotice && (
+            <div style={{ marginBottom: 18 }}>
+              <Toast
+                message={registeredNotice}
+                variant="success"
+                onClose={() => setRegisteredNotice(undefined)}
+              />
+            </div>
+          )}
 
           {(errorCode || errorMessage) && (
             <div style={{ marginBottom: 18 }}>
@@ -149,37 +202,81 @@ export function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            style={{ display: "flex", flexDirection: "column", gap: 16 }}
+          >
             <div className="gymai-field">
               <label className="gymai-label" htmlFor="login-email">
                 Email
               </label>
               <input
+                ref={emailRef}
                 id="login-email"
                 type="email"
-                className="gymai-input"
+                className={`gymai-input ${emailError ? "gymai-input--invalid" : ""}`}
                 placeholder="ban@example.com"
                 autoComplete="email"
+                aria-invalid={Boolean(emailError)}
+                aria-describedby={emailError ? "login-email-error" : undefined}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (emailError) setEmailError(validateEmail(e.target.value));
+                }}
+                onBlur={() => setEmailError(validateEmail(email))}
                 required
               />
+              {emailError && (
+                <p id="login-email-error" className="gymai-field-error" role="alert">
+                  {emailError}
+                </p>
+              )}
             </div>
 
             <div className="gymai-field">
               <label className="gymai-label" htmlFor="login-password">
                 Mật khẩu
               </label>
-              <input
-                id="login-password"
-                type="password"
-                className="gymai-input"
-                placeholder="Nhập mật khẩu"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <div className="gymai-input-wrap">
+                <input
+                  ref={passwordRef}
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  className={`gymai-input ${passwordError ? "gymai-input--invalid" : ""}`}
+                  placeholder="Nhập mật khẩu"
+                  autoComplete="current-password"
+                  aria-invalid={Boolean(passwordError)}
+                  aria-describedby={passwordError ? "login-password-error" : undefined}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (passwordError && e.target.value) setPasswordError(undefined);
+                  }}
+                  onKeyUp={handlePasswordKeyEvent}
+                  onKeyDown={handlePasswordKeyEvent}
+                  required
+                />
+                <button
+                  type="button"
+                  className="gymai-input-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                >
+                  {showPassword ? "Ẩn" : "Hiện"}
+                </button>
+              </div>
+              {capsLockOn && (
+                <p className="gymai-field-warn" role="status">
+                  Caps Lock đang bật.
+                </p>
+              )}
+              {passwordError && (
+                <p id="login-password-error" className="gymai-field-error" role="alert">
+                  {passwordError}
+                </p>
+              )}
             </div>
 
             <div style={{ marginTop: 6 }}>
@@ -189,29 +286,32 @@ export function LoginPage() {
             </div>
           </form>
 
-          <div className="gymai-demo-box">
-            <p className="gymai-demo-box__title">
-              Tài khoản dùng thử (Môi trường demo) · Mật khẩu: <strong>{DEMO_PASSWORD}</strong>
-            </p>
-            <div className="gymai-demo-grid">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  className="gymai-demo-btn"
-                  onClick={() => {
-                    setEmail(acc.email);
-                    setPassword(DEMO_PASSWORD);
-                    setErrorCode(undefined);
-                    setErrorMessage(undefined);
-                  }}
-                >
-                  <span className="gymai-demo-btn__role">{acc.role}</span>
-                  <span className="gymai-demo-btn__email">{acc.email}</span>
-                </button>
-              ))}
+          {DEMO_QUICK_LOGIN_ENABLED && (
+            <div className="gymai-demo-box">
+              <p className="gymai-demo-box__title">
+                Điền nhanh email môi trường thử nghiệm (nhập mật khẩu từ cấu hình nội bộ)
+              </p>
+              <div className="gymai-demo-grid">
+                {DEMO_EMAILS.map((acc) => (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    className="gymai-demo-btn"
+                    onClick={() => {
+                      setEmail(acc.email);
+                      setEmailError(undefined);
+                      setErrorCode(undefined);
+                      setErrorMessage(undefined);
+                      passwordRef.current?.focus();
+                    }}
+                  >
+                    <span className="gymai-demo-btn__role">{acc.role}</span>
+                    <span className="gymai-demo-btn__email">{acc.email}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <p
             style={{

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AdminUsersPage } from "./modules/admin/AdminUsersPage";
 import type { UserRole } from "./modules/auth/authApi";
 import { AuthProvider, useAuth } from "./modules/auth/AuthContext";
@@ -7,7 +7,9 @@ import { LandingPage } from "./modules/auth/LandingPage";
 import { LoginPage } from "./modules/auth/LoginPage";
 import { ProfilePage } from "./modules/auth/ProfilePage";
 import { RegisterPage } from "./modules/auth/RegisterPage";
+import { getHomeRouteForRole } from "./modules/auth/roleRoutes";
 import { PosturePage } from "./modules/posture/PosturePage";
+import { TrainerDashboardPage } from "./modules/pt/TrainerDashboardPage";
 import { VideoAnalysisPage } from "./modules/video/VideoAnalysisPage";
 
 function ProtectedRoute({
@@ -18,6 +20,7 @@ function ProtectedRoute({
   children: ReactNode;
 }) {
   const { token, user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -28,12 +31,11 @@ function ProtectedRoute({
   }
 
   if (!token || !user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
   if (!allowedRoles.includes(user.role)) {
-    const fallback = user.role === "ADMIN" ? "/admin/users" : "/member/profile";
-    return <Navigate to={fallback} replace />;
+    return <Navigate to={getHomeRouteForRole(user.role)} replace />;
   }
 
   return <>{children}</>;
@@ -77,6 +79,18 @@ export function App() {
             }
           />
           <Route path="/app/video" element={<Navigate to="/member/video" replace />} />
+
+          <Route
+            path="/pt/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={["TRAINER"]}>
+                <TrainerDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/pt/members" element={<Navigate to="/pt/dashboard" replace />} />
+          <Route path="/pt/reviews" element={<Navigate to="/pt/dashboard" replace />} />
+          <Route path="/pt/labels" element={<Navigate to="/pt/dashboard" replace />} />
 
           <Route
             path="/admin/users"
