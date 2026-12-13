@@ -1,126 +1,113 @@
-/* GymAI Design Tokens — Editorial Thể thao Cao cấp 2027 (Burgundy #790B13 × Cream #FFF0DC × Warm Black #140B0B) */
-:root,
-:root[data-theme="light"] {
-  /* Core Editorial Palette */
-  --brand-burgundy: #790b13;
-  --brand-burgundy-deep: #4a060b;
-  --brand-burgundy-hover: #5c080e;
-  --brand-cream: #fff0dc;
-  --brand-warm-black: #140b0b;
-  --brand-amber: #d98e04;
+/* GymAI Design Tokens — Whoop 5.0 × Oura 4 × Linear (Calm Obsidian × Flame Orange) */
+:root {
+  /* Backgrounds — 4-Step Calm Dark Charcoal Ladder */
+  --bg-obsidian: #0b0c0e;
+  --bg-canvas: #0b0c0e;
+  --bg-surface: #111317;
+  --bg-card: #16181d;
+  --bg-elevated: #1e2128;
+  --bg-input: #1e2128;
+  --bg-header: rgba(11, 12, 14, 0.88);
+  --bg-mobile-bar: rgba(17, 19, 23, 0.96);
+  --bg-secondary-btn: #1e2128;
+  --bg-secondary-btn-hover: #272b34;
+  --bg-table-head: #1e2128;
+  --bg-profile-box: #1e2128;
+  --bg-demo-box: rgba(255, 90, 31, 0.06);
 
-  /* Backgrounds — Warm Cream Editorial + Crisp White Cards */
-  --bg-obsidian: #fff0dc;
-  --bg-canvas: #fff0dc;
-  --bg-surface: #f7e6ce;
-  --bg-card: #ffffff;
-  --bg-elevated: #fbf2e4;
-  --bg-input: #ffffff;
-  --bg-header: rgba(255, 240, 220, 0.92);
-  --bg-mobile-bar: rgba(255, 240, 220, 0.96);
-  --bg-secondary-btn: #f4e2c8;
-  --bg-secondary-btn-hover: #ead3b3;
-  --bg-table-head: #f7e6ce;
-  --bg-profile-box: #fbf2e4;
-  --bg-demo-box: rgba(121, 11, 19, 0.05);
+  /* Brand Primary — Flame Orange (<8% restrained accent) */
+  --brand-orange: #ff5a1f;
+  --brand-orange-light: #ff7a3d;
+  --brand-orange-dark: #e0430d;
+  --brand-amber: #fbbf24;
+  --btn-primary: linear-gradient(180deg, #ff6b2b 0%, #e0430d 100%);
+  --shadow-orange: 0 6px 20px -2px rgba(255, 90, 31, 0.28);
 
-  /* Brand Action Tokens (mapped to Burgundy #790B13) */
-  --brand-orange: #790b13;
-  --brand-orange-light: #790b13;
-  --brand-orange-dark: #4a060b;
-  --btn-primary: linear-gradient(180deg, #860e17 0%, #680910 100%);
-  --shadow-orange: 0 6px 20px -4px rgba(121, 11, 19, 0.28);
-
-  /* Hairline Borders & Editorial Elevation */
+  /* Razor-Sharp 1px Hairline Borders & Elevation */
   --beam-width: 1px;
-  --border-subtle: rgba(20, 11, 11, 0.12);
-  --border-row: rgba(20, 11, 11, 0.07);
-  --border-accent: rgba(121, 11, 19, 0.35);
-  --shadow-elevated: 0 1px 2px rgba(20, 11, 11, 0.05), 0 14px 32px -16px rgba(74, 6, 11, 0.12);
-  --grid-line: rgba(121, 11, 19, 0.045);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-row: rgba(255, 255, 255, 0.06);
+  --border-accent: rgba(255, 90, 31, 0.38);
+  --shadow-elevated: 0 1px 2px rgba(0, 0, 0, 0.45), 0 14px 36px -12px rgba(0, 0, 0, 0.62);
+  --grid-line: rgba(255, 255, 255, 0.035);
 
-  /* Typography — Warm Black Ink on Cream/White */
-  --text-primary: #140b0b;
-  --text-secondary: #4a3734;
-  --text-muted: #786560;
-  --wordmark-gym: #790b13;
-  --wordmark-ai: #140b0b;
+  /* Typography — Zero-Glare Soft Off-White */
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --wordmark-gym: #f4f4f5;
 
-  /* Semantic Status (Distinct from Brand Burgundy!) */
-  --status-success: #1f7a4c;
-  --status-warning: #9a6300;
-  --status-warning-accent: #d98e04;
-  --status-danger: #d93025;
-  --status-info: #1d5b79;
+  /* Semantic Status (high contrast on Obsidian) */
+  --status-success: #4ade80;
+  --status-warning: #fbbf24;
+  --status-danger: #f87171;
+  --status-info: #38bdf8;
 
   /* Toast Surfaces */
-  --toast-success-bg: linear-gradient(135deg, #eefaf3, #f6fdf9);
-  --toast-error-bg: linear-gradient(135deg, #fef2f2, #fff6f6);
-  --toast-warning-bg: linear-gradient(135deg, #fef9eb, #fffdf5);
-  --toast-info-bg: linear-gradient(135deg, #eff6fb, #f7fbfe);
+  --toast-success-bg: linear-gradient(135deg, rgba(22, 62, 38, 0.94), rgba(18, 28, 22, 0.97));
+  --toast-error-bg: linear-gradient(135deg, rgba(84, 24, 26, 0.95), rgba(32, 16, 18, 0.97));
+  --toast-warning-bg: linear-gradient(135deg, rgba(82, 54, 16, 0.95), rgba(32, 24, 14, 0.97));
+  --toast-info-bg: linear-gradient(135deg, rgba(16, 54, 72, 0.95), rgba(16, 26, 34, 0.97));
 
   /* Scale, Motion & Geometry */
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --radius-input: 8px;
-  --radius-card: 12px;
+  --radius-card: 14px;
   --radius-pill: 999px;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --slant: -12deg;
 }
 
-:root[data-theme="dark"] {
-  /* Backgrounds — Warm Black (#140B0B) Editorial Dark Mode */
-  --bg-obsidian: #140b0b;
-  --bg-canvas: #140b0b;
-  --bg-surface: #1c1111;
-  --bg-card: #231616;
-  --bg-elevated: #2d1c1c;
-  --bg-input: #2a1a1a;
-  --bg-header: rgba(20, 11, 11, 0.9);
-  --bg-mobile-bar: rgba(28, 17, 17, 0.96);
-  --bg-secondary-btn: #2d1c1c;
-  --bg-secondary-btn-hover: #3b2424;
-  --bg-table-head: #2a1a1a;
-  --bg-profile-box: #2a1a1a;
-  --bg-demo-box: rgba(255, 240, 220, 0.06);
+:root[data-theme="light"] {
+  /* Backgrounds — Calm Crisp Studio */
+  --bg-obsidian: #f7f7f8;
+  --bg-canvas: #f7f7f8;
+  --bg-surface: #ffffff;
+  --bg-card: #ffffff;
+  --bg-elevated: #f1f2f4;
+  --bg-input: #ffffff;
+  --bg-header: rgba(247, 247, 248, 0.92);
+  --bg-mobile-bar: rgba(255, 255, 255, 0.96);
+  --bg-secondary-btn: #f1f2f4;
+  --bg-secondary-btn-hover: #e4e4e7;
+  --bg-table-head: #f1f2f4;
+  --bg-profile-box: #f1f2f4;
+  --bg-demo-box: rgba(217, 68, 18, 0.05);
 
-  /* Brand Action Tokens — NEVER put #790B13 text on #140B0B (use Cream/Rose-Gold for text accents!) */
-  --brand-orange: #f2c094;
-  --brand-orange-light: #fff0dc;
-  --brand-orange-dark: #4a060b;
-  --brand-amber: #f5b335;
-  --btn-primary: linear-gradient(180deg, #8b111a 0%, #6e0a12 100%);
-  --shadow-orange: 0 8px 24px -4px rgba(121, 11, 19, 0.45);
+  /* Brand Primary — Deeper Flame Orange for WCAG AA contrast on white */
+  --brand-orange: #d94412;
+  --brand-orange-light: #c43a0c;
+  --brand-orange-dark: #a93008;
+  --brand-amber: #d97706;
+  --btn-primary: linear-gradient(180deg, #ea531e 0%, #c93b0c 100%);
+  --shadow-orange: 0 6px 20px -2px rgba(217, 68, 18, 0.22);
 
   /* Hairline Borders & Shadows */
   --beam-width: 1px;
-  --border-subtle: rgba(255, 240, 220, 0.12);
-  --border-row: rgba(255, 240, 220, 0.07);
-  --border-accent: rgba(255, 240, 220, 0.28);
-  --shadow-elevated: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 36px -14px rgba(0, 0, 0, 0.65);
-  --grid-line: rgba(255, 240, 220, 0.04);
+  --border-subtle: #e4e4e7;
+  --border-row: #f1f2f4;
+  --border-accent: rgba(217, 68, 18, 0.36);
+  --shadow-elevated: 0 1px 2px rgba(20, 21, 24, 0.04), 0 12px 28px -12px rgba(20, 21, 24, 0.07);
+  --grid-line: rgba(20, 21, 24, 0.04);
 
-  /* Typography — Warm Cream on Warm Black */
-  --text-primary: #fff0dc;
-  --text-secondary: #d4c0ae;
-  --text-muted: #9c8778;
-  --wordmark-gym: #fff0dc;
-  --wordmark-ai: #f2c094;
+  /* Typography */
+  --text-primary: #141518;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --wordmark-gym: #141518;
 
-  /* Semantic Status (High contrast on Warm Black) */
-  --status-success: #52d18e;
-  --status-warning: #f5b335;
-  --status-warning-accent: #f5b335;
-  --status-danger: #ff6b63;
-  --status-info: #6ec3e8;
+  /* Semantic Status (WCAG AA on light) */
+  --status-success: #15803d;
+  --status-warning: #b45309;
+  --status-danger: #b91c1c;
+  --status-info: #0369a1;
 
   /* Toast Surfaces */
-  --toast-success-bg: linear-gradient(135deg, rgba(24, 68, 43, 0.94), rgba(20, 32, 24, 0.97));
-  --toast-error-bg: linear-gradient(135deg, rgba(96, 24, 24, 0.95), rgba(38, 16, 16, 0.97));
-  --toast-warning-bg: linear-gradient(135deg, rgba(92, 60, 14, 0.95), rgba(36, 26, 14, 0.97));
-  --toast-info-bg: linear-gradient(135deg, rgba(20, 56, 76, 0.95), rgba(18, 28, 36, 0.97));
+  --toast-success-bg: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+  --toast-error-bg: linear-gradient(135deg, #fef2f2, #fff5f5);
+  --toast-warning-bg: linear-gradient(135deg, #fffbeb, #fefce8);
+  --toast-info-bg: linear-gradient(135deg, #f0f9ff, #f8fafc);
 }
 
 * {
@@ -141,40 +128,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Subtle paper grain texture on Cream editorial background */
-:root[data-theme="light"] body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0.025;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.tabular-nums {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
 :focus-visible {
-  outline: 2px solid var(--brand-burgundy);
+  outline: 2px solid var(--brand-orange);
   outline-offset: 3px;
-}
-
-:root[data-theme="dark"] :focus-visible {
-  outline-color: var(--brand-cream);
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
 }

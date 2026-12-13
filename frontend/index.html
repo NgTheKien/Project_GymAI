@@ -7,18 +7,18 @@
     <script>
       (function () {
         try {
-          var pref = localStorage.getItem("gymai.theme") || "light";
+          var pref = localStorage.getItem("gymai.theme") || "dark";
           var resolved =
             pref === "system"
-              ? window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
-                ? "dark"
-                : "light"
-              : pref === "dark"
-                ? "dark"
-                : "light";
+              ? window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark"
+              : pref === "light"
+                ? "light"
+                : "dark";
           document.documentElement.dataset.theme = resolved;
         } catch (e) {
-          document.documentElement.dataset.theme = "light";
+          document.documentElement.dataset.theme = "dark";
         }
       })();
     </script>
