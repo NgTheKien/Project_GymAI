@@ -6704,3 +6704,18 @@ textarea {
     transition: none !important;
   }
 }
+
+
+/* Mobile 390px overflow guard for StickyScrollytelling & single-CTA mobile drawer */
+.gymai-scrolly,
+.gymai-scrolly__grid > *,
+.gymai-scrolly__sticky-col,
+.gymai-scrolly__viewport,
+.gymai-scrolly__steps {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.gymai-mobile-drawer__cta {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
