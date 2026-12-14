@@ -22,3 +22,6 @@ frontend/.vite/
 
 # Unrelated local folder
 romantic-dungeon/
+
+# Local knowledge graph cache (rebuild via `graphify update .`)
+graphify-out/
