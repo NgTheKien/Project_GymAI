@@ -8,6 +8,7 @@ import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { LanguageToggle, useLocale, type Locale } from "../../shared/i18n/LocaleContext";
 import { useAuth } from "./AuthContext";
 import { BeforeAfterSlider } from "./BeforeAfterSlider";
+import { EquipmentAtlasSection } from "./EquipmentAtlasSection";
 import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
 import { getHomeRouteForRole } from "./roleRoutes";
 import { StickyScrollytelling } from "./StickyScrollytelling";
@@ -255,6 +256,7 @@ export function LandingPage() {
             <a href="#tinh-1rm">{t.nav.oneRm}</a>
             <a href="#quy-trinh">{t.nav.steps}</a>
             <a href="#hoi-dap">{t.nav.faq}</a>
+            <Link to="/atlas">Thư viện</Link>
           </nav>
 
           <div className="gymai-landing-actions">
@@ -320,6 +322,9 @@ export function LandingPage() {
             <a href="#hoi-dap" onClick={() => setMobileMenuOpen(false)}>
               {t.nav.faq}
             </a>
+            <Link to="/atlas" onClick={() => setMobileMenuOpen(false)}>
+              Thư viện &amp; Lịch tập
+            </Link>
             <div className="gymai-mobile-drawer__cta">
               {userHome ? (
                 <Link to={userHome} onClick={() => setMobileMenuOpen(false)}>
@@ -543,6 +548,9 @@ export function LandingPage() {
           <BeforeAfterSlider />
         </section>
 
+        {/* Section 3a: GymATLAS-style Equipment & Setup Directory (3 Core Exercises) */}
+        <EquipmentAtlasSection />
+
         {/* Section 3b: Apple Fitness / Tonal-style 1RM Calculator */}
         <section
           id="tinh-1rm"
@@ -760,7 +768,7 @@ export function LandingPage() {
             <ul className="gymai-rich-footer__list">
               <li>Xử lý 100% MediaPipe tại thiết bị</li>
               <li>Không lưu ảnh &amp; video gốc</li>
-              <li>Đồ án tốt nghiệp · GymAI</li>
+              <li>Chỉ mang tính tham khảo tập luyện, không thay thế tư vấn y tế</li>
             </ul>
           </div>
         </div>

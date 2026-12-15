@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 
 export type ThemeMode = "dark" | "light";
 export const THEME_STORAGE_KEY = "gymai.theme";
@@ -46,6 +46,10 @@ export function applyTheme(mode: ThemeMode): void {
   }
 }
 
+type DocWithViewTransition = Document & {
+  startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+};
+
 export function ThemeToggle() {
   const [theme, setTheme] = useState<ThemeMode>(resolveInitialTheme);
 
@@ -60,10 +64,50 @@ export function ThemeToggle() {
     return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
   }, []);
 
-  const toggleTheme = () => {
+  const toggleTheme = (e: MouseEvent<HTMLButtonElement>) => {
     const next: ThemeMode = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    applyTheme(next);
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const doc = typeof document !== "undefined" ? (document as DocWithViewTransition) : null;
+
+    if (!doc?.startViewTransition || reduce) {
+      setTheme(next);
+      applyTheme(next);
+      return;
+    }
+
+    // Lấy tâm nút nếu bấm bằng bàn phím (clientX/Y = 0), hoặc đúng tọa độ con trỏ chuột
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX || rect.left + rect.width / 2;
+    const y = e.clientY || rect.top + rect.height / 2;
+    const r = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const transition = doc.startViewTransition(() => {
+      setTheme(next);
+      applyTheme(next);
+    });
+
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${r}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 520,
+          easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        }
+      );
+    });
   };
 
   const isDark = theme === "dark";
@@ -79,6 +123,8 @@ export function ThemeToggle() {
     >
       {isDark ? (
         <svg
+          key="sun"
+          className="gymai-theme-icon-svg"
           width="17"
           height="17"
           viewBox="0 0 24 24"
@@ -94,6 +140,8 @@ export function ThemeToggle() {
         </svg>
       ) : (
         <svg
+          key="moon"
+          className="gymai-theme-icon-svg"
           width="17"
           height="17"
           viewBox="0 0 24 24"

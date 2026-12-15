@@ -1,9 +1,12 @@
 package com.gymai.modules.admin;
 
 import com.gymai.common.ApiResponse;
+import com.gymai.modules.admin.AdminDtos.AdminDashboardResponse;
 import com.gymai.modules.admin.AdminDtos.AdminUserSummary;
+import com.gymai.modules.admin.AdminDtos.AdminVideoEvalItem;
 import com.gymai.modules.admin.AdminDtos.AssignTrainerRequest;
 import com.gymai.modules.admin.AdminDtos.AssignmentResponse;
+import com.gymai.modules.admin.AdminDtos.UpdateEvalSetRequest;
 import com.gymai.modules.admin.AdminDtos.UpdateUserStatusRequest;
 import com.gymai.modules.auth.AuthenticatedUser;
 import com.gymai.modules.user.Role;
@@ -58,5 +61,22 @@ public class AdminController {
     ) {
         AssignmentResponse response = adminService.assignTrainer(currentAdmin.id(), request);
         return ResponseEntity.ok(ApiResponse.ok(response, "MSG-01: Đã lưu dữ liệu thành công!"));
+    }
+
+    @PatchMapping("/videos/{id}/eval-set")
+    public ResponseEntity<ApiResponse<AdminVideoEvalItem>> updateVideoEvalSet(
+            @AuthenticationPrincipal AuthenticatedUser currentAdmin,
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateEvalSetRequest request
+    ) {
+        AdminVideoEvalItem updated = adminService.toggleVideoEvalSet(
+                currentAdmin.id(), id, Boolean.TRUE.equals(request.inEvalSet())
+        );
+        return ResponseEntity.ok(ApiResponse.ok(updated, "MSG-01: Đã cập nhật tập đánh giá AI!"));
+    }
+
+    @GetMapping("/dashboard")
+    public ResponseEntity<ApiResponse<AdminDashboardResponse>> getDashboard() {
+        return ResponseEntity.ok(ApiResponse.ok(adminService.getDashboard()));
     }
 }

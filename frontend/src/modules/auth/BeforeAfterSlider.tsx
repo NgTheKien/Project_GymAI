@@ -11,9 +11,11 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
 
   // Live interpolated telemetry synchronized with slider position (10..90 -> 0..1)
   const progress = Math.max(0, Math.min(1, (90 - pos) / 80));
-  const liveKneeDeviation = (11 - progress * 7).toFixed(1).replace(".", ",");
+  const kneeVal = Math.round((11 - progress * 7) * 10) / 10;
+  const liveKneeDeviation = kneeVal.toFixed(1).replace(".", ",");
   const liveHipDepth = Math.round(78 + progress * 14);
-  const isSafeZone = progress >= 0.55;
+  const isKneeSafe = kneeVal <= 8;
+  const isSafeZone = isKneeSafe && liveHipDepth >= 88;
 
   return (
     <div className="gymai-compare" data-compare-pos={pos}>
@@ -51,6 +53,13 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
         <div className="gymai-compare__layer gymai-compare__layer--before">
           <img
             src="/images/hero-squat.png"
+            alt=""
+            aria-hidden="true"
+            className="gymai-compare__ambient gymai-compare__ambient--before"
+            draggable={false}
+          />
+          <img
+            src="/images/hero-squat.png"
             alt="Tự tập Squat không rõ lỗi kỹ thuật"
             className="gymai-compare__img gymai-compare__img--before"
             draggable={false}
@@ -69,6 +78,13 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           className="gymai-compare__layer gymai-compare__layer--after"
           style={{ clipPath: `inset(0 0 0 ${pos}%)` }}
         >
+          <img
+            src="/images/hero-squat.png"
+            alt=""
+            aria-hidden="true"
+            className="gymai-compare__ambient gymai-compare__ambient--after"
+            draggable={false}
+          />
           <img
             src="/images/hero-squat.png"
             alt="Phân tích Squat với GymAI chỉ đúng lỗi và Huấn luyện viên duyệt"
@@ -145,7 +161,7 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           <span className="gymai-compare-live__label">Lệch trục gối (Live)</span>
           <span
             className={`gymai-compare-live__val tabular-nums ${
-              isSafeZone ? "gymai-compare-live__val--ok" : "gymai-compare-live__val--warn"
+              isKneeSafe ? "gymai-compare-live__val--ok" : "gymai-compare-live__val--warn"
             }`}
           >
             {liveKneeDeviation}°

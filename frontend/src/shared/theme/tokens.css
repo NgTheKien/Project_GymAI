@@ -1,5 +1,6 @@
 /* GymAI Design Tokens — Whoop 5.0 × Oura 4 × Linear (Calm Obsidian × Flame Orange) */
 :root {
+  color-scheme: dark;
   /* Backgrounds — 4-Step Calm Dark Charcoal Ladder */
   --bg-obsidian: #0b0c0e;
   --bg-canvas: #0b0c0e;
@@ -29,6 +30,9 @@
   --border-row: rgba(255, 255, 255, 0.06);
   --border-accent: rgba(255, 90, 31, 0.38);
   --shadow-elevated: 0 1px 2px rgba(0, 0, 0, 0.45), 0 14px 36px -12px rgba(0, 0, 0, 0.62);
+  --surface-specular: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --focus-ring: rgba(255, 90, 31, 0.24);
+  --table-row-hover: rgba(255, 90, 31, 0.065);
   --grid-line: rgba(255, 255, 255, 0.035);
 
   /* Typography — Zero-Glare Soft Off-White */
@@ -60,6 +64,7 @@
 }
 
 :root[data-theme="light"] {
+  color-scheme: light;
   /* Backgrounds — Calm Crisp Studio */
   --bg-obsidian: #f7f7f8;
   --bg-canvas: #f7f7f8;
@@ -89,6 +94,9 @@
   --border-row: #f1f2f4;
   --border-accent: rgba(217, 68, 18, 0.36);
   --shadow-elevated: 0 1px 2px rgba(20, 21, 24, 0.04), 0 12px 28px -12px rgba(20, 21, 24, 0.07);
+  --surface-specular: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --focus-ring: rgba(217, 68, 18, 0.18);
+  --table-row-hover: rgba(217, 68, 18, 0.045);
   --grid-line: rgba(20, 21, 24, 0.04);
 
   /* Typography */
@@ -133,8 +141,39 @@ body {
   outline-offset: 3px;
 }
 
+::selection {
+  background: rgba(255, 90, 31, 0.28);
+  color: var(--text-primary);
+}
+
+/* Refined Studio Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* View Transitions API — Circular Theme Reveal */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }

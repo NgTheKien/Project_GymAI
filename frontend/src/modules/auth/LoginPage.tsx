@@ -160,7 +160,7 @@ export function LoginPage() {
           <ThemeToggle />
         </div>
 
-        <div style={{ marginBottom: 24 }}>
+        <div className="gymai-auth-panel__logo" style={{ marginBottom: 24 }}>
           <Link to="/">
             <LogoWordmark size="lg" />
           </Link>

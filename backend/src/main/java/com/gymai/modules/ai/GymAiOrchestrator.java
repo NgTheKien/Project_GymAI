@@ -5,11 +5,18 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gymai.modules.posture.PostureDtos.PostureFinding;
 import com.gymai.modules.video.ExerciseType;
 import com.gymai.modules.video.VideoDtos.RepResultDto;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.Normalizer;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,6 +29,7 @@ import org.springframework.web.client.RestClient;
 public class GymAiOrchestrator {
 
     private static final Logger log = LoggerFactory.getLogger(GymAiOrchestrator.class);
+    public static final int MAX_WORKOUT_PARSE_ATTEMPTS = 2;
 
     private static final String POSTURE_SYSTEM_PROMPT =
             "Bạn là trợ lý diễn đạt kết quả đo tư thế của GymAI. "
@@ -33,8 +41,45 @@ public class GymAiOrchestrator {
                     + "CHỈ diễn đạt lại các chỉ số từng rep đã được Rule Engine tính toán; "
                     + "KHÔNG tự bịa thêm chẩn đoán y khoa hay lỗi ngoài dữ liệu.";
 
+    private static final String WORKOUT_PARSE_SYSTEM_PROMPT =
+            "Bạn là bộ phân tích nhật ký tập gym tiếng Việt của GymAI. "
+                    + "Chỉ trích xuất các bài tập thuộc 3 loại: SQUAT, BENCH_PRESS, DEADLIFT. "
+                    + "Trả về DUY NHẤT một JSON hợp lệ (không markdown) theo cấu trúc: "
+                    + "{\"items\":[{\"exercise\":\"SQUAT\",\"weightKg\":80.0,\"sets\":3,\"reps\":5,\"rpe\":8}]}. "
+                    + "rpe là số nguyên từ 1 đến 10 (mặc định 7 nếu câu không ghi rõ). "
+                    + "Nếu câu không có thông tin bài tập hợp lệ, trả về {\"items\":[]}.";
+
     private static final String GEMINI_URL_TEMPLATE =
             "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}";
+
+    private static final Pattern WEIGHT_PATTERN =
+            Pattern.compile("(\\d+(?:[.,]\\d+)?)\\s*(?:kg|ky|ki|can)\\b");
+    private static final Pattern COMPACT_SET_REP_PATTERN =
+            Pattern.compile("(\\d+)\\s*[x×]\\s*(\\d+)");
+    private static final Pattern SETS_PATTERN =
+            Pattern.compile("(\\d+)\\s*(?:hiep|set)\\b");
+    private static final Pattern REPS_PATTERN =
+            Pattern.compile("(\\d+)\\s*(?:cai|lan|rep)\\b");
+    private static final Pattern RPE_PATTERN =
+            Pattern.compile("\\brpe\\s*(\\d{1,2})\\b");
+
+    public record ParsedWorkoutItem(
+            ExerciseType exercise,
+            BigDecimal weightKg,
+            int sets,
+            int reps,
+            int rpe
+    ) {
+    }
+
+    public record WorkoutParseResult(
+            boolean success,
+            int attempts,
+            String maskedText,
+            String parsedJson,
+            List<ParsedWorkoutItem> items
+    ) {
+    }
 
     private final RestClient restClient;
     private final PiiMaskingService piiMaskingService;
@@ -60,6 +105,218 @@ public class GymAiOrchestrator {
         this.objectMapper = objectMapper;
         this.apiKey = apiKey == null ? "" : apiKey.trim();
         this.model = (model == null || model.isBlank()) ? "gemini-2.5-flash" : model.trim();
+    }
+
+    public WorkoutParseResult parseWorkout(String rawText, Collection<String> explicitPiiNames) {
+        String traceId = UUID.randomUUID().toString();
+        long startNanos = System.nanoTime();
+        String useCase = "workout_parse";
+
+        String sanitized = promptInjectionGuard.sanitize(rawText);
+        String maskedText = piiMaskingService.mask(sanitized, explicitPiiNames);
+
+        if (maskedText.isBlank()) {
+            return new WorkoutParseResult(false, MAX_WORKOUT_PARSE_ATTEMPTS, maskedText, null, List.of());
+        }
+
+        for (int attempt = 1; attempt <= MAX_WORKOUT_PARSE_ATTEMPTS; attempt++) {
+            try {
+                List<ParsedWorkoutItem> parsedItems = apiKey.isBlank()
+                        ? parseWorkoutDeterministic(maskedText)
+                        : parseWorkoutViaGemini(maskedText, attempt);
+
+                if (parsedItems != null && !parsedItems.isEmpty()) {
+                    String json = objectMapper.writeValueAsString(Map.of("items", parsedItems));
+                    long latencyMs = elapsedMs(startNanos);
+                    log.info("ai_trace traceId={} useCase={} attempt={} latencyMs={} provider={}",
+                            traceId, useCase, attempt, latencyMs, apiKey.isBlank() ? "fallback" : "gemini");
+                    return new WorkoutParseResult(true, attempt, maskedText, json, List.copyOf(parsedItems));
+                }
+            } catch (Exception ex) {
+                log.warn("Workout parse attempt {}/{} failed for traceId={}: {}",
+                        attempt, MAX_WORKOUT_PARSE_ATTEMPTS, traceId, ex.getMessage());
+            }
+        }
+
+        long latencyMs = elapsedMs(startNanos);
+        log.info("ai_trace traceId={} useCase={} attempts={} latencyMs={} status=PARSE_FAILED",
+                traceId, useCase, MAX_WORKOUT_PARSE_ATTEMPTS, latencyMs);
+        return new WorkoutParseResult(false, MAX_WORKOUT_PARSE_ATTEMPTS, maskedText, null, List.of());
+    }
+
+    private List<ParsedWorkoutItem> parseWorkoutViaGemini(String safeText, int attempt) throws Exception {
+        String prompt = attempt == 1
+                ? "Phân tích câu nhật ký tập luyện sau thành JSON chuẩn: " + safeText
+                : "Lần thử trước JSON chưa hợp lệ. Hãy trả về DUY NHẤT JSON thuần túy (không markdown) "
+                        + "theo mẫu {\"items\":[{\"exercise\":\"SQUAT\",\"weightKg\":80,\"sets\":3,\"reps\":5,\"rpe\":8}]} "
+                        + "cho câu sau: " + safeText;
+
+        Map<String, Object> requestBody = Map.of(
+                "system_instruction", Map.of(
+                        "parts", List.of(Map.of("text", WORKOUT_PARSE_SYSTEM_PROMPT))
+                ),
+                "contents", List.of(Map.of(
+                        "role", "user",
+                        "parts", List.of(Map.of("text", prompt))
+                )),
+                "generationConfig", Map.of(
+                        "temperature", 0.1,
+                        "maxOutputTokens", 450,
+                        "responseMimeType", "application/json"
+                )
+        );
+
+        String rawResponse = restClient.post()
+                .uri(GEMINI_URL_TEMPLATE, model, apiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(requestBody)
+                .retrieve()
+                .body(String.class);
+
+        String text = extractGeminiText(rawResponse);
+        if (text == null || text.isBlank()) {
+            return List.of();
+        }
+        String cleaned = stripCodeFences(text);
+        JsonNode root = objectMapper.readTree(cleaned);
+        JsonNode itemsNode = root.isArray() ? root : root.path("items");
+        if (!itemsNode.isArray() || itemsNode.isEmpty()) {
+            return List.of();
+        }
+
+        List<ParsedWorkoutItem> results = new ArrayList<>();
+        for (JsonNode node : itemsNode) {
+            ExerciseType exercise = parseExerciseToken(node.path("exercise").asText(""));
+            double weightVal = node.path("weightKg").asDouble(-1);
+            int sets = node.path("sets").asInt(1);
+            int reps = node.path("reps").asInt(-1);
+            int rpe = node.path("rpe").asInt(7);
+
+            if (exercise == null || weightVal <= 0 || weightVal > 500 || reps < 1 || reps > 100) {
+                continue;
+            }
+            int safeSets = Math.max(1, Math.min(30, sets));
+            int safeRpe = Math.max(1, Math.min(10, rpe));
+            BigDecimal weight = BigDecimal.valueOf(weightVal).setScale(2, RoundingMode.HALF_UP);
+            results.add(new ParsedWorkoutItem(exercise, weight, safeSets, reps, safeRpe));
+        }
+        return results;
+    }
+
+    private List<ParsedWorkoutItem> parseWorkoutDeterministic(String safeText) {
+        String[] segments = safeText.split("[,;\\n]+|\\bvà\\b|\\bva\\b|\\+");
+        List<ParsedWorkoutItem> items = new ArrayList<>();
+        for (String seg : segments) {
+            ParsedWorkoutItem item = parseSingleSegment(seg);
+            if (item != null) {
+                items.add(item);
+            }
+        }
+        if (items.isEmpty()) {
+            ParsedWorkoutItem single = parseSingleSegment(safeText);
+            if (single != null) {
+                items.add(single);
+            }
+        }
+        return items;
+    }
+
+    private ParsedWorkoutItem parseSingleSegment(String rawSegment) {
+        String normalized = stripVietnameseAccents(rawSegment);
+        ExerciseType exercise = detectExercise(normalized);
+        if (exercise == null) {
+            return null;
+        }
+
+        Matcher weightMatcher = WEIGHT_PATTERN.matcher(normalized);
+        if (!weightMatcher.find()) {
+            return null;
+        }
+        double weightVal = Double.parseDouble(weightMatcher.group(1).replace(',', '.'));
+        if (weightVal <= 0 || weightVal > 500) {
+            return null;
+        }
+
+        int sets = 1;
+        int reps = -1;
+        Matcher compactMatcher = COMPACT_SET_REP_PATTERN.matcher(normalized);
+        if (compactMatcher.find()) {
+            sets = Integer.parseInt(compactMatcher.group(1));
+            reps = Integer.parseInt(compactMatcher.group(2));
+        } else {
+            Matcher setsMatcher = SETS_PATTERN.matcher(normalized);
+            if (setsMatcher.find()) {
+                sets = Integer.parseInt(setsMatcher.group(1));
+            }
+            Matcher repsMatcher = REPS_PATTERN.matcher(normalized);
+            if (repsMatcher.find()) {
+                reps = Integer.parseInt(repsMatcher.group(1));
+            }
+        }
+
+        if (reps < 1 || reps > 100) {
+            return null;
+        }
+
+        int rpe = 7;
+        Matcher rpeMatcher = RPE_PATTERN.matcher(normalized);
+        if (rpeMatcher.find()) {
+            int rawRpe = Integer.parseInt(rpeMatcher.group(1));
+            rpe = Math.max(1, Math.min(10, rawRpe));
+        }
+
+        int safeSets = Math.max(1, Math.min(30, sets));
+        BigDecimal weight = BigDecimal.valueOf(weightVal).setScale(2, RoundingMode.HALF_UP);
+        return new ParsedWorkoutItem(exercise, weight, safeSets, reps, rpe);
+    }
+
+    private ExerciseType detectExercise(String normalized) {
+        if (normalized.matches(".*\\bsquat\\b.*")) {
+            return ExerciseType.SQUAT;
+        }
+        if (normalized.matches(".*(\\bbench(?:\\s+press)?\\b|\\bday\\s+nguc\\b).*")) {
+            return ExerciseType.BENCH_PRESS;
+        }
+        if (normalized.matches(".*(\\bdeadlift\\b|\\bkeo\\s+ta\\b).*")) {
+            return ExerciseType.DEADLIFT;
+        }
+        return null;
+    }
+
+    private ExerciseType parseExerciseToken(String token) {
+        if (token == null) {
+            return null;
+        }
+        String upper = token.trim().toUpperCase(Locale.ROOT).replace(' ', '_');
+        return switch (upper) {
+            case "SQUAT" -> ExerciseType.SQUAT;
+            case "BENCH_PRESS", "BENCH" -> ExerciseType.BENCH_PRESS;
+            case "DEADLIFT" -> ExerciseType.DEADLIFT;
+            default -> null;
+        };
+    }
+
+    private String stripVietnameseAccents(String input) {
+        if (input == null) {
+            return "";
+        }
+        String replaced = input.toLowerCase(Locale.ROOT).replace('đ', 'd');
+        return Normalizer.normalize(replaced, Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+    }
+
+    private String stripCodeFences(String raw) {
+        String trimmed = raw.trim();
+        if (trimmed.startsWith("```")) {
+            int firstNewline = trimmed.indexOf('\n');
+            if (firstNewline > 0) {
+                trimmed = trimmed.substring(firstNewline + 1);
+            }
+            if (trimmed.endsWith("```")) {
+                trimmed = trimmed.substring(0, trimmed.length() - 3);
+            }
+        }
+        return trimmed.trim();
     }
 
     public String explainPosture(

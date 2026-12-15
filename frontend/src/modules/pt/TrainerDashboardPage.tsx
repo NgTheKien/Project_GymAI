@@ -1,94 +1,130 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
-import { StatusChip } from "../../shared/components/StatusChip";
-import { useAuth } from "../auth/AuthContext";
+import { Toast } from "../../shared/components/Toast";
+import { EXERCISE_LABELS } from "../workout/workoutApi";
+import { ptApi, type AssignedMemberSummary, type PtVideoReviewItem } from "./ptApi";
 
 export function TrainerDashboardPage() {
-  const { user } = useAuth();
+  const [members, setMembers] = useState<AssignedMemberSummary[]>([]);
+  const [reviews, setReviews] = useState<PtVideoReviewItem[]>([]);
+  const [blindTasksCount, setBlindTasksCount] = useState<number>(0);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([ptApi.listMembers(), ptApi.listReviews(), ptApi.listBlindEvalTasks()])
+      .then(([mRes, rRes, tRes]) => {
+        if (!active) return;
+        setMembers(mRes.data ?? []);
+        setReviews(rRes.data ?? []);
+        setBlindTasksCount((tRes.data ?? []).length);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof ApiError ? err.message : "Không thể tải báo cáo huấn luyện viên.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const pendingReviews = reviews.filter((r) => r.status === "PENDING_REVIEW");
 
   return (
     <AppShell
       role="TRAINER"
-      title="Không gian Huấn luyện viên"
-      subtitle="Theo dõi hội viên được phân công và duyệt kết quả phân tích kỹ thuật từ AI."
+      title="Báo cáo tổng quan Huấn luyện viên"
+      subtitle="Theo dõi hội viên phụ trách, hàng chờ duyệt kỹ thuật và nhiệm vụ gắn nhãn đánh giá AI."
       headerActions={
-        <Link to="/member/profile">
-          <Button variant="secondary" size="sm">
-            Hồ sơ cá nhân
+        <Link to="/pt/reviews">
+          <Button variant="primary" size="sm">
+            Mở hàng chờ duyệt ({pendingReviews.length}) →
           </Button>
         </Link>
       }
     >
-      <div style={{ display: "grid", gap: 20 }}>
-        <section className="gymai-card">
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-              marginBottom: 16,
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  fontSize: 12,
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.08em",
-                  color: "var(--brand-orange)",
-                  marginBottom: 4,
-                }}
-              >
-                Tài khoản Huấn luyện viên
-              </div>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
-                Xin chào, {user?.fullName ?? "Huấn luyện viên"}
-              </h2>
-            </div>
-            <StatusChip status={user?.status === "LOCKED" ? "LOCKED" : "ACTIVE"} />
+      {error && (
+        <div style={{ marginBottom: 18 }}>
+          <Toast variant="error" message={error} onClose={() => setError(null)} />
+        </div>
+      )}
+
+      <div className="gymai-kpi-grid" style={{ marginBottom: 24 }}>
+        <div className="gymai-kpi-card">
+          <div className="gymai-kpi-card__label">Hội viên phụ trách</div>
+          <div className="gymai-kpi-card__value tabular-nums">{members.length}</div>
+          <div className="gymai-kpi-card__sub">
+            <Link to="/pt/members" style={{ color: "var(--brand-orange-light)", fontWeight: 600 }}>
+              Xem danh sách hội viên →
+            </Link>
           </div>
+        </div>
 
-          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.65, color: "var(--text-secondary)" }}>
-            Bạn đang đăng nhập đúng phân khu Huấn luyện viên (PT). Khi hội viên được quản trị viên
-            phân công gửi bài phân tích Squat, Bench Press hoặc Deadlift, phiên tập sẽ xuất hiện tại
-            hàng chờ duyệt của bạn với đầy đủ tọa độ khung xương 2D và nhận xét sơ bộ từ hệ thống.
-          </p>
-        </section>
+        <div className="gymai-kpi-card">
+          <div className="gymai-kpi-card__label">Bài tập chờ PT duyệt</div>
+          <div className="gymai-kpi-card__value tabular-nums">{pendingReviews.length}</div>
+          <div className="gymai-kpi-card__sub">Tổng cộng {reviews.length} phiên đã ghi nhận</div>
+        </div>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: 16,
-          }}
-        >
-          <article className="gymai-card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Hàng chờ duyệt bài tập</h3>
-              <StatusChip status="PENDING_REVIEW" />
-            </div>
-            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--text-secondary)" }}>
-              Xác nhận, chỉnh sửa hoặc từ chối kết quả phân tích của hội viên phụ trách (triển khai
-              ở giai đoạn tiếp theo theo lộ trình SRS).
-            </p>
-          </article>
-
-          <article className="gymai-card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Gắn nhãn ẩn danh tập đánh giá</h3>
-              <StatusChip status="AUTO_APPROVED" />
-            </div>
-            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--text-secondary)" }}>
-              Gắn nhãn độc lập cho các phiên đánh giá chất lượng mô hình, giúp đo Precision và Recall
-              theo từng nhóm lỗi kỹ thuật.
-            </p>
-          </article>
+        <div className="gymai-kpi-card">
+          <div className="gymai-kpi-card__label">Video gắn nhãn ẩn danh</div>
+          <div className="gymai-kpi-card__value tabular-nums">{blindTasksCount}</div>
+          <div className="gymai-kpi-card__sub">
+            <Link to="/pt/labels" style={{ color: "var(--brand-orange-light)", fontWeight: 600 }}>
+              Gắn nhãn chuẩn AI →
+            </Link>
+          </div>
         </div>
       </div>
+
+      <section className="gymai-card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Phiên phân tích mới nhất từ hội viên</h2>
+          <Link to="/pt/reviews"><Button variant="secondary" size="sm">Xem tất cả bài duyệt</Button></Link>
+        </div>
+
+        {loading ? (
+          <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>Đang tải dữ liệu...</p>
+        ) : reviews.length === 0 ? (
+          <div className="gymai-auth-notice">Chưa có phiên phân tích video nào từ hội viên phụ trách.</div>
+        ) : (
+          <div className="gymai-table-wrap">
+            <table className="gymai-table">
+              <thead>
+                <tr>
+                  <th>Hội viên</th>
+                  <th>Bài tập</th>
+                  <th>Số rep</th>
+                  <th>Trạng thái</th>
+                  <th>Ngày gửi</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {reviews.slice(0, 6).map((item) => (
+                  <tr key={item.id}>
+                    <td style={{ fontWeight: 700 }}>{item.memberName}</td>
+                    <td>{EXERCISE_LABELS[item.exercise] ?? item.exercise}</td>
+                    <td className="tabular-nums">{item.repCount} rep</td>
+                    <td>
+                      <span className={`gymai-chip gymai-chip--${item.status === "PENDING_REVIEW" ? "warning" : item.status === "REJECTED" ? "danger" : "success"}`}>
+                        {item.status}
+                      </span>
+                    </td>
+                    <td className="tabular-nums">{new Date(item.createdAt).toLocaleDateString("vi-VN")}</td>
+                    <td><Link to="/pt/reviews"><Button variant="ghost" size="sm">Kiểm tra →</Button></Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </AppShell>
   );
 }

@@ -21,6 +21,7 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { label: "Nhật ký tập luyện", shortLabel: "Nhật ký", to: "/app/logs" },
     { label: "Tiến độ 1RM", shortLabel: "1RM", to: "/app/progress" },
     { label: "Cảnh báo tập luyện", shortLabel: "Cảnh báo", to: "/app/alerts" },
+    { label: "Thư viện & Lịch tập", shortLabel: "Thư viện", to: "/atlas" },
   ],
   TRAINER: [
     { label: "Hội viên phụ trách", shortLabel: "Hội viên", to: "/pt/members" },
