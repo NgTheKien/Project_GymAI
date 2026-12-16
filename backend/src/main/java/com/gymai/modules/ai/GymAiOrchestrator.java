@@ -2,18 +2,25 @@ package com.gymai.modules.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gymai.modules.kb.KbDtos.FaultKnowledge;
+import com.gymai.modules.kb.KbDtos.VideoKnowledgeContext;
 import com.gymai.modules.posture.PostureDtos.PostureFinding;
 import com.gymai.modules.video.ExerciseType;
+import com.gymai.modules.video.VideoDtos.RepFaultDto;
 import com.gymai.modules.video.VideoDtos.RepResultDto;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.Normalizer;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -24,6 +31,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 @Service
 public class GymAiOrchestrator {
@@ -41,6 +49,13 @@ public class GymAiOrchestrator {
                     + "CHỈ diễn đạt lại các chỉ số từng rep đã được Rule Engine tính toán; "
                     + "KHÔNG tự bịa thêm chẩn đoán y khoa hay lỗi ngoài dữ liệu.";
 
+    private static final String VIDEO_KB_SYSTEM_PROMPT =
+            "Bạn là trợ lý giải thích kỹ thuật tập gym của GymAI. Bạn CHỈ được dùng hai nguồn: "
+                    + "(1) SỐ ĐO từng lần lặp do Rule Engine tính, (2) mục KIẾN THỨC được cung cấp trong tin nhắn. "
+                    + "Không thêm lỗi không có trong số đo, không thêm bài tập mới, không chẩn đoán y khoa. "
+                    + "Nếu kiến thức không đề cập một điều, hãy nói là chưa có dữ liệu. "
+                    + "Trả lời tiếng Việt, tối đa 6 câu: tổng quan, lỗi chính và lý do, cách sửa cụ thể.";
+
     private static final String WORKOUT_PARSE_SYSTEM_PROMPT =
             "Bạn là bộ phân tích nhật ký tập gym tiếng Việt của GymAI. "
                     + "Chỉ trích xuất các bài tập thuộc 3 loại: SQUAT, BENCH_PRESS, DEADLIFT. "
@@ -49,8 +64,10 @@ public class GymAiOrchestrator {
                     + "rpe là số nguyên từ 1 đến 10 (mặc định 7 nếu câu không ghi rõ). "
                     + "Nếu câu không có thông tin bài tập hợp lệ, trả về {\"items\":[]}.";
 
+    /** Khóa API gửi qua header x-goog-api-key, không đặt trong URL (URL có thể xuất hiện trong log lỗi). */
     private static final String GEMINI_URL_TEMPLATE =
-            "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}";
+            "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
+    private static final String API_KEY_HEADER = "x-goog-api-key";
 
     private static final Pattern WEIGHT_PATTERN =
             Pattern.compile("(\\d+(?:[.,]\\d+)?)\\s*(?:kg|ky|ki|can)\\b");
@@ -87,6 +104,7 @@ public class GymAiOrchestrator {
     private final ObjectMapper objectMapper;
     private final String apiKey;
     private final String model;
+    private final List<String> models;
 
     public GymAiOrchestrator(
             RestClient.Builder restClientBuilder,
@@ -94,17 +112,33 @@ public class GymAiOrchestrator {
             PromptInjectionGuard promptInjectionGuard,
             ObjectMapper objectMapper,
             @Value("${gymai.gemini.api-key:}") String apiKey,
-            @Value("${gymai.gemini.model:gemini-2.5-flash}") String model
+            @Value("${gymai.gemini.model:gemini-2.5-flash}") String model,
+            @Value("${gymai.gemini.fallback-models:}") String fallbackModels
     ) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(5));
-        requestFactory.setReadTimeout(Duration.ofSeconds(5));
+        requestFactory.setReadTimeout(Duration.ofSeconds(8));
         this.restClient = restClientBuilder.requestFactory(requestFactory).build();
         this.piiMaskingService = piiMaskingService;
         this.promptInjectionGuard = promptInjectionGuard;
         this.objectMapper = objectMapper;
         this.apiKey = apiKey == null ? "" : apiKey.trim();
         this.model = (model == null || model.isBlank()) ? "gemini-2.5-flash" : model.trim();
+
+        Set<String> ordered = new LinkedHashSet<>();
+        ordered.add(this.model);
+        if (fallbackModels != null && !fallbackModels.isBlank()) {
+            Arrays.stream(fallbackModels.split(","))
+                    .map(String::trim)
+                    .filter(m -> !m.isEmpty())
+                    .forEach(ordered::add);
+        }
+        this.models = List.copyOf(ordered);
+    }
+
+    /** Danh sách model theo thứ tự thử (model chính rồi tới model dự phòng). */
+    public List<String> modelChain() {
+        return models;
     }
 
     public WorkoutParseResult parseWorkout(String rawText, Collection<String> explicitPiiNames) {
@@ -123,7 +157,7 @@ public class GymAiOrchestrator {
             try {
                 List<ParsedWorkoutItem> parsedItems = apiKey.isBlank()
                         ? parseWorkoutDeterministic(maskedText)
-                        : parseWorkoutViaGemini(maskedText, attempt);
+                        : parseWorkoutViaGemini(maskedText, attempt, traceId);
 
                 if (parsedItems != null && !parsedItems.isEmpty()) {
                     String json = objectMapper.writeValueAsString(Map.of("items", parsedItems));
@@ -144,7 +178,7 @@ public class GymAiOrchestrator {
         return new WorkoutParseResult(false, MAX_WORKOUT_PARSE_ATTEMPTS, maskedText, null, List.of());
     }
 
-    private List<ParsedWorkoutItem> parseWorkoutViaGemini(String safeText, int attempt) throws Exception {
+    private List<ParsedWorkoutItem> parseWorkoutViaGemini(String safeText, int attempt, String traceId) throws Exception {
         String prompt = attempt == 1
                 ? "Phân tích câu nhật ký tập luyện sau thành JSON chuẩn: " + safeText
                 : "Lần thử trước JSON chưa hợp lệ. Hãy trả về DUY NHẤT JSON thuần túy (không markdown) "
@@ -166,14 +200,7 @@ public class GymAiOrchestrator {
                 )
         );
 
-        String rawResponse = restClient.post()
-                .uri(GEMINI_URL_TEMPLATE, model, apiKey)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(requestBody)
-                .retrieve()
-                .body(String.class);
-
-        String text = extractGeminiText(rawResponse);
+        String text = generateText(requestBody, traceId);
         if (text == null || text.isBlank()) {
             return List.of();
         }
@@ -338,28 +365,7 @@ public class GymAiOrchestrator {
         }
 
         try {
-            Map<String, Object> requestBody = Map.of(
-                    "system_instruction", Map.of(
-                            "parts", List.of(Map.of("text", POSTURE_SYSTEM_PROMPT))
-                    ),
-                    "contents", List.of(Map.of(
-                            "role", "user",
-                            "parts", List.of(Map.of("text", safePrompt))
-                    )),
-                    "generationConfig", Map.of(
-                            "temperature", 0.2,
-                            "maxOutputTokens", 400
-                    )
-            );
-
-            String rawResponse = restClient.post()
-                    .uri(GEMINI_URL_TEMPLATE, model, apiKey)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(requestBody)
-                    .retrieve()
-                    .body(String.class);
-
-            String text = extractGeminiText(rawResponse);
+            String text = generateText(chatBody(POSTURE_SYSTEM_PROMPT, safePrompt, 0.2, 400), traceId);
             if (text != null && !text.isBlank()) {
                 long latencyMs = elapsedMs(startNanos);
                 log.info("ai_trace traceId={} useCase={} latencyMs={} provider=gemini", traceId, useCase, latencyMs);
@@ -390,28 +396,7 @@ public class GymAiOrchestrator {
         }
 
         try {
-            Map<String, Object> requestBody = Map.of(
-                    "system_instruction", Map.of(
-                            "parts", List.of(Map.of("text", VIDEO_SYSTEM_PROMPT))
-                    ),
-                    "contents", List.of(Map.of(
-                            "role", "user",
-                            "parts", List.of(Map.of("text", safePrompt))
-                    )),
-                    "generationConfig", Map.of(
-                            "temperature", 0.2,
-                            "maxOutputTokens", 450
-                    )
-            );
-
-            String rawResponse = restClient.post()
-                    .uri(GEMINI_URL_TEMPLATE, model, apiKey)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(requestBody)
-                    .retrieve()
-                    .body(String.class);
-
-            String text = extractGeminiText(rawResponse);
+            String text = generateText(chatBody(VIDEO_SYSTEM_PROMPT, safePrompt, 0.2, 450), traceId);
             if (text != null && !text.isBlank()) {
                 long latencyMs = elapsedMs(startNanos);
                 log.info("ai_trace traceId={} useCase={} latencyMs={} provider=gemini", traceId, useCase, latencyMs);
@@ -425,6 +410,202 @@ public class GymAiOrchestrator {
         long latencyMs = elapsedMs(startNanos);
         log.info("ai_trace traceId={} useCase={} latencyMs={} provider=fallback", traceId, useCase, latencyMs);
         return buildFallbackVideoExplanation(exercise, reps);
+    }
+
+    /**
+     * Giải thích kết quả video dựa trên kho kiến thức: AI chỉ nhận số đo của Rule Engine và tri thức
+     * của đúng những lỗi đã phát hiện. Khi Gemini lỗi hoặc chưa có khóa, trả lời bằng chính tri thức trong kho.
+     */
+    public String explainVideoWithKnowledge(VideoKnowledgeContext knowledge, List<RepResultDto> reps) {
+        String traceId = UUID.randomUUID().toString();
+        long startNanos = System.nanoTime();
+        String useCase = "video_explain_kb";
+
+        if (apiKey.isBlank()) {
+            log.info("ai_trace traceId={} useCase={} latencyMs={} provider=fallback",
+                    traceId, useCase, elapsedMs(startNanos));
+            return buildKnowledgeFallback(knowledge, reps);
+        }
+
+        String rawUserPrompt = buildKnowledgeUserPrompt(knowledge, reps);
+        String safePrompt = piiMaskingService.mask(promptInjectionGuard.sanitize(rawUserPrompt));
+        try {
+            String text = generateText(chatBody(VIDEO_KB_SYSTEM_PROMPT, safePrompt, 0.2, 600), traceId);
+            if (text != null && !text.isBlank()) {
+                log.info("ai_trace traceId={} useCase={} latencyMs={} provider=gemini",
+                        traceId, useCase, elapsedMs(startNanos));
+                return text.trim();
+            }
+        } catch (Exception ex) {
+            log.warn("Gemini call failed for traceId={}, falling back to knowledge-base explanation: {}",
+                    traceId, ex.getMessage());
+        }
+        log.info("ai_trace traceId={} useCase={} latencyMs={} provider=fallback",
+                traceId, useCase, elapsedMs(startNanos));
+        return buildKnowledgeFallback(knowledge, reps);
+    }
+
+    String buildKnowledgeUserPrompt(VideoKnowledgeContext knowledge, List<RepResultDto> reps) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("BÀI TẬP: ").append(knowledge.exerciseNameVi())
+                .append(" (nhóm ").append(knowledge.patternNameVi()).append(")\n");
+        sb.append("Cơ chính: ").append(knowledge.primaryMusclesVi()).append('\n');
+        sb.append("Kỹ thuật chuẩn: ").append(knowledge.cuesVi()).append('\n');
+        sb.append("SỐ ĐO RULE ENGINE (").append(reps == null ? 0 : reps.size()).append(" lần lặp):\n");
+        Map<String, FaultKnowledge> detected = new LinkedHashMap<>();
+        if (reps != null) {
+            for (RepResultDto rep : reps) {
+                sb.append("- Lần ").append(rep.repIndex())
+                        .append(", ").append(String.format(Locale.US, "%.1fs", rep.durationMs() / 1000.0));
+                List<RepFaultDto> faults = rep.faults() == null ? List.of() : rep.faults();
+                if (faults.isEmpty()) {
+                    sb.append(": đạt chuẩn\n");
+                    continue;
+                }
+                sb.append(": ");
+                List<String> parts = new ArrayList<>();
+                for (RepFaultDto f : faults) {
+                    parts.add(String.format(Locale.US, "%s (đo %s%s, ngưỡng %s%s)",
+                            f.nameVi(), fmt(f.measuredValue()), unitSuffix(f.unit()),
+                            fmt(f.thresholdValue()), unitSuffix(f.unit())));
+                    FaultKnowledge k = knowledge.faultsByErrorType().get(f.errorType());
+                    if (k != null) {
+                        detected.putIfAbsent(f.errorType(), k);
+                    }
+                }
+                sb.append(String.join("; ", parts)).append('\n');
+            }
+        }
+        sb.append("KIẾN THỨC VỀ CÁC LỖI ĐÃ PHÁT HIỆN:\n");
+        if (detected.isEmpty()) {
+            sb.append("- Không có lỗi nào vượt ngưỡng.\n");
+        } else {
+            for (FaultKnowledge k : detected.values()) {
+                sb.append("- ").append(k.nameVi()).append(". Lý do: ").append(k.whyVi())
+                        .append(" Cách sửa: ").append(k.fixVi()).append('\n');
+            }
+        }
+        if (knowledge.sourceTitles() != null && !knowledge.sourceTitles().isEmpty()) {
+            sb.append("NGUỒN THAM KHẢO: ").append(String.join("; ", knowledge.sourceTitles())).append('\n');
+        }
+        sb.append("Hãy giải thích ngắn gọn cho hội viên, chỉ dựa trên số đo và kiến thức ở trên.");
+        return sb.toString();
+    }
+
+    String buildKnowledgeFallback(VideoKnowledgeContext knowledge, List<RepResultDto> reps) {
+        String name = knowledge != null ? knowledge.exerciseNameVi() : "bài tập";
+        if (reps == null || reps.isEmpty()) {
+            return "Chưa ghi nhận lần lặp hợp lệ cho bài " + name + ".";
+        }
+        long flagged = reps.stream().filter(RepResultDto::aiFlagged).count();
+        StringBuilder sb = new StringBuilder();
+        sb.append(String.format(Locale.US, "Kết quả chấm bài %s (%d lần lặp): ", name, reps.size()));
+        if (flagged == 0) {
+            sb.append("tất cả các lần lặp đều đạt biên độ và nhịp độ theo ngưỡng của bài.");
+            if (knowledge != null && knowledge.cuesVi() != null) {
+                sb.append(" Giữ kỹ thuật: ").append(knowledge.cuesVi());
+            }
+            return sb.toString();
+        }
+        sb.append(String.format(Locale.US, "%d/%d lần lặp cần điều chỉnh.", flagged, reps.size()));
+        Map<String, RepFaultDto> firstByType = new LinkedHashMap<>();
+        Map<String, Integer> countByType = new LinkedHashMap<>();
+        for (RepResultDto rep : reps) {
+            if (rep.faults() == null) {
+                continue;
+            }
+            for (RepFaultDto f : rep.faults()) {
+                firstByType.putIfAbsent(f.errorType(), f);
+                countByType.merge(f.errorType(), 1, Integer::sum);
+            }
+        }
+        for (Map.Entry<String, RepFaultDto> e : firstByType.entrySet()) {
+            RepFaultDto f = e.getValue();
+            FaultKnowledge k = knowledge != null && knowledge.faultsByErrorType() != null
+                    ? knowledge.faultsByErrorType().get(e.getKey())
+                    : null;
+            sb.append(' ').append(f.nameVi())
+                    .append(String.format(Locale.US, " (%d lần).", countByType.getOrDefault(e.getKey(), 1)));
+            if (k != null) {
+                sb.append(' ').append(k.whyVi());
+            }
+            if (f.fixVi() != null) {
+                sb.append(" Cách sửa: ").append(f.fixVi());
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String fmt(Double v) {
+        if (v == null) {
+            return "?";
+        }
+        if (Math.abs(v - Math.rint(v)) < 1e-9) {
+            return String.valueOf(v.longValue());
+        }
+        return String.format(Locale.US, "%.2f", v);
+    }
+
+    private static String unitSuffix(String unit) {
+        if (unit == null || unit.isBlank()) {
+            return "";
+        }
+        return "°".equals(unit) ? "°" : " " + unit;
+    }
+
+    private Map<String, Object> chatBody(String systemPrompt, String userPrompt, double temperature, int maxTokens) {
+        return Map.of(
+                "system_instruction", Map.of(
+                        "parts", List.of(Map.of("text", systemPrompt))
+                ),
+                "contents", List.of(Map.of(
+                        "role", "user",
+                        "parts", List.of(Map.of("text", userPrompt))
+                )),
+                "generationConfig", Map.of(
+                        "temperature", temperature,
+                        "maxOutputTokens", maxTokens
+                )
+        );
+    }
+
+    /**
+     * Gọi Gemini lần lượt theo chuỗi model. Model quá tải / hết lượt / không tồn tại (429, 404, 5xx, lỗi mạng)
+     * thì thử model kế tiếp. Lỗi khóa (400, 401, 403) thì dừng luôn vì đổi model không giúp được.
+     */
+    private String generateText(Map<String, Object> requestBody, String traceId) throws Exception {
+        Exception last = null;
+        for (String candidate : models) {
+            try {
+                String rawResponse = restClient.post()
+                        .uri(GEMINI_URL_TEMPLATE, candidate)
+                        .header(API_KEY_HEADER, apiKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(requestBody)
+                        .retrieve()
+                        .body(String.class);
+                String text = extractGeminiText(rawResponse);
+                if (text != null && !text.isBlank()) {
+                    if (!candidate.equals(model)) {
+                        log.info("ai_model_fallback traceId={} model={}", traceId, candidate);
+                    }
+                    return text;
+                }
+                last = new IllegalStateException("Gemini model " + candidate + " trả về nội dung rỗng");
+            } catch (RestClientResponseException ex) {
+                int status = ex.getStatusCode().value();
+                last = new IllegalStateException("Gemini model " + candidate + " trả HTTP " + status);
+                log.warn("ai_model_error traceId={} model={} status={}", traceId, candidate, status);
+                if (status == 400 || status == 401 || status == 403) {
+                    break;
+                }
+            } catch (Exception ex) {
+                last = new IllegalStateException("Gemini model " + candidate + " lỗi kết nối: "
+                        + ex.getClass().getSimpleName());
+                log.warn("ai_model_error traceId={} model={} error={}", traceId, candidate, ex.getClass().getSimpleName());
+            }
+        }
+        throw last != null ? last : new IllegalStateException("Không có model Gemini nào được cấu hình");
     }
 
     private String buildVideoUserPrompt(ExerciseType exercise, List<RepResultDto> reps) {

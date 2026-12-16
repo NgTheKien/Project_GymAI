@@ -22,9 +22,16 @@ public class VideoAnalysis {
     @Column(name = "member_id", nullable = false)
     private Long memberId;
 
+    /** Bộ hiển thị khung xương (SQUAT / BENCH_PRESS / DEADLIFT). Bài cụ thể nằm ở exerciseCode. */
     @Enumerated(EnumType.STRING)
     @Column(name = "exercise", nullable = false)
     private ExerciseType exercise;
+
+    @Column(name = "exercise_code")
+    private String exerciseCode;
+
+    @Column(name = "exercise_name_vi")
+    private String exerciseNameVi;
 
     @Column(name = "fps", nullable = false)
     private int fps;
@@ -89,6 +96,22 @@ public class VideoAnalysis {
 
     public void setExercise(ExerciseType exercise) {
         this.exercise = exercise;
+    }
+
+    public String getExerciseCode() {
+        return exerciseCode;
+    }
+
+    public void setExerciseCode(String exerciseCode) {
+        this.exerciseCode = exerciseCode;
+    }
+
+    public String getExerciseNameVi() {
+        return exerciseNameVi;
+    }
+
+    public void setExerciseNameVi(String exerciseNameVi) {
+        this.exerciseNameVi = exerciseNameVi;
     }
 
     public int getFps() {

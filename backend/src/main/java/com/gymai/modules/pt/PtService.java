@@ -13,6 +13,7 @@ import com.gymai.modules.user.MemberProfile;
 import com.gymai.modules.user.MemberProfileRepository;
 import com.gymai.modules.user.User;
 import com.gymai.modules.user.UserRepository;
+import com.gymai.modules.video.RepFaultCodec;
 import com.gymai.modules.video.RepResult;
 import com.gymai.modules.video.RepResultRepository;
 import com.gymai.modules.video.ReviewStatus;
@@ -20,7 +21,6 @@ import com.gymai.modules.video.VideoAnalysis;
 import com.gymai.modules.video.VideoAnalysisRepository;
 import com.gymai.modules.video.VideoDtos.FrameKeypointsDto;
 import com.gymai.modules.video.VideoDtos.RepResultDto;
-import com.gymai.modules.video.VideoRuleEngine;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -107,7 +107,7 @@ public class PtService {
         Map<Long, List<RepResultDto>> repsByVideo = new LinkedHashMap<>();
         for (RepResult rep : repResultRepository.findByVideoAnalysisIdInOrderByVideoAnalysisIdAscRepIndexAsc(videoIds)) {
             repsByVideo.computeIfAbsent(rep.getVideoAnalysisId(), k -> new ArrayList<>())
-                    .add(toRepDto(rep));
+                    .add(RepFaultCodec.toDto(rep));
         }
 
         return videos.stream()
@@ -121,7 +121,8 @@ public class PtService {
                             v.getStatus(), v.getAiFeedback(), v.getFinalFeedback(),
                             repsByVideo.getOrDefault(v.getId(), List.of()),
                             parseFrames(v.getKeypointsJson()),
-                            v.getReviewedAt(), v.getCreatedAt()
+                            v.getReviewedAt(), v.getCreatedAt(),
+                            v.getExerciseCode(), v.getExerciseNameVi()
                     );
                 })
                 .toList();
@@ -175,7 +176,7 @@ public class PtService {
         User member = userRepository.findById(saved.getMemberId()).orElse(null);
         List<RepResultDto> reps = repResultRepository.findByVideoAnalysisIdOrderByRepIndexAsc(saved.getId())
                 .stream()
-                .map(this::toRepDto)
+                .map(RepFaultCodec::toDto)
                 .toList();
 
         return new PtVideoReviewItem(
@@ -185,19 +186,8 @@ public class PtService {
                 saved.getExercise(), saved.getFps(), saved.getFrameCount(), saved.getRepCount(),
                 saved.getStatus(), saved.getAiFeedback(), saved.getFinalFeedback(),
                 reps, parseFrames(saved.getKeypointsJson()),
-                saved.getReviewedAt(), saved.getCreatedAt()
-        );
-    }
-
-    private RepResultDto toRepDto(RepResult rep) {
-        String summaryVi = VideoRuleEngine.buildRepSummaryVi(
-                rep.getRepIndex(), rep.isDepthOk(), rep.isKneeValgus(),
-                rep.isBackRounding(), rep.isAsymmetry(), rep.getDurationMs(), rep.isSlow()
-        );
-        return new RepResultDto(
-                rep.getRepIndex(), rep.isDepthOk(), rep.isKneeValgus(),
-                rep.isBackRounding(), rep.isAsymmetry(), rep.getDurationMs(),
-                rep.isSlow(), rep.isAiFlagged(), 0, summaryVi
+                saved.getReviewedAt(), saved.getCreatedAt(),
+                saved.getExerciseCode(), saved.getExerciseNameVi()
         );
     }
 

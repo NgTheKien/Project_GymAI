@@ -25,9 +25,20 @@ export interface FrameKeypoints {
 
 export interface VideoAnalyzeRequest {
   exercise: ExerciseType;
+  /** Mã bài trong kho kiến thức. Có mã thì máy chủ chấm theo ngưỡng của đúng bài đó. */
+  exerciseCode?: string;
   fps: number;
   frameCount?: number;
   frames: FrameKeypoints[];
+}
+
+export interface RepFaultItem {
+  errorType: string;
+  nameVi: string;
+  measuredValue: number | null;
+  thresholdValue: number | null;
+  unit: string | null;
+  fixVi: string | null;
 }
 
 export interface RepResultItem {
@@ -41,12 +52,15 @@ export interface RepResultItem {
   aiFlagged: boolean;
   peakFrameIndex: number;
   summaryVi: string;
+  faults?: RepFaultItem[];
 }
 
 export interface VideoAnalysisResult {
   id: number;
   memberId: number;
   exercise: ExerciseType;
+  exerciseCode?: string | null;
+  exerciseNameVi?: string | null;
   fps: number;
   frameCount: number;
   repCount: number;

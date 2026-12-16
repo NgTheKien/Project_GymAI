@@ -17,10 +17,20 @@ import { Toast, type ToastVariant } from "../../shared/components/Toast";
 import { MESSAGES, type MessageCode } from "../../shared/constants/messages";
 import type { PostureViewType } from "../posture/postureApi";
 import {
+  countChecks,
+  DEFAULT_KB_EXERCISE_CODE,
+  groupExercisesByPattern,
+  LEGACY_EXERCISE_CODES,
+  listKbExercises,
+  supportsSampleVideo,
+  type KbExercise,
+} from "./kbApi";
+import {
   analyzeVideo,
   listVideoAnalyses,
   type ExerciseType,
   type FrameKeypoints,
+  type RepFaultItem,
   type RepResultItem,
   type VideoAnalysisResult,
 } from "./videoApi";
@@ -87,6 +97,9 @@ function formatDateTimeVi(iso: string): string {
 }
 
 function getRepFaultTags(rep: RepResultItem): string[] {
+  if (rep.faults && rep.faults.length > 0) {
+    return rep.faults.map((f) => f.nameVi);
+  }
   const tags: string[] = [];
   if (!rep.depthOk) tags.push("Chưa đủ sâu");
   if (rep.kneeValgus) tags.push("Chụm gối");
@@ -94,6 +107,20 @@ function getRepFaultTags(rep: RepResultItem): string[] {
   if (rep.asymmetry) tags.push("Lệch trục");
   if (rep.isSlow) tags.push("Nhịp chậm");
   return tags;
+}
+
+function formatMeasure(value: number | null, unit: string | null): string {
+  if (value == null) return "—";
+  if (unit === "°") return `${Math.round(value)}°`;
+  if (unit === "ms") return `${(value / 1000).toFixed(1).replace(".", ",")}s`;
+  return value.toFixed(2).replace(".", ",");
+}
+
+function describeFault(fault: RepFaultItem): string {
+  const measured = formatMeasure(fault.measuredValue, fault.unit);
+  const threshold = formatMeasure(fault.thresholdValue, fault.unit);
+  const fix = fault.fixVi ? ` ${fault.fixVi}` : "";
+  return `${fault.nameVi}: đo ${measured}, ngưỡng ${threshold}.${fix}`;
 }
 
 function toRhythmItems(reps: RepResultItem[]): RepRhythmItem[] {
@@ -105,8 +132,14 @@ function toRhythmItems(reps: RepResultItem[]): RepRhythmItem[] {
   }));
 }
 
+function analysisLabel(item: VideoAnalysisResult): string {
+  return item.exerciseNameVi ?? EXERCISE_META[item.exercise]?.label ?? item.exercise;
+}
+
 export function VideoAnalysisPage() {
-  const [exercise, setExercise] = useState<ExerciseType>("SQUAT");
+  const [legacyExercise, setLegacyExercise] = useState<ExerciseType>("SQUAT");
+  const [kbExercises, setKbExercises] = useState<KbExercise[]>([]);
+  const [exerciseCode, setExerciseCode] = useState<string>(DEFAULT_KB_EXERCISE_CODE);
   const [frames, setFrames] = useState<FrameKeypoints[]>([]);
   const [result, setResult] = useState<VideoAnalysisResult | null>(null);
   const [selectedRepIndex, setSelectedRepIndex] = useState<number | null>(null);
@@ -138,7 +171,26 @@ export function VideoAnalysisPage() {
 
   useEffect(() => {
     void loadHistory();
+    listKbExercises()
+      .then((res) => {
+        if (res.data && res.data.length > 0) {
+          setKbExercises(res.data);
+        }
+      })
+      .catch(() => {
+        // Kho kiến thức chưa sẵn sàng: trang vẫn dùng được với 3 bài cũ
+      });
   }, []);
+
+  const kbReady = kbExercises.length > 0;
+  const kbGroups = useMemo(() => groupExercisesByPattern(kbExercises), [kbExercises]);
+  const selectedKb = useMemo(
+    () => kbExercises.find((e) => e.code === exerciseCode) ?? null,
+    [kbExercises, exerciseCode]
+  );
+  const exercise: ExerciseType =
+    kbReady && selectedKb ? selectedKb.replayProfile : legacyExercise;
+  const sampleSupported = !kbReady || supportsSampleVideo(selectedKb);
 
   const selectedRep = useMemo(() => {
     if (!result || selectedRepIndex === null) return null;
@@ -167,6 +219,7 @@ export function VideoAnalysisPage() {
     try {
       const res = await analyzeVideo({
         exercise: targetExercise,
+        exerciseCode: kbReady && selectedKb ? selectedKb.code : undefined,
         fps,
         frames: extractedFrames,
       });
@@ -210,14 +263,24 @@ export function VideoAnalysisPage() {
     }
   };
 
-  const handleExerciseChange = (next: ExerciseType) => {
-    if (next === exercise) return;
-    setExercise(next);
+  const clearResult = () => {
     setResult(null);
     setFrames([]);
     setSelectedRepIndex(null);
     setActiveFrame(0);
     setToast(null);
+  };
+
+  const handleExerciseChange = (next: ExerciseType) => {
+    if (next === legacyExercise) return;
+    setLegacyExercise(next);
+    clearResult();
+  };
+
+  const handleKbExerciseChange = (code: string) => {
+    if (code === exerciseCode) return;
+    setExerciseCode(code);
+    clearResult();
   };
 
   const handlePickVideo = () => {
@@ -263,15 +326,12 @@ export function VideoAnalysisPage() {
   };
 
   const handleReset = () => {
-    setResult(null);
-    setFrames([]);
-    setSelectedRepIndex(null);
-    setActiveFrame(0);
-    setToast(null);
+    clearResult();
   };
 
   const handleOpenHistoryItem = (item: VideoAnalysisResult) => {
-    setExercise(item.exercise);
+    setLegacyExercise(item.exercise);
+    setExerciseCode(item.exerciseCode ?? LEGACY_EXERCISE_CODES[item.exercise]);
     const replayFrames =
       item.frames && item.frames.length > 0
         ? item.frames
@@ -291,7 +351,22 @@ export function VideoAnalysisPage() {
   };
 
   const busy = extracting || analyzing;
-  const meta = EXERCISE_META[exercise];
+  const legacyMeta = EXERCISE_META[exercise];
+  const meta: ExerciseMeta =
+    kbReady && selectedKb
+      ? {
+          label: selectedKb.nameVi,
+          focus: legacyMeta.focus,
+          cameraView: selectedKb.cameraView,
+          angleBadge: `${
+            selectedKb.cameraView === "FRONT" ? "Góc chính diện" : "Góc nghiêng 90°"
+          } · ${selectedKb.nameVi}`,
+          cameraHint: `Đặt máy ${
+            selectedKb.cameraView === "FRONT" ? "trước mặt" : "ngang bên hông"
+          }, thấy rõ ${selectedKb.primaryJointVi.toLowerCase()} trong suốt động tác.`,
+        }
+      : legacyMeta;
+  const checkCount = kbReady && selectedKb ? countChecks(selectedKb) : 4;
   const flaggedCount = result
     ? result.reps.filter((r) => r.aiFlagged).length
     : 0;
@@ -317,26 +392,51 @@ export function VideoAnalysisPage() {
         className="gymai-posture-toolbar"
         aria-label="Chọn bài tập và nguồn video"
       >
-        <div
-          className="gymai-segmented"
-          role="group"
-          aria-label="Chọn bài tập phân tích"
-        >
-          {EXERCISES.map((ex) => (
-            <button
-              key={ex}
-              type="button"
-              className={`gymai-segmented__btn ${
-                exercise === ex ? "gymai-segmented__btn--active" : ""
-              }`}
-              aria-pressed={exercise === ex}
-              onClick={() => handleExerciseChange(ex)}
+        {kbReady ? (
+          <label className="gymai-field" style={{ minWidth: 300, margin: 0 }}>
+            <span className="gymai-label">
+              Bài tập / máy tập ({kbExercises.length} bài trong kho)
+            </span>
+            <select
+              className="gymai-input"
+              value={exerciseCode}
+              onChange={(e) => handleKbExerciseChange(e.target.value)}
               disabled={busy}
+              aria-label="Chọn bài tập trong kho kiến thức"
             >
-              {EXERCISE_META[ex].label}
-            </button>
-          ))}
-        </div>
+              {kbGroups.map((group) => (
+                <optgroup key={group.patternCode} label={group.patternNameVi}>
+                  {group.items.map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {item.nameVi}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <div
+            className="gymai-segmented"
+            role="group"
+            aria-label="Chọn bài tập phân tích"
+          >
+            {EXERCISES.map((ex) => (
+              <button
+                key={ex}
+                type="button"
+                className={`gymai-segmented__btn ${
+                  legacyExercise === ex ? "gymai-segmented__btn--active" : ""
+                }`}
+                aria-pressed={legacyExercise === ex}
+                onClick={() => handleExerciseChange(ex)}
+                disabled={busy}
+              >
+                {EXERCISE_META[ex].label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="gymai-posture-actions">
           <Button
@@ -349,14 +449,22 @@ export function VideoAnalysisPage() {
               ? `Đang trích xuất khớp (${extractProgress}%)...`
               : "Chọn video từ máy"}
           </Button>
-          <Button
-            variant="secondary"
-            onClick={handleUseSample}
-            loading={analyzing && !extracting}
-            disabled={extracting}
+          <span
+            title={
+              sampleSupported
+                ? undefined
+                : "Video mẫu chỉ có chuyển động gối, hông và khuỷu. Hãy quay video thật cho bài này."
+            }
           >
-            Dùng video mẫu thử ngay
-          </Button>
+            <Button
+              variant="secondary"
+              onClick={handleUseSample}
+              loading={analyzing && !extracting}
+              disabled={extracting || !sampleSupported}
+            >
+              Dùng video mẫu thử ngay
+            </Button>
+          </span>
           {result && (
             <Button variant="ghost" onClick={handleReset} disabled={busy}>
               Chọn lại
@@ -443,10 +551,31 @@ export function VideoAnalysisPage() {
               <p className="gymai-explainable-empty">
                 Chọn video từ máy hoặc nhấn{" "}
                 <strong>Dùng video mẫu thử ngay</strong> để xem hệ thống tách
-                từng lần lặp, phát hiện 4 lỗi kỹ thuật chuẩn (chưa đủ sâu, chụm
-                gối, cong lưng, lệch trục) và tua thẳng khung xương 2D tới đúng
-                khung hình đỉnh lỗi.
+                từng lần lặp, chấm các lỗi đã khai báo cho bài này trong kho kiến
+                thức (biên độ, chụm gối, nghiêng thân, lệch hai bên, nhịp chậm) và
+                tua thẳng khung xương 2D tới đúng khung hình đỉnh lỗi.
               </p>
+
+              {kbReady && selectedKb && (
+                <div className="gymai-explainable-section">
+                  <div className="gymai-explainable-section__head">
+                    <h3 className="gymai-explainable-section__title">
+                      Kỹ thuật chuẩn · {selectedKb.patternNameVi}
+                    </h3>
+                  </div>
+                  <p className="gymai-explainable-empty">{selectedKb.cuesVi}</p>
+                  <p className="gymai-explainable-empty">
+                    Cơ chính: {selectedKb.primaryMusclesVi}. {selectedKb.primaryJointVi}{" "}
+                    {selectedKb.repPeak === "MIN_ANGLE" ? "cần gập tới" : "cần mở tới"}{" "}
+                    {selectedKb.repPeak === "MIN_ANGLE" ? "≤" : "≥"}{" "}
+                    {Math.round(selectedKb.targetAngleDeg)}°.
+                  </p>
+                  <p className="gymai-explainable-empty" style={{ fontSize: 12 }}>
+                    Nguồn kỹ thuật: {selectedKb.techniqueSource?.title ?? "—"}. Ngưỡng:{" "}
+                    {selectedKb.thresholdSource?.title ?? "—"}.
+                  </p>
+                </div>
+              )}
 
               <div className="gymai-kpi-grid" aria-label="Thông số mặc định">
                 <article className="gymai-kpi-card">
@@ -461,7 +590,7 @@ export function VideoAnalysisPage() {
                 </article>
                 <article className="gymai-kpi-card">
                   <div className="gymai-kpi-card__label">Lỗi kiểm tra</div>
-                  <div className="gymai-kpi-card__value">4 lỗi</div>
+                  <div className="gymai-kpi-card__value">{checkCount} lỗi</div>
                   <div className="gymai-kpi-card__sub">Rule Engine + PT</div>
                 </article>
               </div>
@@ -473,7 +602,7 @@ export function VideoAnalysisPage() {
                 <div className="gymai-video-summary-card__head">
                   <div>
                     <span className="gymai-explainable-card__eyebrow">
-                      Kết quả phân tích · {EXERCISE_META[result.exercise].label}
+                      Kết quả phân tích · {analysisLabel(result)}
                     </span>
                     <h2 className="gymai-explainable-card__title">
                       Tổng quan buổi quay #{result.id}
@@ -545,6 +674,7 @@ export function VideoAnalysisPage() {
                   {result.reps.map((rep) => {
                     const isSelected = rep.repIndex === selectedRepIndex;
                     const faultTags = getRepFaultTags(rep);
+                    const faultDetails = rep.faults ?? [];
                     const durationSec = (rep.durationMs / 1000)
                       .toFixed(1)
                       .replace(".", ",");
@@ -582,6 +712,17 @@ export function VideoAnalysisPage() {
                           <p className="gymai-rep-row__summary">
                             {rep.summaryVi}
                           </p>
+
+                          {isSelected &&
+                            faultDetails.map((fault) => (
+                              <p
+                                key={fault.errorType}
+                                className="gymai-rep-row__summary"
+                                style={{ fontSize: 12, opacity: 0.85 }}
+                              >
+                                {describeFault(fault)}
+                              </p>
+                            ))}
 
                           <div className="gymai-rep-row__tags">
                             {faultTags.length === 0 ? (
@@ -623,7 +764,7 @@ export function VideoAnalysisPage() {
                     <div className="gymai-ai-feedback-box__note">
                       {result.finalFeedback
                         ? "Phản hồi đã được Huấn luyện viên xác nhận dựa trên khung xương 2D."
-                        : "Gợi ý được diễn đạt hoàn toàn từ các chỉ số góc khớp của Rule Engine, không thay thế tư vấn y khoa."}
+                        : "Gợi ý được diễn đạt từ số đo góc khớp của Rule Engine và kho kiến thức bài tập, không thay thế tư vấn y khoa."}
                     </div>
                   </div>
                 </div>
@@ -682,9 +823,7 @@ export function VideoAnalysisPage() {
                 {history.map((item) => (
                   <tr key={item.id}>
                     <td>
-                      <strong>
-                        {EXERCISE_META[item.exercise]?.label ?? item.exercise}
-                      </strong>
+                      <strong>{analysisLabel(item)}</strong>
                     </td>
                     <td className="tabular-nums">{item.repCount} lần</td>
                     <td>

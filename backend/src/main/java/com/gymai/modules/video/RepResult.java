@@ -42,6 +42,10 @@ public class RepResult {
     @Column(name = "ai_flagged", nullable = false)
     private boolean aiFlagged;
 
+    /** JSON: tóm tắt, khung hình đỉnh lỗi và danh sách lỗi chi tiết (xem RepFaultCodec). */
+    @Column(name = "faults_json", columnDefinition = "text")
+    private String faultsJson;
+
     public Long getId() {
         return id;
     }
@@ -120,5 +124,13 @@ public class RepResult {
 
     public void setAiFlagged(boolean aiFlagged) {
         this.aiFlagged = aiFlagged;
+    }
+
+    public String getFaultsJson() {
+        return faultsJson;
+    }
+
+    public void setFaultsJson(String faultsJson) {
+        this.faultsJson = faultsJson;
     }
 }
