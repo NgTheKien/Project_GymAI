@@ -41,8 +41,31 @@ public final class PtDtos {
             List<RepResultDto> reps,
             List<FrameKeypointsDto> frames,
             Instant reviewedAt,
-            Instant createdAt
-    ) {}
+            Instant createdAt,
+            String exerciseCode,
+            String exerciseNameVi
+    ) {
+        public PtVideoReviewItem(
+                Long id,
+                Long memberId,
+                String memberName,
+                String memberEmail,
+                ExerciseType exercise,
+                int fps,
+                int frameCount,
+                int repCount,
+                ReviewStatus status,
+                String aiFeedback,
+                String finalFeedback,
+                List<RepResultDto> reps,
+                List<FrameKeypointsDto> frames,
+                Instant reviewedAt,
+                Instant createdAt
+        ) {
+            this(id, memberId, memberName, memberEmail, exercise, fps, frameCount, repCount, status, aiFeedback,
+                    finalFeedback, reps, frames, reviewedAt, createdAt, null, null);
+        }
+    }
 
     public record SubmitPtReviewRequest(
             @NotNull ReviewStatus status,

@@ -39,3 +39,5 @@ gymai:
   gemini:
     api-key: ${GEMINI_API_KEY:}
     model: ${GEMINI_MODEL:gemini-2.5-flash}
+    # Danh sách model dự phòng, cách nhau bởi dấu phẩy. Model chính quá tải (503) hoặc hết lượt (429) thì thử lần lượt.
+    fallback-models: ${GEMINI_FALLBACK_MODELS:}

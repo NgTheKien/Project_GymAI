@@ -27,6 +27,15 @@ export interface PtFrameDto {
   keypoints: PtKeypoint[];
 }
 
+export interface PtRepFaultDto {
+  errorType: string;
+  nameVi: string;
+  measuredValue: number | null;
+  thresholdValue: number | null;
+  unit: string | null;
+  fixVi: string | null;
+}
+
 export interface PtRepResultDto {
   repIndex: number;
   depthOk: boolean;
@@ -38,6 +47,7 @@ export interface PtRepResultDto {
   aiFlagged: boolean;
   peakFrameIndex: number;
   summaryVi: string;
+  faults?: PtRepFaultDto[];
 }
 
 export interface AssignedMemberSummary {
@@ -58,6 +68,8 @@ export interface PtVideoReviewItem {
   memberName: string;
   memberEmail: string;
   exercise: WorkoutExerciseCode;
+  exerciseCode?: string | null;
+  exerciseNameVi?: string | null;
   fps: number;
   frameCount: number;
   repCount: number;

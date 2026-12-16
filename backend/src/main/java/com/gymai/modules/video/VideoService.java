@@ -6,6 +6,8 @@ import com.gymai.common.ErrorCode;
 import com.gymai.common.GymAiException;
 import com.gymai.modules.ai.GymAiOrchestrator;
 import com.gymai.modules.auth.AuthenticatedUser;
+import com.gymai.modules.kb.KbDtos.KbRuleBundle;
+import com.gymai.modules.kb.KbService;
 import com.gymai.modules.user.MemberProfile;
 import com.gymai.modules.user.MemberProfileRepository;
 import com.gymai.modules.user.Role;
@@ -16,11 +18,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class VideoService {
+
+    private static final Logger log = LoggerFactory.getLogger(VideoService.class);
 
     public static final String MSG_06_SENT_TO_PT =
             "MSG-06: Đã gửi kết quả phân tích cho PT duyệt thành công.";
@@ -28,6 +34,8 @@ public class VideoService {
             "MSG-10: Đã có kết quả phân tích.";
 
     private final VideoRuleEngine videoRuleEngine;
+    private final KbVideoRuleEngine kbVideoRuleEngine;
+    private final KbService kbService;
     private final GymAiOrchestrator aiOrchestrator;
     private final VideoAnalysisRepository videoAnalysisRepository;
     private final RepResultRepository repResultRepository;
@@ -39,6 +47,8 @@ public class VideoService {
 
     public VideoService(
             VideoRuleEngine videoRuleEngine,
+            KbVideoRuleEngine kbVideoRuleEngine,
+            KbService kbService,
             GymAiOrchestrator aiOrchestrator,
             VideoAnalysisRepository videoAnalysisRepository,
             RepResultRepository repResultRepository,
@@ -46,6 +56,8 @@ public class VideoService {
             ObjectMapper objectMapper
     ) {
         this.videoRuleEngine = videoRuleEngine;
+        this.kbVideoRuleEngine = kbVideoRuleEngine;
+        this.kbService = kbService;
         this.aiOrchestrator = aiOrchestrator;
         this.videoAnalysisRepository = videoAnalysisRepository;
         this.repResultRepository = repResultRepository;
@@ -55,8 +67,26 @@ public class VideoService {
 
     @Transactional
     public AnalyzeVideoOutcome analyze(Long memberId, AnalyzeVideoRequest request) {
-        List<RepResultDto> repDtos = videoRuleEngine.evaluate(request);
-        String aiFeedback = aiOrchestrator.explainVideo(request.exercise(), repDtos);
+        boolean useKnowledgeBase = request.exerciseCode() != null && !request.exerciseCode().isBlank();
+
+        List<RepResultDto> repDtos;
+        String aiFeedback;
+        ExerciseType replayProfile;
+        String exerciseCode = null;
+        String exerciseNameVi = null;
+
+        if (useKnowledgeBase) {
+            KbRuleBundle bundle = kbService.requireRuleBundle(request.exerciseCode());
+            repDtos = kbVideoRuleEngine.evaluate(request, bundle.profile());
+            aiFeedback = aiOrchestrator.explainVideoWithKnowledge(bundle.knowledge(), repDtos);
+            replayProfile = bundle.profile().replayProfile();
+            exerciseCode = bundle.profile().exerciseCode();
+            exerciseNameVi = bundle.profile().exerciseNameVi();
+        } else {
+            repDtos = videoRuleEngine.evaluate(request);
+            aiFeedback = aiOrchestrator.explainVideo(request.exercise(), repDtos);
+            replayProfile = request.exercise();
+        }
 
         boolean hasTrainer = memberProfileRepository.findById(memberId)
                 .map(MemberProfile::getTrainerId)
@@ -67,7 +97,9 @@ public class VideoService {
 
         VideoAnalysis analysis = new VideoAnalysis();
         analysis.setMemberId(memberId);
-        analysis.setExercise(request.exercise());
+        analysis.setExercise(replayProfile);
+        analysis.setExerciseCode(exerciseCode);
+        analysis.setExerciseNameVi(exerciseNameVi);
         analysis.setFps(request.fps());
         analysis.setFrameCount(request.frameCount());
         analysis.setKeypointsJson(toJson(request.frames()));
@@ -90,9 +122,14 @@ public class VideoService {
             entity.setDurationMs(dto.durationMs());
             entity.setSlow(dto.isSlow());
             entity.setAiFlagged(dto.aiFlagged());
+            entity.setFaultsJson(RepFaultCodec.encode(dto));
             repEntities.add(entity);
         }
         repResultRepository.saveAll(repEntities);
+
+        long flagged = repDtos.stream().filter(RepResultDto::aiFlagged).count();
+        log.info("video_analysis id={} memberId={} exerciseCode={} replay={} reps={} flagged={} status={}",
+                saved.getId(), memberId, exerciseCode, replayProfile, repDtos.size(), flagged, status);
 
         VideoAnalysisResponse response = new VideoAnalysisResponse(
                 saved.getId(),
@@ -107,7 +144,9 @@ public class VideoService {
                 saved.isInEvalSet(),
                 repDtos,
                 request.frames(),
-                saved.getCreatedAt()
+                saved.getCreatedAt(),
+                saved.getExerciseCode(),
+                saved.getExerciseNameVi()
         );
         return new AnalyzeVideoOutcome(response, message);
     }
@@ -139,7 +178,7 @@ public class VideoService {
         Map<Long, List<RepResultDto>> repsByVideoId = new LinkedHashMap<>();
         for (RepResult rep : allReps) {
             repsByVideoId.computeIfAbsent(rep.getVideoAnalysisId(), k -> new ArrayList<>())
-                    .add(toRepDto(rep));
+                    .add(RepFaultCodec.toDto(rep));
         }
 
         return analyses.stream()
@@ -156,33 +195,11 @@ public class VideoService {
                         a.isInEvalSet(),
                         repsByVideoId.getOrDefault(a.getId(), List.of()),
                         List.of(),
-                        a.getCreatedAt()
+                        a.getCreatedAt(),
+                        a.getExerciseCode(),
+                        a.getExerciseNameVi()
                 ))
                 .toList();
-    }
-
-    private RepResultDto toRepDto(RepResult rep) {
-        String summaryVi = VideoRuleEngine.buildRepSummaryVi(
-                rep.getRepIndex(),
-                rep.isDepthOk(),
-                rep.isKneeValgus(),
-                rep.isBackRounding(),
-                rep.isAsymmetry(),
-                rep.getDurationMs(),
-                rep.isSlow()
-        );
-        return new RepResultDto(
-                rep.getRepIndex(),
-                rep.isDepthOk(),
-                rep.isKneeValgus(),
-                rep.isBackRounding(),
-                rep.isAsymmetry(),
-                rep.getDurationMs(),
-                rep.isSlow(),
-                rep.isAiFlagged(),
-                0,
-                summaryVi
-        );
     }
 
     private String toJson(Object value) {

@@ -7,6 +7,10 @@ import { EXERCISE_LABELS } from "../workout/workoutApi";
 import { ptApi, type PtVideoReviewItem, type VideoReviewStatus } from "./ptApi";
 import { PtSkeletonCanvas } from "./PtSkeletonCanvas";
 
+function reviewLabel(item: PtVideoReviewItem): string {
+  return item.exerciseNameVi ?? EXERCISE_LABELS[item.exercise] ?? item.exercise;
+}
+
 export function TrainerReviewsPage() {
   const [reviews, setReviews] = useState<PtVideoReviewItem[]>([]);
   const [filter, setFilter] = useState<"ALL" | VideoReviewStatus>("ALL");
@@ -100,7 +104,7 @@ export function TrainerReviewsPage() {
                     </span>
                   </div>
                   <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-                    {EXERCISE_LABELS[item.exercise] ?? item.exercise} · {item.repCount} rep
+                    {reviewLabel(item)} · {item.repCount} rep
                   </div>
                 </button>
               );
@@ -113,7 +117,7 @@ export function TrainerReviewsPage() {
                 PHIÊN #{activeItem.id} · {activeItem.memberName} ({activeItem.memberEmail})
               </div>
               <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
-                {EXERCISE_LABELS[activeItem.exercise] ?? activeItem.exercise} · {activeItem.repCount} rep
+                {reviewLabel(activeItem)} · {activeItem.repCount} rep
               </h2>
             </div>
 
@@ -132,13 +136,21 @@ export function TrainerReviewsPage() {
                   style={{
                     padding: "10px 12px", borderRadius: 10, background: "var(--bg-surface)",
                     border: "1px solid var(--border-subtle)", fontSize: 13,
-                    display: "flex", justifyContent: "space-between", gap: 8,
+                    display: "flex", flexDirection: "column", gap: 6,
                   }}
                 >
-                  <span>{rep.summaryVi}</span>
-                  <span className={`gymai-chip gymai-chip--${rep.aiFlagged ? "warning" : "success"}`}>
-                    {rep.aiFlagged ? "Cần lưu ý" : "Đạt chuẩn"}
-                  </span>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                    <span>{rep.summaryVi}</span>
+                    <span className={`gymai-chip gymai-chip--${rep.aiFlagged ? "warning" : "success"}`}>
+                      {rep.aiFlagged ? "Cần lưu ý" : "Đạt chuẩn"}
+                    </span>
+                  </div>
+                  {(rep.faults ?? []).map((fault) => (
+                    <span key={fault.errorType} style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                      {fault.nameVi}: đo {fault.measuredValue ?? "—"}{fault.unit === "°" ? "°" : ` ${fault.unit ?? ""}`}, ngưỡng{" "}
+                      {fault.thresholdValue ?? "—"}{fault.unit === "°" ? "°" : ` ${fault.unit ?? ""}`}
+                    </span>
+                  ))}
                 </div>
               ))}
             </div>
