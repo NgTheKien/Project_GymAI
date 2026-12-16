@@ -1,0 +1,654 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type {
+  ExerciseType,
+  FrameKeypoints,
+  Keypoint,
+  RepResultItem,
+} from "../../modules/video/videoApi";
+
+export interface SkeletonReplayProps {
+  frames: FrameKeypoints[];
+  fps?: number;
+  exercise: ExerciseType;
+  activeFrame?: number;
+  onFrameChange?: (frameIndex: number) => void;
+  selectedRep?: RepResultItem | null;
+}
+
+const SKELETON_CONNECTIONS: ReadonlyArray<[number, number]> = [
+  [0, 7],
+  [0, 8],
+  [11, 12],
+  [11, 23],
+  [12, 24],
+  [23, 24],
+  [11, 13],
+  [13, 15],
+  [15, 19],
+  [12, 14],
+  [14, 16],
+  [16, 20],
+  [23, 25],
+  [25, 27],
+  [27, 29],
+  [27, 31],
+  [24, 26],
+  [26, 28],
+  [28, 30],
+  [28, 32],
+];
+
+const CORE_JOINTS = new Set([
+  0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28,
+]);
+
+const EXERCISE_LABEL: Record<ExerciseType, string> = {
+  SQUAT: "Squat",
+  BENCH_PRESS: "Bench Press",
+  DEADLIFT: "Deadlift",
+};
+
+function calcAngleDeg(a?: Keypoint, b?: Keypoint, c?: Keypoint): number | null {
+  if (!a || !b || !c) return null;
+  const v1x = a.x - b.x;
+  const v1y = a.y - b.y;
+  const v2x = c.x - b.x;
+  const v2y = c.y - b.y;
+  const mag1 = Math.hypot(v1x, v1y);
+  const mag2 = Math.hypot(v2x, v2y);
+  if (mag1 < 1e-5 || mag2 < 1e-5) return null;
+  const cos = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (mag1 * mag2)));
+  return Math.round((Math.acos(cos) * 180) / Math.PI);
+}
+
+function calcTorsoLeanDeg(
+  ls?: Keypoint,
+  rs?: Keypoint,
+  lh?: Keypoint,
+  rh?: Keypoint
+): number | null {
+  if (!ls || !rs || !lh || !rh) return null;
+  const sx = (ls.x + rs.x) / 2;
+  const sy = (ls.y + rs.y) / 2;
+  const hx = (lh.x + rh.x) / 2;
+  const hy = (lh.y + rh.y) / 2;
+  const dx = sx - hx;
+  const dy = hy - sy; // upward vertical
+  if (Math.hypot(dx, dy) < 1e-5) return null;
+  const rad = Math.atan2(Math.abs(dx), Math.max(1e-5, Math.abs(dy)));
+  return Math.round((rad * 180) / Math.PI);
+}
+
+interface LiveJointMetrics {
+  primaryLabel: string;
+  primaryValue: string;
+  secondaryLabel: string;
+  secondaryValue: string;
+}
+
+function computeLiveMetrics(
+  frame: FrameKeypoints | undefined,
+  exercise: ExerciseType
+): LiveJointMetrics {
+  if (!frame || frame.keypoints.length === 0) {
+    return {
+      primaryLabel: "Góc khớp",
+      primaryValue: "—",
+      secondaryLabel: "Trục thân",
+      secondaryValue: "—",
+    };
+  }
+
+  const byIndex = new Map<number, Keypoint>();
+  for (const kp of frame.keypoints) {
+    byIndex.set(kp.index, kp);
+  }
+
+  if (exercise === "BENCH_PRESS") {
+    const leftElbow = calcAngleDeg(
+      byIndex.get(11),
+      byIndex.get(13),
+      byIndex.get(15)
+    );
+    const rightElbow = calcAngleDeg(
+      byIndex.get(12),
+      byIndex.get(14),
+      byIndex.get(16)
+    );
+    return {
+      primaryLabel: "Khuỷu trái",
+      primaryValue: leftElbow !== null ? `${leftElbow}°` : "—",
+      secondaryLabel: "Khuỷu phải",
+      secondaryValue: rightElbow !== null ? `${rightElbow}°` : "—",
+    };
+  }
+
+  const kneeAngle = calcAngleDeg(
+    byIndex.get(23),
+    byIndex.get(25),
+    byIndex.get(27)
+  );
+  const hipAngle = calcAngleDeg(
+    byIndex.get(11),
+    byIndex.get(23),
+    byIndex.get(25)
+  );
+  const torsoLean = calcTorsoLeanDeg(
+    byIndex.get(11),
+    byIndex.get(12),
+    byIndex.get(23),
+    byIndex.get(24)
+  );
+
+  if (exercise === "DEADLIFT") {
+    return {
+      primaryLabel: "Góc hông",
+      primaryValue: hipAngle !== null ? `${hipAngle}°` : "—",
+      secondaryLabel: "Nghiêng thân",
+      secondaryValue: torsoLean !== null ? `${torsoLean}°` : "—",
+    };
+  }
+
+  return {
+    primaryLabel: "Góc gối",
+    primaryValue: kneeAngle !== null ? `${kneeAngle}°` : "—",
+    secondaryLabel: "Góc hông",
+    secondaryValue: hipAngle !== null ? `${hipAngle}°` : "—",
+  };
+}
+
+function drawFaultPill(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  text: string,
+  canvasWidth: number
+) {
+  ctx.save();
+  ctx.font = "600 12px 'Be Vietnam Pro', system-ui, sans-serif";
+  const textW = ctx.measureText(text).width;
+  const pillW = textW + 16;
+  const pillH = 24;
+  const pillX = Math.min(Math.max(12, x - pillW / 2), canvasWidth - pillW - 12);
+  const pillY = Math.max(12, y);
+
+  ctx.fillStyle = "rgba(11, 12, 14, 0.92)";
+  ctx.strokeStyle = "#ff5a1f";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(pillX, pillY, pillW, pillH, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+  ctx.restore();
+}
+
+function drawGlowRing(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255, 90, 31, 0.18)";
+  ctx.fill();
+  ctx.strokeStyle = "#ff5a1f";
+  ctx.lineWidth = 2.6;
+  ctx.shadowColor = "rgba(255, 90, 31, 0.9)";
+  ctx.shadowBlur = 16;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.setLineDash([4, 4]);
+  ctx.arc(cx, cy, radius + 7, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255, 190, 140, 0.85)";
+  ctx.lineWidth = 1.3;
+  ctx.shadowBlur = 0;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSkeletonFrame(
+  canvas: HTMLCanvasElement,
+  frame: FrameKeypoints | undefined,
+  selectedRep: RepResultItem | null | undefined
+) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const width = canvas.width;
+  const height = canvas.height;
+
+  // 1. Deep Obsidian stage (#0b0c0e)
+  ctx.fillStyle = "#0b0c0e";
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle biomechanical grid
+  ctx.save();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+  ctx.lineWidth = 1;
+  const gridStep = 40;
+  for (let x = gridStep; x < width; x += gridStep) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  }
+  for (let y = gridStep; y < height; y += gridStep) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+
+  // Floor reference & vertical center plumb line
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+  ctx.beginPath();
+  ctx.moveTo(24, height * 0.93);
+  ctx.lineTo(width - 24, height * 0.93);
+  ctx.stroke();
+
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+  ctx.beginPath();
+  ctx.moveTo(width / 2, 20);
+  ctx.lineTo(width / 2, height * 0.93);
+  ctx.stroke();
+  ctx.restore();
+
+  if (!frame || frame.keypoints.length === 0) return;
+
+  const byIndex = new Map<number, Keypoint>();
+  for (const kp of frame.keypoints) {
+    byIndex.set(kp.index, kp);
+  }
+
+  const padX = width * 0.08;
+  const padY = height * 0.06;
+  const drawW = width - padX * 2;
+  const drawH = height - padY * 2;
+  const toPx = (kp: Keypoint) => ({
+    x: padX + kp.x * drawW,
+    y: padY + kp.y * drawH,
+  });
+
+  const hasFault = Boolean(
+    selectedRep &&
+      (selectedRep.kneeValgus ||
+        selectedRep.backRounding ||
+        !selectedRep.depthOk ||
+        selectedRep.asymmetry)
+  );
+
+  // 2. Base skeleton connections
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const [aIdx, bIdx] of SKELETON_CONNECTIONS) {
+    const a = byIndex.get(aIdx);
+    const b = byIndex.get(bIdx);
+    if (!a || !b) continue;
+    if ((a.visibility ?? 1) < 0.2 || (b.visibility ?? 1) < 0.2) continue;
+
+    const p1 = toPx(a);
+    const p2 = toPx(b);
+
+    // Soft outer halo
+    ctx.beginPath();
+    ctx.strokeStyle = hasFault
+      ? "rgba(255, 90, 31, 0.24)"
+      : "rgba(74, 222, 128, 0.24)";
+    ctx.lineWidth = 7;
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+
+    // Crisp bone line
+    ctx.beginPath();
+    ctx.strokeStyle = hasFault ? "rgba(244, 244, 245, 0.88)" : "#4ade80";
+    ctx.lineWidth = 2.8;
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 3. Flame Orange (#ff5a1f) fault joint highlights for selectedRep
+  if (selectedRep) {
+    const ls = byIndex.get(11);
+    const rs = byIndex.get(12);
+    const lh = byIndex.get(23);
+    const rh = byIndex.get(24);
+    const lk = byIndex.get(25);
+    const rk = byIndex.get(26);
+
+    if (selectedRep.kneeValgus && (lk || rk)) {
+      if (lk) {
+        const p = toPx(lk);
+        drawGlowRing(ctx, p.x, p.y, 20);
+      }
+      if (rk) {
+        const p = toPx(rk);
+        drawGlowRing(ctx, p.x, p.y, 20);
+      }
+      const anchor = lk && rk
+        ? { x: (toPx(lk).x + toPx(rk).x) / 2, y: Math.min(toPx(lk).y, toPx(rk).y) - 48 }
+        : { x: toPx((lk ?? rk)!).x, y: toPx((lk ?? rk)!).y - 48 };
+      drawFaultPill(ctx, anchor.x, anchor.y, "Chụm gối (Knee Valgus)", width);
+    }
+
+    if (selectedRep.backRounding && ls && rs && lh && rh) {
+      const midShoulder = {
+        x: (toPx(ls).x + toPx(rs).x) / 2,
+        y: (toPx(ls).y + toPx(rs).y) / 2,
+      };
+      const midHip = {
+        x: (toPx(lh).x + toPx(rh).x) / 2,
+        y: (toPx(lh).y + toPx(rh).y) / 2,
+      };
+      ctx.save();
+      ctx.beginPath();
+      ctx.strokeStyle = "#ff5a1f";
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.shadowColor = "rgba(255, 90, 31, 0.95)";
+      ctx.shadowBlur = 18;
+      ctx.moveTo(midShoulder.x, midShoulder.y);
+      ctx.lineTo(midHip.x, midHip.y);
+      ctx.stroke();
+      ctx.restore();
+
+      drawFaultPill(
+        ctx,
+        (midShoulder.x + midHip.x) / 2,
+        Math.min(midShoulder.y, midHip.y) - 34,
+        "Cong lưng (Back Rounding)",
+        width
+      );
+    }
+
+    if (!selectedRep.depthOk && lh && lk) {
+      const pHip = toPx(lh);
+      const pKnee = toPx(lk);
+      // Highlight hip-knee depth arc & horizontal knee plane
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = "#ff5a1f";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pKnee.x - 44, pKnee.y);
+      ctx.lineTo(pKnee.x + 44, pKnee.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const midY = (pHip.y + pKnee.y) / 2;
+      ctx.beginPath();
+      ctx.strokeStyle = "#ff5a1f";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "rgba(255, 90, 31, 0.85)";
+      ctx.shadowBlur = 12;
+      ctx.arc(pKnee.x, pKnee.y, 28, -Math.PI * 0.85, -Math.PI * 0.15);
+      ctx.stroke();
+      ctx.restore();
+
+      drawGlowRing(ctx, pHip.x, pHip.y, 16);
+      drawFaultPill(ctx, pHip.x, midY - 46, "Chưa đủ sâu (Shallow Depth)", width);
+    }
+
+    if (selectedRep.asymmetry && ls && rs && lh && rh) {
+      const pLs = toPx(ls);
+      const pRs = toPx(rs);
+      const pLh = toPx(lh);
+      const pRh = toPx(rh);
+
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.min(pLs.x, pRs.x) - 20, (pLs.y + pRs.y) / 2);
+      ctx.lineTo(Math.max(pLs.x, pRs.x) + 20, (pLs.y + pRs.y) / 2);
+      ctx.stroke();
+      ctx.restore();
+
+      drawGlowRing(ctx, pLs.x, pLs.y, 15);
+      drawGlowRing(ctx, pRs.x, pRs.y, 15);
+      drawGlowRing(ctx, pLh.x, pLh.y, 14);
+      drawGlowRing(ctx, pRh.x, pRh.y, 14);
+      drawFaultPill(
+        ctx,
+        (pLs.x + pRs.x) / 2,
+        Math.min(pLs.y, pRs.y) - 42,
+        "Lệch trục hai bên (Asymmetry)",
+        width
+      );
+    }
+  }
+
+  // 4. Keypoint joint nodes
+  ctx.save();
+  for (const kp of frame.keypoints) {
+    if ((kp.visibility ?? 1) < 0.25) continue;
+    const p = toPx(kp);
+    const isCore = CORE_JOINTS.has(kp.index);
+    const r = isCore ? 4.8 : 2.6;
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r + 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = hasFault
+      ? "rgba(255, 90, 31, 0.35)"
+      : "rgba(74, 222, 128, 0.32)";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = isCore ? (hasFault ? "#ff5a1f" : "#4ade80") : "#a1a1aa";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, isCore ? 2 : 1, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function SkeletonReplay({
+  frames,
+  fps = 10,
+  exercise,
+  activeFrame,
+  onFrameChange,
+  selectedRep = null,
+}: SkeletonReplayProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [internalFrame, setInternalFrame] = useState<number>(activeFrame ?? 0);
+  const [playing, setPlaying] = useState<boolean>(false);
+  const [speed, setSpeed] = useState<0.5 | 1>(1);
+
+  const totalFrames = frames.length;
+  const maxIndex = Math.max(0, totalFrames - 1);
+  const currentFrameIdx = Math.min(
+    maxIndex,
+    Math.max(0, activeFrame ?? internalFrame)
+  );
+
+  // Innovation #1: When user clicks a Rep in RepRhythmBar or Rep list,
+  // immediately pause and jump straight to selectedRep.peakFrameIndex.
+  useEffect(() => {
+    if (!selectedRep || totalFrames === 0) return;
+    const target = Math.min(maxIndex, Math.max(0, selectedRep.peakFrameIndex));
+    setPlaying(false);
+    setInternalFrame(target);
+    onFrameChange?.(target);
+  }, [selectedRep?.repIndex, selectedRep?.peakFrameIndex, maxIndex, totalFrames]);
+
+  // Sync controlled activeFrame changes
+  useEffect(() => {
+    if (activeFrame !== undefined) {
+      setInternalFrame(Math.min(maxIndex, Math.max(0, activeFrame)));
+    }
+  }, [activeFrame, maxIndex]);
+
+  // Playback timer
+  useEffect(() => {
+    if (!playing || totalFrames <= 1) return;
+    const intervalMs = Math.max(40, Math.round(1000 / (fps * speed)));
+    const timer = window.setInterval(() => {
+      setInternalFrame((prev) => {
+        const next = (prev + 1) % totalFrames;
+        onFrameChange?.(next);
+        return next;
+      });
+    }, intervalMs);
+
+    return () => window.clearInterval(timer);
+  }, [playing, fps, speed, totalFrames, onFrameChange]);
+
+  const currentFrame = frames[currentFrameIdx];
+
+  // Redraw canvas whenever frame or selectedRep changes
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    drawSkeletonFrame(canvasRef.current, currentFrame, selectedRep);
+  }, [currentFrame, selectedRep]);
+
+  const metrics = useMemo(
+    () => computeLiveMetrics(currentFrame, exercise),
+    [currentFrame, exercise]
+  );
+
+  const handleScrub = (nextIdx: number) => {
+    setPlaying(false);
+    setInternalFrame(nextIdx);
+    onFrameChange?.(nextIdx);
+  };
+
+  const currentSec = (currentFrameIdx / Math.max(1, fps))
+    .toFixed(1)
+    .replace(".", ",");
+  const totalSec = (Math.max(0, totalFrames - 1) / Math.max(1, fps))
+    .toFixed(1)
+    .replace(".", ",");
+
+  return (
+    <div
+      className="gymai-skeleton-replay"
+      data-exercise={exercise}
+      data-active-frame={currentFrameIdx}
+    >
+      <div className="gymai-skeleton-replay__stage">
+        {/* Top HUD overlay */}
+        <div className="gymai-skeleton-replay__hud-top">
+          <span className="gymai-skeleton-replay__pill">
+            <span className="gymai-skeleton-replay__dot" aria-hidden="true" />
+            <span>
+              SkeletonReplay 2D · {EXERCISE_LABEL[exercise]}
+            </span>
+          </span>
+
+          {selectedRep && (
+            <span className="gymai-skeleton-replay__rep-tag tabular-nums">
+              Lần {selectedRep.repIndex} · Frame {selectedRep.peakFrameIndex + 1}
+            </span>
+          )}
+        </div>
+
+        <canvas
+          ref={canvasRef}
+          width={560}
+          height={420}
+          className="gymai-skeleton-replay__canvas"
+          aria-label={`Trình phát khung xương 2D bài ${EXERCISE_LABEL[exercise]}`}
+        />
+
+        {/* Live Joint Angle HUD */}
+        <div
+          className="gymai-skeleton-replay__angle-hud"
+          aria-label="Chỉ số góc khớp trực tiếp"
+        >
+          <div className="gymai-skeleton-replay__angle-item">
+            <span className="gymai-skeleton-replay__angle-label">
+              {metrics.primaryLabel}
+            </span>
+            <span className="gymai-skeleton-replay__angle-val tabular-nums">
+              {metrics.primaryValue}
+            </span>
+          </div>
+          <div className="gymai-skeleton-replay__angle-item">
+            <span className="gymai-skeleton-replay__angle-label">
+              {metrics.secondaryLabel}
+            </span>
+            <span className="gymai-skeleton-replay__angle-val tabular-nums">
+              {metrics.secondaryValue}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Player Controls */}
+      <div className="gymai-skeleton-replay__controls">
+        <div className="gymai-skeleton-replay__control-row">
+          <button
+            type="button"
+            className="gymai-skeleton-replay__play-btn"
+            onClick={() => setPlaying((prev) => !prev)}
+            disabled={totalFrames <= 1}
+            aria-label={playing ? "Tạm dừng khung xương" : "Phát khung xương"}
+          >
+            {playing ? "Tạm dừng" : "Phát"}
+          </button>
+
+          <div
+            className="gymai-skeleton-replay__speed"
+            role="group"
+            aria-label="Tốc độ phát khung xương"
+          >
+            <button
+              type="button"
+              className={`gymai-skeleton-replay__speed-btn ${
+                speed === 0.5 ? "gymai-skeleton-replay__speed-btn--active" : ""
+              }`}
+              aria-pressed={speed === 0.5}
+              onClick={() => setSpeed(0.5)}
+            >
+              0.5x
+            </button>
+            <button
+              type="button"
+              className={`gymai-skeleton-replay__speed-btn ${
+                speed === 1 ? "gymai-skeleton-replay__speed-btn--active" : ""
+              }`}
+              aria-pressed={speed === 1}
+              onClick={() => setSpeed(1)}
+            >
+              1x
+            </button>
+          </div>
+
+          <span className="gymai-skeleton-replay__frame-meta tabular-nums">
+            Frame {totalFrames > 0 ? currentFrameIdx + 1 : 0} / {totalFrames} ·{" "}
+            {currentSec}s / {totalSec}s
+          </span>
+        </div>
+
+        <input
+          type="range"
+          min={0}
+          max={maxIndex}
+          value={currentFrameIdx}
+          onChange={(e) => handleScrub(Number(e.target.value))}
+          disabled={totalFrames <= 1}
+          className="gymai-skeleton-replay__scrubber"
+          aria-label="Thanh tua từng khung hình khung xương"
+        />
+      </div>
+    </div>
+  );
+}

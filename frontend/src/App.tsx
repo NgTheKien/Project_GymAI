@@ -1,0 +1,207 @@
+import { lazy, Suspense, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import type { UserRole } from "./modules/auth/authApi";
+import { AuthProvider, useAuth } from "./modules/auth/AuthContext";
+import { LandingPage } from "./modules/auth/LandingPage";
+import { LoginPage } from "./modules/auth/LoginPage";
+import { RegisterPage } from "./modules/auth/RegisterPage";
+import { getHomeRouteForRole } from "./modules/auth/roleRoutes";
+import { ModernMotionEffects } from "./shared/components/ModernMotionEffects";
+import { LocaleProvider } from "./shared/i18n/LocaleContext";
+
+const TrainingAtlasPage = lazy(() =>
+  import("./modules/atlas/TrainingAtlasPage").then((m) => ({ default: m.TrainingAtlasPage }))
+);
+const ProfilePage = lazy(() =>
+  import("./modules/auth/ProfilePage").then((m) => ({ default: m.ProfilePage }))
+);
+const PosturePage = lazy(() =>
+  import("./modules/posture/PosturePage").then((m) => ({ default: m.PosturePage }))
+);
+const VideoAnalysisPage = lazy(() =>
+  import("./modules/video/VideoAnalysisPage").then((m) => ({ default: m.VideoAnalysisPage }))
+);
+const WorkoutLogsPage = lazy(() =>
+  import("./modules/workout/WorkoutLogsPage").then((m) => ({ default: m.WorkoutLogsPage }))
+);
+const ProgressPage = lazy(() =>
+  import("./modules/progress/ProgressPage").then((m) => ({ default: m.ProgressPage }))
+);
+const AlertsPage = lazy(() =>
+  import("./modules/progress/AlertsPage").then((m) => ({ default: m.AlertsPage }))
+);
+const TrainerDashboardPage = lazy(() =>
+  import("./modules/pt/TrainerDashboardPage").then((m) => ({ default: m.TrainerDashboardPage }))
+);
+const TrainerMembersPage = lazy(() =>
+  import("./modules/pt/TrainerMembersPage").then((m) => ({ default: m.TrainerMembersPage }))
+);
+const TrainerReviewsPage = lazy(() =>
+  import("./modules/pt/TrainerReviewsPage").then((m) => ({ default: m.TrainerReviewsPage }))
+);
+const PtBlindLabelingPage = lazy(() =>
+  import("./modules/pt/PtBlindLabelingPage").then((m) => ({ default: m.PtBlindLabelingPage }))
+);
+const AdminUsersPage = lazy(() =>
+  import("./modules/admin/AdminUsersPage").then((m) => ({ default: m.AdminUsersPage }))
+);
+const AdminDashboardPage = lazy(() =>
+  import("./modules/admin/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage }))
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="gymai-route-loader" role="status" aria-live="polite">
+      <span className="gymai-route-loader__spinner" aria-hidden="true" />
+      <span>Đang tải giao diện...</span>
+    </div>
+  );
+}
+
+function ProtectedRoute({
+  allowedRoles,
+  children,
+}: {
+  allowedRoles: UserRole[];
+  children: ReactNode;
+}) {
+  const { token, user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className="gymai-auth-page" style={{ color: "var(--text-secondary)" }}>
+        Đang tải thông tin tài khoản...
+      </div>
+    );
+  }
+
+  if (!token || !user) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  if (!allowedRoles.includes(user.role)) {
+    return <Navigate to={getHomeRouteForRole(user.role)} replace />;
+  }
+
+  return <>{children}</>;
+}
+
+export function App() {
+  return (
+    <LocaleProvider>
+      <AuthProvider>
+        <BrowserRouter>
+        <ModernMotionEffects />
+        <Suspense fallback={<RouteLoadingFallback />}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/atlas" element={<TrainingAtlasPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+
+          <Route
+            path="/member/profile"
+            element={
+              <ProtectedRoute allowedRoles={["MEMBER", "TRAINER", "ADMIN"]}>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/app/profile" element={<Navigate to="/member/profile" replace />} />
+
+          <Route
+            path="/member/posture"
+            element={
+              <ProtectedRoute allowedRoles={["MEMBER"]}>
+                <PosturePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/app/posture" element={<Navigate to="/member/posture" replace />} />
+
+          <Route
+            path="/member/video"
+            element={
+              <ProtectedRoute allowedRoles={["MEMBER"]}>
+                <VideoAnalysisPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/app/video" element={<Navigate to="/member/video" replace />} />
+
+          <Route
+            path="/app/logs"
+            element={
+              <ProtectedRoute allowedRoles={["MEMBER"]}>
+                <WorkoutLogsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/member/logs" element={<Navigate to="/app/logs" replace />} />
+
+          <Route
+            path="/app/progress"
+            element={
+              <ProtectedRoute allowedRoles={["MEMBER"]}>
+                <ProgressPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/member/progress" element={<Navigate to="/app/progress" replace />} />
+
+          <Route
+            path="/app/alerts"
+            element={
+              <ProtectedRoute allowedRoles={["MEMBER"]}>
+                <AlertsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/member/alerts" element={<Navigate to="/app/alerts" replace />} />
+
+          <Route
+            path="/pt/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={["TRAINER"]}>
+                <TrainerDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/pt/members" element={<ProtectedRoute allowedRoles={["TRAINER"]}><TrainerMembersPage /></ProtectedRoute>} />
+          <Route path="/pt/reviews" element={<ProtectedRoute allowedRoles={["TRAINER"]}><TrainerReviewsPage /></ProtectedRoute>} />
+          <Route path="/pt/labels" element={<ProtectedRoute allowedRoles={["TRAINER"]}><PtBlindLabelingPage /></ProtectedRoute>} />
+
+          <Route
+            path="/admin/users"
+            element={
+              <ProtectedRoute allowedRoles={["ADMIN"]}>
+                <AdminUsersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/assignments"
+            element={
+              <ProtectedRoute allowedRoles={["ADMIN"]}>
+                <AdminUsersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={["ADMIN"]}>
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </AuthProvider>
+    </LocaleProvider>
+  );
+}
