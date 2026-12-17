@@ -1,3 +1,4 @@
+import { MemberQuickSummaryBar } from "./MemberQuickSummaryBar";
 import { MetCalorieCalculatorCard } from "./MetCalorieCalculatorCard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -1080,6 +1081,8 @@ export function WorkoutLogsPage() {
       )}
     
       <div style={{ marginTop: 20 }}><MetCalorieCalculatorCard /></div>
+    
+      <div style={{ marginTop: 20 }}><MemberQuickSummaryBar /></div>
     </AppShell>
   );
 }

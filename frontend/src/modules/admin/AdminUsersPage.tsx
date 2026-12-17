@@ -1,3 +1,4 @@
+import { AdminAuditFilterCard } from "./AdminAuditFilterCard";
 import { AdminWorkspaceEnhancer } from "./AdminWorkspaceEnhancer";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ApiError } from "../../shared/api/httpClient";
@@ -344,6 +345,8 @@ export function AdminUsersPage() {
       />
     
       <div style={{ marginTop: 20 }}><AdminWorkspaceEnhancer /></div>
+    
+      <div style={{ marginTop: 20 }}><AdminAuditFilterCard /></div>
     </AppShell>
   );
 }
