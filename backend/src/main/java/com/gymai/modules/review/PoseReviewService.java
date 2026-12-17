@@ -1,0 +1,234 @@
+package com.gymai.modules.review;
+
+import com.gymai.modules.user.User;
+import com.gymai.modules.user.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.util.*;
+
+@Service
+public class PoseReviewService {
+
+    private static final Set<String> VALID_LABELS = Set.of(
+            "GOOD_FORM", "KNEE_VALGUS", "SHALLOW_DEPTH", "ROUNDED_BACK", "BAR_DRIFT"
+    );
+
+    private final PoseSessionMetricRepository sessionRepository;
+    private final PoseBlindVoteRepository voteRepository;
+    private final UserRepository userRepository;
+
+    public PoseReviewService(
+            PoseSessionMetricRepository sessionRepository,
+            PoseBlindVoteRepository voteRepository,
+            UserRepository userRepository
+    ) {
+        this.sessionRepository = sessionRepository;
+        this.voteRepository = voteRepository;
+        this.userRepository = userRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PoseReviewDtos.PoseSessionItem> listSessions(Long memberId) {
+        List<PoseSessionMetric> rows = memberId != null
+                ? sessionRepository.findTop30ByMemberIdOrderBySessionDateDescIdDesc(memberId)
+                : sessionRepository.findTop30ByOrderBySessionDateDescIdDesc();
+        return rows.stream().map(this::toItem).toList();
+    }
+
+    @Transactional
+    public PoseReviewDtos.PoseSessionItem createSession(PoseReviewDtos.CreatePoseSessionRequest req) {
+        if (req == null || req.memberId() == null) {
+            throw new IllegalArgumentException("memberId is required");
+        }
+        if (!userRepository.existsById(req.memberId())) {
+            throw new IllegalArgumentException("Member not found: " + req.memberId());
+        }
+        String exercise = req.exerciseName() == null ? "" : req.exerciseName().trim();
+        if (exercise.isEmpty() || exercise.length() > 120) {
+            throw new IllegalArgumentException("exerciseName must be 1..120 chars");
+        }
+        if (req.minAngleDeg() == null || req.maxAngleDeg() == null
+                || req.minAngleDeg() < 0 || req.maxAngleDeg() > 200
+                || req.minAngleDeg() > req.maxAngleDeg()) {
+            throw new IllegalArgumentException("Invalid joint angle range");
+        }
+        int reps = req.repCount() == null ? 0 : req.repCount();
+        int faulty = req.faultyReps() == null ? 0 : req.faultyReps();
+        if (reps < 1 || reps > 200 || faulty < 0 || faulty > reps) {
+            throw new IllegalArgumentException("Invalid repCount or faultyReps");
+        }
+        int score = req.overallScore() == null ? 0 : req.overallScore();
+        if (score < 0 || score > 100) {
+            throw new IllegalArgumentException("overallScore must be 0..100");
+        }
+
+        LocalDate date = req.sessionDate() != null ? req.sessionDate() : LocalDate.now();
+        String faults = req.faultCodes() == null || req.faultCodes().isBlank()
+                ? null
+                : req.faultCodes().trim().substring(0, Math.min(255, req.faultCodes().trim().length()));
+
+        PoseSessionMetric saved = sessionRepository.save(new PoseSessionMetric(
+                req.memberId(),
+                exercise,
+                date,
+                BigDecimal.valueOf(req.minAngleDeg()).setScale(1, RoundingMode.HALF_UP),
+                BigDecimal.valueOf(req.maxAngleDeg()).setScale(1, RoundingMode.HALF_UP),
+                reps,
+                faulty,
+                faults,
+                score
+        ));
+        return toItem(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public PoseReviewDtos.PoseCompareResponse compareSessions(Long firstId, Long secondId) {
+        if (firstId == null || secondId == null) {
+            throw new IllegalArgumentException("Both session IDs a and b are required");
+        }
+        PoseSessionMetric firstEntity = sessionRepository.findById(firstId)
+                .orElseThrow(() -> new IllegalArgumentException("Session not found: " + firstId));
+        PoseSessionMetric secondEntity = sessionRepository.findById(secondId)
+                .orElseThrow(() -> new IllegalArgumentException("Session not found: " + secondId));
+
+        PoseReviewDtos.PoseSessionItem first = toItem(firstEntity);
+        PoseReviewDtos.PoseSessionItem second = toItem(secondEntity);
+
+        int scoreDelta = second.overallScore() - first.overallScore();
+        double faultRateDelta = round1(second.faultRatePct() - first.faultRatePct());
+        double minAngleDelta = round1(second.minAngleDeg() - first.minAngleDeg());
+        double maxAngleDelta = round1(second.maxAngleDeg() - first.maxAngleDeg());
+
+        String summaryVi;
+        String summaryEn;
+        if (scoreDelta > 0 && faultRateDelta <= 0) {
+            summaryVi = "Kỹ thuật cải thiện rõ: tăng " + scoreDelta + " điểm và giảm "
+                    + Math.abs(faultRateDelta) + "% tỷ lệ rep lỗi.";
+            summaryEn = "Clear form improvement: +" + scoreDelta + " score and "
+                    + Math.abs(faultRateDelta) + "% lower fault rate.";
+        } else if (scoreDelta < 0 || faultRateDelta > 0) {
+            summaryVi = "Biến động kỹ thuật cần lưu ý: điểm đổi " + scoreDelta
+                    + " và tỷ lệ lỗi tăng " + Math.max(0.0, faultRateDelta) + "%.";
+            summaryEn = "Form regression detected: score delta " + scoreDelta
+                    + " with fault rate change +" + Math.max(0.0, faultRateDelta) + "%.";
+        } else {
+            summaryVi = "Độ ổn định kỹ thuật giữa 2 buổi tương đương nhau.";
+            summaryEn = "Form consistency remains steady across both sessions.";
+        }
+
+        return new PoseReviewDtos.PoseCompareResponse(
+                first, second, scoreDelta, faultRateDelta, minAngleDelta, maxAngleDelta, summaryVi, summaryEn
+        );
+    }
+
+    @Transactional
+    public PoseReviewDtos.ConsensusOverviewResponse submitBlindVote(
+            Long trainerId,
+            PoseReviewDtos.SubmitBlindVoteRequest req
+    ) {
+        if (req == null || req.clipId() == null) {
+            throw new IllegalArgumentException("clipId is required");
+        }
+        if (!sessionRepository.existsById(req.clipId())) {
+            throw new IllegalArgumentException("Clip not found: " + req.clipId());
+        }
+        String label = req.labelCode() == null ? "" : req.labelCode().trim().toUpperCase();
+        if (!VALID_LABELS.contains(label)) {
+            throw new IllegalArgumentException("Invalid labelCode: " + label);
+        }
+        int confidence = req.confidencePct() == null ? 80 : req.confidencePct();
+        if (confidence < 1 || confidence > 100) {
+            throw new IllegalArgumentException("confidencePct must be 1..100");
+        }
+        String comment = req.comment() == null || req.comment().isBlank()
+                ? null
+                : req.comment().trim().substring(0, Math.min(255, req.comment().trim().length()));
+
+        PoseBlindVote vote = voteRepository.findByClipIdAndTrainerId(req.clipId(), trainerId)
+                .map(existing -> {
+                    existing.updateVote(label, confidence, comment);
+                    return existing;
+                })
+                .orElseGet(() -> new PoseBlindVote(req.clipId(), trainerId, label, confidence, comment));
+
+        voteRepository.save(vote);
+        return getConsensusOverview();
+    }
+
+    @Transactional(readOnly = true)
+    public PoseReviewDtos.ConsensusOverviewResponse getConsensusOverview() {
+        List<PoseBlindVote> allVotes = voteRepository.findTop200ByOrderByCreatedAtDescIdDesc();
+        Map<Long, List<PoseBlindVote>> byClip = new LinkedHashMap<>();
+        for (PoseBlindVote v : allVotes) {
+            byClip.computeIfAbsent(v.getClipId(), k -> new ArrayList<>()).add(v);
+        }
+
+        List<PoseReviewDtos.ClipConsensusItem> clipItems = new ArrayList<>();
+        double agreementSum = 0.0;
+
+        for (Map.Entry<Long, List<PoseBlindVote>> entry : byClip.entrySet()) {
+            Long clipId = entry.getKey();
+            List<PoseBlindVote> votes = entry.getValue();
+            Map<String, Long> counts = new LinkedHashMap<>();
+            for (PoseBlindVote v : votes) {
+                counts.merge(v.getLabelCode(), 1L, Long::sum);
+            }
+
+            String majority = counts.entrySet().stream()
+                    .max(Map.Entry.comparingByValue())
+                    .map(Map.Entry::getKey)
+                    .orElse("GOOD_FORM");
+            long topVotes = counts.getOrDefault(majority, 0L);
+            double agreement = round1((topVotes * 100.0) / votes.size());
+            agreementSum += agreement;
+
+            Optional<PoseSessionMetric> clipOpt = sessionRepository.findById(clipId);
+            String exName = clipOpt.map(PoseSessionMetric::getExerciseName).orElse("Clip #" + clipId);
+            LocalDate date = clipOpt.map(PoseSessionMetric::getSessionDate).orElse(LocalDate.now());
+
+            clipItems.add(new PoseReviewDtos.ClipConsensusItem(
+                    clipId, exName, date, votes.size(), majority, agreement, counts
+            ));
+        }
+
+        double avgAgreement = clipItems.isEmpty() ? 0.0 : round1(agreementSum / clipItems.size());
+        return new PoseReviewDtos.ConsensusOverviewResponse(
+                allVotes.size(),
+                clipItems.size(),
+                avgAgreement,
+                clipItems
+        );
+    }
+
+    private PoseReviewDtos.PoseSessionItem toItem(PoseSessionMetric e) {
+        String memberName = userRepository.findById(e.getMemberId())
+                .map(User::getFullName)
+                .orElse("Hội viên #" + e.getMemberId());
+        double faultRate = e.getRepCount() > 0
+                ? round1((e.getFaultyReps() * 100.0) / e.getRepCount())
+                : 0.0;
+        return new PoseReviewDtos.PoseSessionItem(
+                e.getId(),
+                e.getMemberId(),
+                memberName,
+                e.getExerciseName(),
+                e.getSessionDate(),
+                e.getMinAngleDeg().doubleValue(),
+                e.getMaxAngleDeg().doubleValue(),
+                e.getRepCount(),
+                e.getFaultyReps(),
+                faultRate,
+                e.getFaultCodes(),
+                e.getOverallScore(),
+                e.getCreatedAt()
+        );
+    }
+
+    private static double round1(double v) {
+        return Math.round(v * 10.0) / 10.0;
+    }
+}
