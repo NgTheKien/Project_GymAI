@@ -1,3 +1,4 @@
+import { memberPreferenceApi } from "./memberPreferenceApi";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
@@ -39,14 +40,26 @@ export function MemberPreferredHoursCard() {
   const [selectedDay, setSelectedDay] = useState<DayKey>("MON");
   const [weekly, setWeekly] = useState<Record<DayKey, string[]>>(loadInitialSlots);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [serverSynced, setServerSynced] = useState(false);
 
   const timeOptions = useMemo(() => buildHalfHourOptions(5, 22), []);
   const daySlots = weekly[selectedDay] ?? [];
 
   useEffect(() => {
+    let active = true;
+    memberPreferenceApi.getPreferredSlots().then((remote) => {
+      if (!active || !remote) return;
+      setWeekly((prev) => ({ ...prev, ...remote }));
+      setServerSynced(true);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     try {
       window.localStorage.setItem(PREFERRED_SLOTS_STORAGE_KEY, JSON.stringify(weekly));
+      memberPreferenceApi.savePreferredSlots(weekly).then((ok) => { if (ok) setServerSynced(true); });
     } catch {
       // ignore storage quota errors
     }
@@ -92,7 +105,7 @@ export function MemberPreferredHoursCard() {
           </p>
         </div>
         <span className="gymai-chip tabular-nums" style={{ fontWeight: 500 }}>
-          {daySlots.length}/{MAX_SLOTS_PER_DAY} {isEn ? "slots" : "khung"}
+          {daySlots.length}/{MAX_SLOTS_PER_DAY} {isEn ? "slots" : "khung"}{serverSynced ? (isEn ? " · Synced" : " · Đã đồng bộ") : ""}
         </span>
       </div>
 

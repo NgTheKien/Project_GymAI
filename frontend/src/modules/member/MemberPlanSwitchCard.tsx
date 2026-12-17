@@ -1,3 +1,4 @@
+import { memberPreferenceApi } from "./memberPreferenceApi";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
@@ -35,6 +36,18 @@ export function MemberPlanSwitchCard() {
   const [targetPlanId, setTargetPlanId] = useState<string>(PLAN_OPTIONS[1]!.id);
   const [note, setNote] = useState<string>("");
   const [history, setHistory] = useState<PlanSwitchRecord[]>(loadHistory);
+  const [serverSynced, setServerSynced] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    memberPreferenceApi.listPlanSwitches().then((remote) => {
+      if (!active || !remote || remote.length === 0) return;
+      setHistory(remote);
+      setCurrentPlan(remote[0]!.newPlanName);
+      setServerSynced(true);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -72,6 +85,17 @@ export function MemberPlanSwitchCard() {
     });
     setCurrentPlan(chosenName);
     setHistory((prev) => [record, ...prev].slice(0, 10));
+    memberPreferenceApi.createPlanSwitch({
+      oldPlanName: currentPlan,
+      newPlanName: chosenName,
+      cancelledFutureCount: futureCancelCount,
+      note,
+    }).then((saved) => {
+      if (saved) {
+        setServerSynced(true);
+        setHistory((prev) => [saved, ...prev.filter((x) => x.id !== record.id)].slice(0, 10));
+      }
+    });
     setNote("");
   };
 
@@ -92,7 +116,7 @@ export function MemberPlanSwitchCard() {
           </p>
         </div>
         <span className="gymai-chip" style={{ fontWeight: 500 }}>
-          {isEn ? "Active" : "Đang áp dụng"}: {currentPlan}
+          {isEn ? "Active" : "Đang áp dụng"}: {currentPlan}{serverSynced ? (isEn ? " · DB" : " · Đã lưu DB") : ""}
         </span>
       </div>
 
