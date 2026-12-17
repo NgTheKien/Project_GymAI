@@ -1,3 +1,4 @@
+import { TrainerWorkspaceEnhancer } from "./TrainerWorkspaceEnhancer";
 import { useEffect, useState } from "react";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
@@ -180,6 +181,8 @@ export function TrainerReviewsPage() {
           </section>
         </div>
       )}
+    
+      <div style={{ marginTop: 20 }}><TrainerWorkspaceEnhancer /></div>
     </AppShell>
   );
 }

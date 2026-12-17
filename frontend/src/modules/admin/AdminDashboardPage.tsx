@@ -1,3 +1,4 @@
+import { AdminWorkspaceEnhancer } from "./AdminWorkspaceEnhancer";
 import { useEffect, useState } from "react";
 import { ApiError, apiRequest } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
@@ -182,6 +183,8 @@ export function AdminDashboardPage() {
           </section>
         </>
       )}
+    
+      <div style={{ marginTop: 20 }}><AdminWorkspaceEnhancer /></div>
     </AppShell>
   );
 }

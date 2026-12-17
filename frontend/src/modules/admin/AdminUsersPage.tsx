@@ -1,3 +1,4 @@
+import { AdminWorkspaceEnhancer } from "./AdminWorkspaceEnhancer";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
@@ -341,6 +342,8 @@ export function AdminUsersPage() {
           }
         }}
       />
+    
+      <div style={{ marginTop: 20 }}><AdminWorkspaceEnhancer /></div>
     </AppShell>
   );
 }

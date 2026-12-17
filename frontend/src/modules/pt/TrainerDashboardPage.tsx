@@ -1,3 +1,4 @@
+import { TrainerWorkspaceEnhancer } from "./TrainerWorkspaceEnhancer";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
@@ -125,6 +126,8 @@ export function TrainerDashboardPage() {
           </div>
         )}
       </section>
+    
+      <div style={{ marginTop: 20 }}><TrainerWorkspaceEnhancer /></div>
     </AppShell>
   );
 }
