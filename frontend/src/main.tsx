@@ -23,3 +23,4 @@ installLanguageObserver();
 import "./shared/styles/member-visual-upgrade.css";
 installShellLangToggle();
 import "./shared/styles/member-complete-ux.css";
+import "./shared/styles/gymai-design-system.css";

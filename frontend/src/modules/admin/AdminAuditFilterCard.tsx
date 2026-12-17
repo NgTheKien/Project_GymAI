@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
+  EmptyState,
+  SectionCard,
+  StatusBadge,
+  type SemanticTone,
+} from "../../shared/ui/GymFlowPrimitives";
+import {
   auditExplorerApi,
   type AuditEventItem,
   type AuditPageResponse,
@@ -13,6 +19,12 @@ function escapeCsv(val: unknown): string {
   const s = String(val ?? "");
   const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+function severityTone(sev: AuditSeverity): SemanticTone {
+  if (sev === "CRITICAL") return "danger";
+  if (sev === "WARN") return "warn";
+  return "accent";
 }
 
 export function AdminAuditFilterCard() {
@@ -65,20 +77,15 @@ export function AdminAuditFilterCard() {
   const totalPages = Math.max(1, data?.totalPages ?? 1);
 
   return (
-    <section className="gymai-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
-      <div className="gf-role-bar" style={{ padding: 0, border: 0, background: "transparent" }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-            {isEn ? "System Audit Log Explorer (DB)" : "Tra cứu nhật ký kiểm toán hệ thống (DB)"}
-          </h2>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-            {isEn
-              ? "Live paginated query against system_audit_events with severity filter and CSV export."
-              : "Truy vấn trực tiếp từ cơ sở dữ liệu có phân trang, lọc mức độ và xuất tệp CSV UTF-8 BOM."}
-          </p>
-        </div>
-
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+    <SectionCard
+      title={isEn ? "System Audit Log Explorer" : "Tra cứu nhật ký kiểm toán hệ thống"}
+      subtitle={
+        isEn
+          ? "Live paginated query against system_audit_events with severity filter and UTF-8 BOM export."
+          : "Truy vấn trực tiếp từ cơ sở dữ liệu có phân trang, lọc mức độ và xuất tệp CSV UTF-8 BOM."
+      }
+      actions={
+        <div className="gf-inline-row">
           <input
             className="input"
             style={{ maxWidth: 220 }}
@@ -89,19 +96,19 @@ export function AdminAuditFilterCard() {
               setKeyword(e.target.value);
             }}
           />
-          <button type="button" className="gf-pill-btn" onClick={handleExportCsv}>
+          <button type="button" className="gf-btn gf-btn--sm" onClick={handleExportCsv}>
             {isEn ? "Export CSV" : "Xuất CSV"}
           </button>
         </div>
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      }
+    >
+      <div className="gf-inline-row" style={{ justifyContent: "space-between" }}>
+        <div className="gf-inline-row">
           {(["ALL", "INFO", "WARN", "CRITICAL"] as SeverityFilter[]).map((sev) => (
             <button
               key={sev}
               type="button"
-              className={`gf-pill-btn ${severity === sev ? "is-selected" : ""}`}
+              className={`gf-btn gf-btn--sm ${severity === sev ? "gf-btn--primary" : ""}`}
               onClick={() => {
                 setPage(0);
                 setSeverity(sev);
@@ -113,20 +120,19 @@ export function AdminAuditFilterCard() {
         </div>
 
         {data && (
-          <div className="tabular-nums" style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          <div className="gf-field__label tabular-nums">
             INFO: {data.infoCount} · WARN: {data.warnCount} · CRITICAL: {data.criticalCount}
           </div>
         )}
       </div>
 
       {loading ? (
-        <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-          {isEn ? "Loading audit logs..." : "Đang tải nhật ký kiểm toán..."}
-        </p>
+        <p className="gf-card__sub">{isEn ? "Loading audit logs..." : "Đang tải nhật ký kiểm toán..."}</p>
       ) : items.length === 0 ? (
-        <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-          {isEn ? "No matching audit events found." : "Không tìm thấy thao tác kiểm toán phù hợp."}
-        </p>
+        <EmptyState
+          title={isEn ? "No matching audit events" : "Không tìm thấy thao tác kiểm toán phù hợp"}
+          description={isEn ? "Try adjusting your search keyword or severity filter." : "Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc mức độ."}
+        />
       ) : (
         <div className="gymai-table-wrap">
           <table className="gymai-table">
@@ -145,7 +151,9 @@ export function AdminAuditFilterCard() {
                   <td className="tabular-nums" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
                     {item.createdAt.slice(0, 19).replace("T", " ")}
                   </td>
-                  <td style={{ fontWeight: 600, fontSize: 12 }}>{item.severity}</td>
+                  <td>
+                    <StatusBadge tone={severityTone(item.severity)}>{item.severity}</StatusBadge>
+                  </td>
                   <td style={{ fontWeight: 500 }}>{item.actionCode}</td>
                   <td>{item.actorName}</td>
                   <td style={{ color: "var(--text-secondary)" }}>{item.detail ?? item.entityName}</td>
@@ -156,14 +164,14 @@ export function AdminAuditFilterCard() {
         </div>
       )}
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, color: "var(--text-muted)" }}>
-        <span className="tabular-nums">
+      <div className="gf-inline-row" style={{ justifyContent: "space-between" }}>
+        <span className="gf-field__label tabular-nums">
           {isEn ? `Page ${page + 1} / ${totalPages}` : `Trang ${page + 1} / ${totalPages}`} ({data?.totalElements ?? 0})
         </span>
-        <div style={{ display: "flex", gap: 6 }}>
+        <div className="gf-inline-row">
           <button
             type="button"
-            className="gf-pill-btn"
+            className="gf-btn gf-btn--sm"
             disabled={page <= 0}
             onClick={() => setPage((p) => Math.max(0, p - 1))}
           >
@@ -171,7 +179,7 @@ export function AdminAuditFilterCard() {
           </button>
           <button
             type="button"
-            className="gf-pill-btn"
+            className="gf-btn gf-btn--sm"
             disabled={page + 1 >= totalPages}
             onClick={() => setPage((p) => p + 1)}
           >
@@ -179,6 +187,6 @@ export function AdminAuditFilterCard() {
           </button>
         </div>
       </div>
-    </section>
+    </SectionCard>
   );
 }

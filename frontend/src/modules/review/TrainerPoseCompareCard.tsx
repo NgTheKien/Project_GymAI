@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
+  SectionCard,
+  StatusBadge,
+} from "../../shared/ui/GymFlowPrimitives";
+import { MemberSelectField } from "../../shared/ui/MemberSelectField";
+import {
   poseReviewApi,
   type PoseCompareResponse,
   type PoseSessionItem,
@@ -17,7 +22,7 @@ export function TrainerPoseCompareCard() {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [memberId, setMemberId] = useState("1");
+  const [memberId, setMemberId] = useState("");
   const [exerciseName, setExerciseName] = useState("Barbell Squat");
   const [sessionDate, setSessionDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [minAngleDeg, setMinAngleDeg] = useState("86");
@@ -55,10 +60,15 @@ export function TrainerPoseCompareCard() {
   const handleAddSession = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    const mid = Number(memberId);
+    if (!Number.isInteger(mid) || mid <= 0) {
+      setErrorMsg(isEn ? "Please choose a member." : "Vui lòng chọn hội viên.");
+      return;
+    }
     setSaving(true);
     try {
       await poseReviewApi.createSession({
-        memberId: Number(memberId) || 1,
+        memberId: mid,
         exerciseName: exerciseName.trim() || "Barbell Squat",
         sessionDate,
         minAngleDeg: Number(minAngleDeg) || 85,
@@ -70,156 +80,148 @@ export function TrainerPoseCompareCard() {
       });
       await loadSessions();
     } catch {
-      setErrorMsg(isEn ? "Could not save pose session. Check Member ID and angles." : "Không lưu được buổi phân tích. Kiểm tra lại mã hội viên và góc khớp.");
+      setErrorMsg(
+        isEn
+          ? "Could not save pose session. Check selected member and joint angles."
+          : "Không lưu được buổi phân tích. Kiểm tra lại hội viên và góc khớp."
+      );
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <section className="gymai-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
-      <div>
-        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-          {isEn ? "Side-by-Side Pose Session Comparison (DB)" : "So sánh kỹ thuật 2 buổi tập song song (DB)"}
-        </h2>
-        <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-          {isEn
-            ? "Compare joint angle range, fault rate, and overall score between baseline and latest clip."
-            : "Đối chiếu biên độ góc khớp, tỷ lệ rep lỗi và điểm kỹ thuật giữa buổi trước và buổi mới nhất."}
-        </p>
-      </div>
-
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end" }}>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)", flex: "1 1 200px" }}>
-          <span>{isEn ? "Baseline session (Left)" : "Buổi gốc (Trái)"}</span>
+    <SectionCard
+      title={isEn ? "Side-by-Side Pose Session Comparison" : "So sánh kỹ thuật 2 buổi tập song song"}
+      subtitle={
+        isEn
+          ? "Compare joint angle range, fault rate, and overall score between baseline and latest clip."
+          : "Đối chiếu biên độ góc khớp, tỷ lệ rep lỗi và điểm kỹ thuật giữa buổi gốc và buổi mới nhất."
+      }
+      actions={
+        <StatusBadge tone="accent" dot={false}>
+          {sessions.length} {isEn ? "sessions" : "buổi"}
+        </StatusBadge>
+      }
+    >
+      <div className="gf-form-grid">
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Baseline session (Left)" : "Buổi gốc (Trái)"}</span>
           <select className="select" value={firstId} onChange={(e) => setFirstId(e.target.value)}>
             <option value="">{isEn ? "-- Select session --" : "-- Chọn buổi --"}</option>
             {sessions.map((s) => (
               <option key={s.id} value={s.id}>
-                #{s.id} · {s.exerciseName} ({s.sessionDate}) · {s.overallScore}đ
+                #{s.id} · {s.memberName} · {s.exerciseName} ({s.sessionDate}) · {s.overallScore}đ
               </option>
             ))}
           </select>
         </label>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)", flex: "1 1 200px" }}>
-          <span>{isEn ? "Latest session (Right)" : "Buổi mới (Phải)"}</span>
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Latest session (Right)" : "Buổi mới (Phải)"}</span>
           <select className="select" value={secondId} onChange={(e) => setSecondId(e.target.value)}>
             <option value="">{isEn ? "-- Select session --" : "-- Chọn buổi --"}</option>
             {sessions.map((s) => (
               <option key={s.id} value={s.id}>
-                #{s.id} · {s.exerciseName} ({s.sessionDate}) · {s.overallScore}đ
+                #{s.id} · {s.memberName} · {s.exerciseName} ({s.sessionDate}) · {s.overallScore}đ
               </option>
             ))}
           </select>
         </label>
-        <button
-          type="button"
-          className="gymai-btn gymai-btn--primary"
-          style={{ minHeight: 38, padding: "0 16px", borderRadius: 8, fontWeight: 500, cursor: "pointer" }}
-          onClick={() => void handleCompare()}
-        >
-          {isEn ? "Compare" : "So sánh 2 buổi"}
+        <button type="button" className="gf-btn gf-btn--primary" onClick={() => void handleCompare()}>
+          {isEn ? "Compare sessions" : "So sánh 2 buổi"}
         </button>
       </div>
 
       {comparison && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+        <div className="gf-stack">
+          <div className="gf-compare-grid">
             {[
               { title: isEn ? "Baseline" : "Buổi gốc", item: comparison.first },
               { title: isEn ? "Latest" : "Buổi mới", item: comparison.second },
             ].map(({ title, item }) => (
-              <div
-                key={title}
-                style={{
-                  padding: 14,
-                  borderRadius: 10,
-                  border: "1px solid var(--border-subtle, #e5e7eb)",
-                  background: "var(--bg-canvas, #f4f6f8)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 6,
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)" }}>
-                  <span>{title} · #{item.id}</span>
-                  <span className="tabular-nums">{item.sessionDate}</span>
+              <div key={title} className="gf-compare-col">
+                <div className="gf-inline-row" style={{ justifyContent: "space-between" }}>
+                  <span className="gf-field__label">{title} · #{item.id}</span>
+                  <span className="gf-field__label tabular-nums">{item.sessionDate}</span>
                 </div>
-                <strong style={{ fontSize: 14, fontWeight: 600 }}>{item.exerciseName}</strong>
-                <div className="tabular-nums" style={{ fontSize: 13 }}>
-                  {isEn ? "Score" : "Điểm"}: <strong>{item.overallScore}/100</strong> ·{" "}
-                  {isEn ? "Fault rate" : "Tỷ lệ lỗi"}: <strong>{item.faultRatePct}%</strong>
+                <strong style={{ fontSize: 15, fontWeight: 600 }}>
+                  {item.exerciseName} · {item.memberName}
+                </strong>
+                <div className="gf-inline-row" style={{ justifyContent: "space-between", fontSize: 13 }}>
+                  <span className="tabular-nums">
+                    {isEn ? "Score" : "Điểm"}: <strong>{item.overallScore}/100</strong>
+                  </span>
+                  <StatusBadge tone={item.faultRatePct <= 15 ? "ok" : item.faultRatePct <= 35 ? "warn" : "danger"}>
+                    {item.faultRatePct}% {isEn ? "faults" : "lỗi"}
+                  </StatusBadge>
                 </div>
-                <div className="tabular-nums" style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                  {isEn ? "Joint angle" : "Góc khớp"}: {item.minAngleDeg}° – {item.maxAngleDeg}° ·{" "}
-                  {item.faultyReps}/{item.repCount} reps
+                <div className="gf-progress-track">
+                  <div className="gf-progress-fill" style={{ width: `${item.overallScore}%` }} />
+                </div>
+                <div className="gf-field__label tabular-nums">
+                  {isEn ? "Joint angle" : "Góc khớp"}: {item.minAngleDeg}° – {item.maxAngleDeg}° · {item.faultyReps}/{item.repCount} reps
                 </div>
               </div>
             ))}
           </div>
 
-          <div style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid var(--border-subtle)", fontSize: 13 }}>
-            <strong className="tabular-nums" style={{ fontWeight: 600 }}>
+          <div className="gf-callout">
+            <strong className="tabular-nums">
               Δ {comparison.scoreDelta >= 0 ? `+${comparison.scoreDelta}` : comparison.scoreDelta} {isEn ? "pts" : "điểm"} ·{" "}
               {comparison.faultRateDeltaPct > 0 ? `+${comparison.faultRateDeltaPct}` : comparison.faultRateDeltaPct}% {isEn ? "faults" : "lỗi"}:{" "}
             </strong>
-            <span style={{ color: "var(--text-secondary)" }}>
-              {isEn ? comparison.summaryEn : comparison.summaryVi}
-            </span>
+            {isEn ? comparison.summaryEn : comparison.summaryVi}
           </div>
         </div>
       )}
 
-      <form onSubmit={handleAddSession} style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 12, borderTop: "1px solid var(--border-subtle)" }}>
+      <form onSubmit={handleAddSession} className="gf-stack gf-divider-top">
         <strong style={{ fontSize: 13, fontWeight: 600 }}>
           {isEn ? "Log Pose Analysis Snapshot" : "Ghi nhận mẫu chỉ số phân tích buổi tập"}
         </strong>
-        <div className="gf-inline-grid">
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Member ID" : "Mã hội viên"}</span>
-            <input className="input" type="number" value={memberId} onChange={(e) => setMemberId(e.target.value)} required />
-          </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Exercise" : "Bài tập"}</span>
+        <div className="gf-form-grid">
+          <MemberSelectField
+            value={memberId}
+            onChange={setMemberId}
+            label={isEn ? "Member" : "Hội viên"}
+            placeholder={isEn ? "-- Select member --" : "-- Chọn hội viên --"}
+          />
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Exercise" : "Bài tập"}</span>
             <input className="input" value={exerciseName} onChange={(e) => setExerciseName(e.target.value)} required />
           </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Date" : "Ngày tập"}</span>
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Date" : "Ngày tập"}</span>
             <input className="input" type="date" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} required />
           </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Min / Max angle (°)" : "Góc min / max (°)"}</span>
-            <div style={{ display: "flex", gap: 6 }}>
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Min / Max angle (°)" : "Góc min / max (°)"}</span>
+            <div className="gf-inline-row" style={{ flexWrap: "nowrap" }}>
               <input className="input" type="number" step="0.5" value={minAngleDeg} onChange={(e) => setMinAngleDeg(e.target.value)} />
               <input className="input" type="number" step="0.5" value={maxAngleDeg} onChange={(e) => setMaxAngleDeg(e.target.value)} />
             </div>
           </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Reps / Faulty / Score" : "Tổng rep / Lỗi / Điểm"}</span>
-            <div style={{ display: "flex", gap: 6 }}>
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Reps / Faulty / Score" : "Rep / Lỗi / Điểm"}</span>
+            <div className="gf-inline-row" style={{ flexWrap: "nowrap" }}>
               <input className="input" type="number" value={repCount} onChange={(e) => setRepCount(e.target.value)} />
               <input className="input" type="number" value={faultyReps} onChange={(e) => setFaultyReps(e.target.value)} />
               <input className="input" type="number" value={overallScore} onChange={(e) => setOverallScore(e.target.value)} />
             </div>
           </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Fault codes" : "Mã lỗi"}</span>
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Fault codes" : "Mã lỗi"}</span>
             <input className="input" value={faultCodes} onChange={(e) => setFaultCodes(e.target.value)} />
           </label>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          {errorMsg ? <span style={{ fontSize: 13, color: "#dc2626" }}>{errorMsg}</span> : <span />}
-          <button
-            type="submit"
-            disabled={saving}
-            className="gf-pill-btn is-selected"
-            style={{ minHeight: 36, padding: "0 14px" }}
-          >
+        <div className="gf-inline-row" style={{ justifyContent: "space-between" }}>
+          {errorMsg ? <p className="gf-error-text">{errorMsg}</p> : <span />}
+          <button type="submit" disabled={saving} className="gf-btn gf-btn--primary">
             {saving ? (isEn ? "Saving..." : "Đang lưu...") : isEn ? "Save snapshot" : "Lưu phiên phân tích"}
           </button>
         </div>
       </form>
-    </section>
+    </SectionCard>
   );
 }

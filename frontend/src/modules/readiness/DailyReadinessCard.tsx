@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
+  SectionCard,
+  StatTile,
+  StatusBadge,
+  type SemanticTone,
+} from "../../shared/ui/GymFlowPrimitives";
+import {
   readinessApi,
   type ReadinessHistoryResponse,
   type ReadinessStatus,
 } from "./readinessApi";
 
-const STATUS_META: Record<ReadinessStatus, { vi: string; en: string; color: string }> = {
-  READY: { vi: "Sẵn sàng", en: "Ready", color: "#0f766e" },
-  MODERATE: { vi: "Trung bình", en: "Moderate", color: "#b45309" },
-  DELOAD: { vi: "Cần giảm tải", en: "Deload", color: "#dc2626" },
+const STATUS_META: Record<ReadinessStatus, { vi: string; en: string; tone: SemanticTone; fill: string }> = {
+  READY: { vi: "Sẵn sàng", en: "Ready", tone: "ok", fill: "#0f766e" },
+  MODERATE: { vi: "Trung bình", en: "Moderate", tone: "warn", fill: "#b45309" },
+  DELOAD: { vi: "Cần giảm tải", en: "Deload", tone: "danger", fill: "#dc2626" },
 };
 
-export function DailyReadinessCard() {
+export function DailyReadinessCard({ onChanged }: { onChanged?: () => void }) {
   const { locale } = useLocale();
   const isEn = locale === "en";
 
@@ -57,6 +63,7 @@ export function DailyReadinessCard() {
       });
       setNote("");
       await load();
+      onChanged?.();
     } catch {
       setErrorMsg(
         isEn
@@ -77,75 +84,49 @@ export function DailyReadinessCard() {
   const latestMeta = summary?.latestStatusCode ? STATUS_META[summary.latestStatusCode] : null;
 
   return (
-    <section
-      className="gymai-card"
-      style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-            {isEn ? "Daily Readiness & Recovery Check-In (DB)" : "Chỉ số Sẵn sàng & Phục hồi hằng ngày (DB)"}
-          </h2>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-            {isEn
-              ? "10-second pre-workout check: scores below 55 recommend a light 10–15% deload."
-              : "Check-in 10 giây trước buổi tập: dưới 55 điểm tự gợi ý giảm 10–15% khối lượng."}
-          </p>
-        </div>
-        {latestMeta && summary?.latestScore != null && (
-          <span
-            className="gymai-chip tabular-nums"
-            style={{ fontWeight: 600, color: latestMeta.color }}
-          >
+    <SectionCard
+      title={isEn ? "Daily Readiness & Recovery Check-In" : "Chỉ số Sẵn sàng & Phục hồi hằng ngày"}
+      subtitle={
+        isEn
+          ? "10-second pre-workout check: scores below 55 recommend a light 10–15% deload."
+          : "Check-in 10 giây trước buổi tập: dưới 55 điểm tự gợi ý giảm 10–15% khối lượng."
+      }
+      actions={
+        latestMeta && summary?.latestScore != null ? (
+          <StatusBadge tone={latestMeta.tone}>
             {summary.latestScore}/100 · {isEn ? latestMeta.en : latestMeta.vi}
-          </span>
-        )}
-      </div>
-
+          </StatusBadge>
+        ) : undefined
+      }
+    >
       {summary && summary.totalCheckIns > 0 && (
-        <div className="gf-role-metrics">
-          <div className="gf-role-metric">
-            <div className="gf-role-metric__label">{isEn ? "Latest Score" : "Điểm gần nhất"}</div>
-            <div className="gf-role-metric__val tabular-nums">{summary.latestScore}/100</div>
-          </div>
-          <div className="gf-role-metric">
-            <div className="gf-role-metric__label">{isEn ? "7-Day Average" : "Trung bình 7 ngày"}</div>
-            <div className="gf-role-metric__val tabular-nums">{summary.avg7DayScore ?? "—"}</div>
-          </div>
-          <div className="gf-role-metric">
-            <div className="gf-role-metric__label">{isEn ? "Total Check-ins" : "Tổng số ngày ghi"}</div>
-            <div className="gf-role-metric__val tabular-nums">{summary.totalCheckIns}</div>
-          </div>
+        <div className="gf-bento-grid">
+          <StatTile
+            label={isEn ? "Latest Score" : "Điểm gần nhất"}
+            value={`${summary.latestScore}/100`}
+            tone={latestMeta?.tone ?? "neutral"}
+          />
+          <StatTile
+            label={isEn ? "7-Day Average" : "Trung bình 7 ngày"}
+            value={summary.avg7DayScore ?? "—"}
+          />
+          <StatTile
+            label={isEn ? "Total Check-ins" : "Tổng số ngày ghi"}
+            value={summary.totalCheckIns}
+          />
         </div>
       )}
 
       {summary?.latestAdviceVi && (
-        <div
-          style={{
-            padding: "10px 14px",
-            borderRadius: 8,
-            border: "1px solid var(--border-subtle, #e5e7eb)",
-            fontSize: 13,
-            color: "var(--text-secondary)",
-          }}
-        >
-          <strong style={{ fontWeight: 600, color: "var(--text-primary)" }}>
-            {isEn ? "Guidance: " : "Khuyến nghị hôm nay: "}
-          </strong>
+        <div className="gf-callout">
+          <strong>{isEn ? "Guidance: " : "Khuyến nghị hôm nay: "}</strong>
           {isEn ? summary.latestAdviceEn : summary.latestAdviceVi}
         </div>
       )}
 
       {bars.length > 0 && (
-        <div
-          style={{
-            padding: 12,
-            borderRadius: 10,
-            border: "1px solid var(--border-subtle, #e5e7eb)",
-            background: "var(--bg-canvas, #f4f6f8)",
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginBottom: 6 }}>
+        <div className="gf-chart-box">
+          <div className="gf-chart-box__head">
             <span>{isEn ? "Recent readiness trend (0–100)" : "Xu hướng điểm sẵn sàng gần đây (0–100)"}</span>
             <span>{isEn ? "Deload line: 55" : "Ngưỡng deload: 55"}</span>
           </div>
@@ -171,9 +152,9 @@ export function DailyReadinessCard() {
               const barH = Math.max(6, (item.readinessScore / 100) * 80);
               const x = idx * slotW + (slotW - barW) / 2;
               const y = 88 - barH;
-              const fill = STATUS_META[item.statusCode]?.color ?? "#0f766e";
+              const fill = STATUS_META[item.statusCode]?.fill ?? "#0f766e";
               return (
-                <rect key={item.id} x={x} y={y} width={barW} height={barH} rx="4" fill={fill} fillOpacity="0.85">
+                <rect key={item.id} x={x} y={y} width={barW} height={barH} rx="4" fill={fill} fillOpacity="0.88">
                   <title>{`${item.checkDate}: ${item.readinessScore}/100 (${item.sleepHours}h)`}</title>
                 </rect>
               );
@@ -182,34 +163,34 @@ export function DailyReadinessCard() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div className="gf-inline-grid">
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Date" : "Ngày check-in"}</span>
+      <form onSubmit={handleSubmit} className="gf-stack">
+        <div className="gf-form-grid">
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Date" : "Ngày check-in"}</span>
             <input className="input" type="date" value={checkDate} onChange={(e) => setCheckDate(e.target.value)} required />
           </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Sleep (hours)" : "Giờ ngủ (giờ)"}</span>
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Sleep (hours)" : "Giờ ngủ (giờ)"}</span>
             <input className="input" type="number" step="0.5" value={sleepHours} onChange={(e) => setSleepHours(e.target.value)} required />
           </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Soreness (1 fresh – 5 sore)" : "Độ mỏi cơ (1 nhẹ – 5 rất mỏi)"}</span>
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Soreness (1–5)" : "Độ mỏi cơ (1–5)"}</span>
             <select className="select" value={sorenessLevel} onChange={(e) => setSorenessLevel(Number(e.target.value))}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={n}>{n}</option>
               ))}
             </select>
           </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Stress (1 calm – 5 high)" : "Căng thẳng (1 thấp – 5 cao)"}</span>
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Stress (1–5)" : "Căng thẳng (1–5)"}</span>
             <select className="select" value={stressLevel} onChange={(e) => setStressLevel(Number(e.target.value))}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={n}>{n}</option>
               ))}
             </select>
           </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Energy (1 low – 5 high)" : "Năng lượng (1 thấp – 5 sung sức)"}</span>
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Energy (1–5)" : "Năng lượng (1–5)"}</span>
             <select className="select" value={energyLevel} onChange={(e) => setEnergyLevel(Number(e.target.value))}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={n}>{n}</option>
@@ -218,7 +199,7 @@ export function DailyReadinessCard() {
           </label>
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="gf-inline-row">
           <input
             className="input"
             style={{ flex: "1 1 240px" }}
@@ -226,17 +207,12 @@ export function DailyReadinessCard() {
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
-          <button
-            type="submit"
-            disabled={saving}
-            className="gymai-btn gymai-btn--primary"
-            style={{ minHeight: 38, padding: "0 16px", borderRadius: 8, fontWeight: 500, cursor: "pointer" }}
-          >
+          <button type="submit" disabled={saving} className="gf-btn gf-btn--primary">
             {saving ? (isEn ? "Saving..." : "Đang lưu...") : isEn ? "Save Check-In" : "Lưu chỉ số sẵn sàng"}
           </button>
         </div>
-        {errorMsg && <p style={{ margin: 0, fontSize: 13, color: "#dc2626" }}>{errorMsg}</p>}
+        {errorMsg && <p className="gf-error-text">{errorMsg}</p>}
       </form>
-    </section>
+    </SectionCard>
   );
 }

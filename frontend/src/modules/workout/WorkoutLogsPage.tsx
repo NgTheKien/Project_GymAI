@@ -1,6 +1,4 @@
-import { WorkoutTemplateAndTimerCard } from "../template/WorkoutTemplateAndTimerCard";
-import { MemberCoachingNotesCard } from "../coaching/MemberCoachingNotesCard";
-import { MemberQuickSummaryBar } from "./MemberQuickSummaryBar";
+import { MemberTrainingWorkspace } from "./MemberTrainingWorkspace";
 import { MetCalorieCalculatorCard } from "./MetCalorieCalculatorCard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -1083,12 +1081,8 @@ export function WorkoutLogsPage() {
       )}
     
       <div style={{ marginTop: 20 }}><MetCalorieCalculatorCard /></div>
-    
-      <div style={{ marginTop: 20 }}><MemberQuickSummaryBar /></div>
-    
-      <div style={{ marginTop: 20 }}><MemberCoachingNotesCard /></div>
-    
-      <div style={{ marginTop: 20 }}><WorkoutTemplateAndTimerCard /></div>
+
+      <div style={{ marginTop: 20 }}><MemberTrainingWorkspace /></div>
     </AppShell>
   );
 }

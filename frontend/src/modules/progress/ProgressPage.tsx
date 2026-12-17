@@ -1,5 +1,4 @@
-import { DailyReadinessCard } from "../readiness/DailyReadinessCard";
-import { BodyMetricsTrackerCard } from "../body/BodyMetricsTrackerCard";
+import { MemberProgressWorkspace } from "../body/MemberProgressWorkspace";
 import { ProgressExportBar } from "./ProgressExportBar";
 import { AsianBodyMetricsCard } from "./AsianBodyMetricsCard";
 import { useEffect, useMemo, useState } from "react";
@@ -611,10 +610,8 @@ export function ProgressPage() {
       <div style={{ marginTop: 20 }}><AsianBodyMetricsCard /></div>
     
       <div style={{ marginTop: 20 }}><ProgressExportBar /></div>
-    
-      <div style={{ marginTop: 20 }}><BodyMetricsTrackerCard /></div>
-    
-      <div style={{ marginTop: 20 }}><DailyReadinessCard /></div>
+
+      <div style={{ marginTop: 20 }}><MemberProgressWorkspace /></div>
     </AppShell>
   );
 }

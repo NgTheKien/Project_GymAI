@@ -1,11 +1,22 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
+  EmptyState,
+  SectionCard,
+  StatTile,
+  StatusBadge,
+} from "../../shared/ui/GymFlowPrimitives";
+import {
+  computeDeurenbergBodyFatPct,
+  estimateSessionMetCalories,
+  type BiologicalSex,
+} from "../../shared/ui/gymFlowHelpers";
+import {
   bodyMeasurementApi,
   type BodyMeasurementHistoryResponse,
 } from "./bodyMeasurementApi";
 
-export function BodyMetricsTrackerCard() {
+export function BodyMetricsTrackerCard({ onChanged }: { onChanged?: () => void }) {
   const { locale } = useLocale();
   const isEn = locale === "en";
 
@@ -19,6 +30,12 @@ export function BodyMetricsTrackerCard() {
   const [heightCm, setHeightCm] = useState("170");
   const [waistCm, setWaistCm] = useState("");
   const [note, setNote] = useState("");
+
+  // Integrated Deurenberg & MET reference inputs bound to live DB weight/BMI
+  const [age, setAge] = useState("24");
+  const [sex, setSex] = useState<BiologicalSex>("MALE");
+  const [sessionMin, setSessionMin] = useState("45");
+  const [metValue, setMetValue] = useState("6.0");
 
   const loadHistory = useCallback(async () => {
     setLoading(true);
@@ -63,6 +80,7 @@ export function BodyMetricsTrackerCard() {
       setNote("");
       setWaistCm("");
       await loadHistory();
+      onChanged?.();
     } catch {
       setErrorMsg(
         isEn
@@ -78,6 +96,7 @@ export function BodyMetricsTrackerCard() {
     const ok = await bodyMeasurementApi.remove(id);
     if (ok) {
       await loadHistory();
+      onChanged?.();
     }
   };
 
@@ -89,9 +108,9 @@ export function BodyMetricsTrackerCard() {
     const minW = Math.min(...weights);
     const maxW = Math.max(...weights);
     const span = Math.max(1, maxW - minW);
-    const width = 420;
+    const width = 440;
     const height = 104;
-    const padX = 16;
+    const padX = 18;
     const padY = 14;
 
     const coords = chrono.map((item, idx) => {
@@ -112,69 +131,65 @@ export function BodyMetricsTrackerCard() {
 
   const summary = history?.summary;
   const items = history?.items ?? [];
+  const activeWeight = summary?.latestWeightKg ?? (Number(weightKg) || null);
+  const activeBmi = summary?.latestBmi ?? null;
+  const estBodyFat = useMemo(
+    () => computeDeurenbergBodyFatPct(activeBmi, Number(age), sex),
+    [activeBmi, age, sex]
+  );
+  const estCalories = useMemo(
+    () => estimateSessionMetCalories(activeWeight, Number(sessionMin), Number(metValue)),
+    [activeWeight, sessionMin, metValue]
+  );
 
   return (
-    <section
-      className="gymai-card"
-      style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-            {isEn ? "Body Measurement History & Weight Trend" : "Nhật ký chỉ số cơ thể & Xu hướng cân nặng (DB)"}
-          </h2>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-            {isEn
-              ? "Persisted to database with automatic Asian BMI classification and weight delta."
-              : "Lưu trực tiếp vào cơ sở dữ liệu, tự phân loại BMI chuẩn Châu Á và theo dõi biến thiên cân nặng."}
-          </p>
-        </div>
-        <span className="gymai-chip tabular-nums" style={{ fontWeight: 500 }}>
+    <SectionCard
+      title={isEn ? "Body Composition & Weight Trend" : "Chỉ số cơ thể, % mỡ Deurenberg & Xu hướng cân nặng"}
+      subtitle={
+        isEn
+          ? "Persisted to database with WHO Asian BMI classification, body fat estimate, and MET burn."
+          : "Lưu trữ cơ sở dữ liệu kết hợp phân loại BMI chuẩn Châu Á (WHO), ước tính % mỡ và calo MET."
+      }
+      actions={
+        <StatusBadge tone="accent" dot={false}>
           {summary?.totalEntries ?? 0} {isEn ? "records" : "lần đo"}
-        </span>
-      </div>
-
+        </StatusBadge>
+      }
+    >
       {summary && summary.totalEntries > 0 && (
-        <div className="gf-role-metrics">
-          <div className="gf-role-metric">
-            <div className="gf-role-metric__label">{isEn ? "Latest Weight" : "Cân nặng gần nhất"}</div>
-            <div className="gf-role-metric__val tabular-nums">
-              {summary.latestWeightKg} kg
-              {summary.weightDeltaKg != null && (
-                <span style={{ fontSize: 12, marginLeft: 6, color: "var(--gf-accent, #0f766e)" }}>
-                  ({summary.weightDeltaKg > 0 ? `+${summary.weightDeltaKg}` : summary.weightDeltaKg} kg)
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="gf-role-metric">
-            <div className="gf-role-metric__label">{isEn ? "Asian BMI" : "BMI chuẩn Châu Á"}</div>
-            <div className="gf-role-metric__val tabular-nums">
-              {summary.latestBmi} · {isEn ? summary.latestCategoryEn : summary.latestCategoryVi}
-            </div>
-          </div>
-
-          <div className="gf-role-metric">
-            <div className="gf-role-metric__label">{isEn ? "Waist" : "Vòng eo"}</div>
-            <div className="gf-role-metric__val tabular-nums">
-              {summary.latestWaistCm != null ? `${summary.latestWaistCm} cm` : "—"}
-            </div>
-          </div>
+        <div className="gf-bento-grid">
+          <StatTile
+            label={isEn ? "Latest Weight" : "Cân nặng gần nhất"}
+            value={`${summary.latestWeightKg} kg`}
+            hint={
+              summary.weightDeltaKg != null
+                ? `${summary.weightDeltaKg > 0 ? `+${summary.weightDeltaKg}` : summary.weightDeltaKg} kg`
+                : undefined
+            }
+          />
+          <StatTile
+            label={isEn ? "Asian BMI" : "BMI chuẩn Châu Á"}
+            value={summary.latestBmi ?? "—"}
+            hint={isEn ? summary.latestCategoryEn : summary.latestCategoryVi}
+            tone="accent"
+          />
+          <StatTile
+            label={isEn ? "Est. Body Fat (Deurenberg)" : "% Mỡ ước tính (Deurenberg)"}
+            value={estBodyFat != null ? `${estBodyFat}%` : "—"}
+            hint={summary.latestWaistCm != null ? `${isEn ? "Waist" : "Eo"} ${summary.latestWaistCm} cm` : undefined}
+          />
+          <StatTile
+            label={isEn ? "Session Burn (MET)" : "Tiêu hao buổi tập (MET)"}
+            value={estCalories != null ? `${estCalories} kcal` : "—"}
+            hint={`${sessionMin} ${isEn ? "min" : "phút"}`}
+          />
         </div>
       )}
 
       {chartPoints && (
-        <div
-          style={{
-            padding: 12,
-            borderRadius: 10,
-            border: "1px solid var(--border-subtle, #e5e7eb)",
-            background: "var(--bg-canvas, #f4f6f8)",
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginBottom: 6 }}>
-            <span>{isEn ? "Weight trend (kg)" : "Biểu đồ xu hướng cân nặng (kg)"}</span>
+        <div className="gf-chart-box">
+          <div className="gf-chart-box__head">
+            <span>{isEn ? "Weight trajectory (kg)" : "Đường xu hướng cân nặng (kg)"}</span>
             <span className="tabular-nums">
               {chartPoints.minW} – {chartPoints.maxW} kg
             </span>
@@ -188,7 +203,7 @@ export function BodyMetricsTrackerCard() {
             <polyline
               fill="none"
               stroke="var(--gf-accent, #0f766e)"
-              strokeWidth="2.5"
+              strokeWidth="2.25"
               strokeLinejoin="round"
               strokeLinecap="round"
               points={chartPoints.polyline}
@@ -208,52 +223,51 @@ export function BodyMetricsTrackerCard() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="gf-inline-grid" style={{ alignItems: "end" }}>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Date" : "Ngày đo"}</span>
-          <input
-            className="input"
-            type="date"
-            value={measuredDate}
-            onChange={(e) => setMeasuredDate(e.target.value)}
-            required
-          />
+      <div className="gf-form-grid">
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Age (Deurenberg)" : "Tuổi (tính % mỡ)"}</span>
+          <input className="input" type="number" min={12} max={90} value={age} onChange={(e) => setAge(e.target.value)} />
         </label>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Weight (kg)" : "Cân nặng (kg)"}</span>
-          <input
-            className="input"
-            type="number"
-            step="0.1"
-            value={weightKg}
-            onChange={(e) => setWeightKg(e.target.value)}
-            required
-          />
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Sex" : "Giới tính sinh học"}</span>
+          <select className="select" value={sex} onChange={(e) => setSex(e.target.value as BiologicalSex)}>
+            <option value="MALE">{isEn ? "Male" : "Nam"}</option>
+            <option value="FEMALE">{isEn ? "Female" : "Nữ"}</option>
+          </select>
         </label>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Height (cm)" : "Chiều cao (cm)"}</span>
-          <input
-            className="input"
-            type="number"
-            step="0.5"
-            value={heightCm}
-            onChange={(e) => setHeightCm(e.target.value)}
-            required
-          />
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Workout duration (min)" : "Thời lượng tập (phút)"}</span>
+          <input className="input" type="number" min={10} max={240} value={sessionMin} onChange={(e) => setSessionMin(e.target.value)} />
         </label>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Waist (cm)" : "Vòng eo (cm)"}</span>
-          <input
-            className="input"
-            type="number"
-            step="0.5"
-            placeholder="76"
-            value={waistCm}
-            onChange={(e) => setWaistCm(e.target.value)}
-          />
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Intensity (MET)" : "Cường độ (MET)"}</span>
+          <select className="select" value={metValue} onChange={(e) => setMetValue(e.target.value)}>
+            <option value="3.5">{isEn ? "Light / Mobility (3.5)" : "Nhẹ / Giãn cơ (3.5)"}</option>
+            <option value="6.0">{isEn ? "Strength Training (6.0)" : "Tập tạ trung bình (6.0)"}</option>
+            <option value="8.0">{isEn ? "HIIT / Intense (8.0)" : "Cường độ cao HIIT (8.0)"}</option>
+          </select>
         </label>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Note" : "Ghi chú"}</span>
+      </div>
+
+      <form onSubmit={handleSubmit} className="gf-form-grid gf-divider-top">
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Date" : "Ngày đo"}</span>
+          <input className="input" type="date" value={measuredDate} onChange={(e) => setMeasuredDate(e.target.value)} required />
+        </label>
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Weight (kg)" : "Cân nặng (kg)"}</span>
+          <input className="input" type="number" step="0.1" value={weightKg} onChange={(e) => setWeightKg(e.target.value)} required />
+        </label>
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Height (cm)" : "Chiều cao (cm)"}</span>
+          <input className="input" type="number" step="0.5" value={heightCm} onChange={(e) => setHeightCm(e.target.value)} required />
+        </label>
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Waist (cm)" : "Vòng eo (cm)"}</span>
+          <input className="input" type="number" step="0.5" placeholder="76" value={waistCm} onChange={(e) => setWaistCm(e.target.value)} />
+        </label>
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Note" : "Ghi chú"}</span>
           <input
             className="input"
             type="text"
@@ -262,24 +276,15 @@ export function BodyMetricsTrackerCard() {
             onChange={(e) => setNote(e.target.value)}
           />
         </label>
-        <button
-          type="submit"
-          disabled={saving}
-          className="gymai-btn gymai-btn--primary"
-          style={{ minHeight: 38, padding: "0 16px", borderRadius: 8, fontWeight: 500, cursor: "pointer" }}
-        >
+        <button type="submit" disabled={saving} className="gf-btn gf-btn--primary">
           {saving ? (isEn ? "Saving..." : "Đang lưu...") : isEn ? "Save measurement" : "Lưu lần đo"}
         </button>
       </form>
 
-      {errorMsg && (
-        <p style={{ margin: 0, fontSize: 13, color: "#dc2626" }}>{errorMsg}</p>
-      )}
+      {errorMsg && <p className="gf-error-text">{errorMsg}</p>}
 
       {loading ? (
-        <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-          {isEn ? "Loading history..." : "Đang tải lịch sử chỉ số..."}
-        </p>
+        <p className="gf-card__sub">{isEn ? "Loading measurement history..." : "Đang tải lịch sử chỉ số..."}</p>
       ) : items.length > 0 ? (
         <div className="gymai-table-wrap">
           <table className="gymai-table">
@@ -306,7 +311,7 @@ export function BodyMetricsTrackerCard() {
                   <td style={{ textAlign: "right" }}>
                     <button
                       type="button"
-                      className="gf-pill-btn"
+                      className="gf-btn gf-btn--sm gf-btn--danger"
                       onClick={() => void handleDelete(row.id)}
                     >
                       {isEn ? "Delete" : "Xóa"}
@@ -318,12 +323,11 @@ export function BodyMetricsTrackerCard() {
           </table>
         </div>
       ) : (
-        <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-          {isEn
-            ? "No body measurements saved yet. Add your first record above."
-            : "Chưa có lần đo nào trong cơ sở dữ liệu. Hãy nhập lần đo đầu tiên ở trên."}
-        </p>
+        <EmptyState
+          title={isEn ? "No measurements saved yet" : "Chưa có lần đo cơ thể nào"}
+          description={isEn ? "Record your first entry above to track BMI and weight trajectory." : "Nhập lần đo đầu tiên ở trên để theo dõi xu hướng cân nặng và BMI."}
+        />
       )}
-    </section>
+    </SectionCard>
   );
 }

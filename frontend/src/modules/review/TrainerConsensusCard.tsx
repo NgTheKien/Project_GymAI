@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useLocale } from "../../shared/i18n/LocaleContext";
+import {
+  EmptyState,
+  SectionCard,
+  StatTile,
+  StatusBadge,
+} from "../../shared/ui/GymFlowPrimitives";
 import {
   poseReviewApi,
   type BlindLabelCode,
@@ -59,39 +65,40 @@ export function TrainerConsensusCard() {
     }
   };
 
+  // Live batch fault ratio computed directly from DB clips (replaces static TrainerBlindReviewHelper)
+  const batchFaultRatioPct = useMemo(() => {
+    if (!overview || overview.clips.length === 0) return 0;
+    const faulty = overview.clips.filter((c) => c.majorityLabel !== "GOOD_FORM").length;
+    return Math.round((faulty / overview.clips.length) * 1000) / 10;
+  }, [overview]);
+
   return (
-    <section className="gymai-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
-      <div>
-        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-          {isEn ? "Inter-Rater Blind Labeling Consensus (DB)" : "Đo độ đồng thuận gắn nhãn giữa các HLV (DB)"}
-        </h2>
-        <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-          {isEn
-            ? "Submit independent labels per clip to measure trainer agreement and majority ground truth."
-            : "Gửi nhãn đánh giá độc lập cho từng clip để tính nhãn số đông và tỷ lệ đồng thuận."}
-        </p>
+    <SectionCard
+      title={isEn ? "Inter-Rater Blind Labeling Consensus & Fault Ratio" : "Độ đồng thuận gắn nhãn HLV & Tỷ lệ mẫu lỗi (DB)"}
+      subtitle={
+        isEn
+          ? "Submit independent labels per clip to measure trainer agreement and live batch fault rate."
+          : "Gửi nhãn đánh giá độc lập cho từng clip để tính nhãn số đông, tỷ lệ đồng thuận và tỷ lệ mẫu lỗi thực tế."
+      }
+    >
+      <div className="gf-bento-grid">
+        <StatTile label={isEn ? "Total votes" : "Tổng lượt gắn nhãn"} value={overview?.totalVotes ?? 0} />
+        <StatTile label={isEn ? "Evaluated clips" : "Số clip đánh giá"} value={overview?.evaluatedClips ?? 0} />
+        <StatTile
+          label={isEn ? "Avg agreement" : "Đồng thuận TB"}
+          value={`${overview?.averageAgreementPct ?? 0}%`}
+          tone="accent"
+        />
+        <StatTile
+          label={isEn ? "Batch fault ratio" : "Tỷ lệ clip có lỗi"}
+          value={`${batchFaultRatioPct}%`}
+          tone={batchFaultRatioPct > 40 ? "warn" : "ok"}
+        />
       </div>
 
-      {overview && (
-        <div className="gf-role-metrics">
-          <div className="gf-role-metric">
-            <div className="gf-role-metric__label">{isEn ? "Total votes" : "Tổng lượt gắn nhãn"}</div>
-            <div className="gf-role-metric__val tabular-nums">{overview.totalVotes}</div>
-          </div>
-          <div className="gf-role-metric">
-            <div className="gf-role-metric__label">{isEn ? "Evaluated clips" : "Số clip đánh giá"}</div>
-            <div className="gf-role-metric__val tabular-nums">{overview.evaluatedClips}</div>
-          </div>
-          <div className="gf-role-metric">
-            <div className="gf-role-metric__label">{isEn ? "Avg agreement" : "Đồng thuận TB"}</div>
-            <div className="gf-role-metric__val tabular-nums">{overview.averageAgreementPct}%</div>
-          </div>
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="gf-inline-grid" style={{ alignItems: "end" }}>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Clip" : "Clip đánh giá"}</span>
+      <form onSubmit={handleSubmit} className="gf-form-grid">
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Clip" : "Clip đánh giá"}</span>
           <select className="select" value={clipId} onChange={(e) => setClipId(e.target.value)} required>
             <option value="">{isEn ? "-- Select clip --" : "-- Chọn clip --"}</option>
             {clips.map((c) => (
@@ -101,29 +108,29 @@ export function TrainerConsensusCard() {
             ))}
           </select>
         </label>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Label" : "Nhãn kỹ thuật"}</span>
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Label" : "Nhãn kỹ thuật"}</span>
           <select className="select" value={labelCode} onChange={(e) => setLabelCode(e.target.value as BlindLabelCode)}>
             {LABELS.map((l) => (
               <option key={l.code} value={l.code}>{isEn ? l.en : l.vi}</option>
             ))}
           </select>
         </label>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Confidence (%)" : "Độ tự tin (%)"}</span>
+        <label className="gf-field">
+          <span className="gf-field__label">{isEn ? "Confidence (%)" : "Độ tự tin (%)"}</span>
           <input className="input" type="number" min={1} max={100} value={confidencePct} onChange={(e) => setConfidencePct(e.target.value)} />
         </label>
-        <button
-          type="submit"
-          disabled={saving || !clipId}
-          className="gymai-btn gymai-btn--primary"
-          style={{ minHeight: 38, padding: "0 16px", borderRadius: 8, fontWeight: 500, cursor: "pointer" }}
-        >
+        <button type="submit" disabled={saving || !clipId} className="gf-btn gf-btn--primary">
           {saving ? (isEn ? "Submitting..." : "Đang gửi...") : isEn ? "Submit Vote" : "Gửi nhãn mù"}
         </button>
       </form>
 
-      {overview && overview.clips.length > 0 && (
+      {!overview || overview.clips.length === 0 ? (
+        <EmptyState
+          title={isEn ? "No consensus votes yet" : "Chưa có lượt gắn nhãn nào"}
+          description={isEn ? "Log a pose snapshot in Reviews and cast your first blind label above." : "Ghi nhận phiên phân tích ở trang Duyệt kỹ thuật rồi chọn clip ở trên để gắn nhãn."}
+        />
+      ) : (
         <div className="gymai-table-wrap">
           <table className="gymai-table">
             <thead>
@@ -138,7 +145,11 @@ export function TrainerConsensusCard() {
               {overview.clips.map((c) => (
                 <tr key={c.clipId}>
                   <td style={{ fontWeight: 500 }}>#{c.clipId} · {c.exerciseName}</td>
-                  <td><span className="gymai-chip">{c.majorityLabel}</span></td>
+                  <td>
+                    <StatusBadge tone={c.majorityLabel === "GOOD_FORM" ? "ok" : "warn"}>
+                      {c.majorityLabel}
+                    </StatusBadge>
+                  </td>
                   <td className="tabular-nums">{c.totalVotes}</td>
                   <td className="tabular-nums" style={{ fontWeight: 600 }}>{c.agreementPct}%</td>
                 </tr>
@@ -147,6 +158,6 @@ export function TrainerConsensusCard() {
           </table>
         </div>
       )}
-    </section>
+    </SectionCard>
   );
 }

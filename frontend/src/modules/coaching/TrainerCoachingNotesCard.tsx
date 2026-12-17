@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
+  EmptyState,
+  SectionCard,
+  StatusBadge,
+} from "../../shared/ui/GymFlowPrimitives";
+import { MemberSelectField } from "../../shared/ui/MemberSelectField";
+import {
   coachingNoteApi,
   type CoachingCategory,
   type CoachingNoteListResponse,
   type CoachingPriority,
 } from "./coachingNoteApi";
 
-export function TrainerCoachingNotesCard() {
+export function TrainerCoachingNotesCard({
+  preselectedMemberId,
+}: {
+  preselectedMemberId?: number | null;
+}) {
   const { locale } = useLocale();
   const isEn = locale === "en";
 
@@ -15,11 +25,17 @@ export function TrainerCoachingNotesCard() {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [memberId, setMemberId] = useState("1");
+  const [memberId, setMemberId] = useState(preselectedMemberId ? String(preselectedMemberId) : "");
   const [exerciseName, setExerciseName] = useState("Barbell Squat");
   const [category, setCategory] = useState<CoachingCategory>("TECHNIQUE");
   const [priority, setPriority] = useState<CoachingPriority>("NORMAL");
   const [content, setContent] = useState("");
+
+  useEffect(() => {
+    if (preselectedMemberId) {
+      setMemberId(String(preselectedMemberId));
+    }
+  }, [preselectedMemberId]);
 
   const load = useCallback(async () => {
     const res = await coachingNoteApi.listByTrainer();
@@ -35,7 +51,7 @@ export function TrainerCoachingNotesCard() {
     setErrorMsg(null);
     const mid = Number(memberId);
     if (!Number.isInteger(mid) || mid <= 0) {
-      setErrorMsg(isEn ? "Valid Member ID is required." : "Vui lòng nhập mã hội viên hợp lệ.");
+      setErrorMsg(isEn ? "Please choose a member." : "Vui lòng chọn hội viên.");
       return;
     }
     if (!content.trim()) {
@@ -57,8 +73,8 @@ export function TrainerCoachingNotesCard() {
     } catch {
       setErrorMsg(
         isEn
-          ? "Failed to send note. Check Member ID and login permissions."
-          : "Không gửi được ghi chú. Kiểm tra lại mã hội viên và quyền đăng nhập."
+          ? "Failed to send note. Check permissions and selected member."
+          : "Không gửi được ghi chú. Kiểm tra lại quyền HLV và hội viên đã chọn."
       );
     } finally {
       setSaving(false);
@@ -73,33 +89,28 @@ export function TrainerCoachingNotesCard() {
   const items = data?.items ?? [];
 
   return (
-    <section
-      className="gymai-card"
-      style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
+    <SectionCard
+      title={isEn ? "Send Technical Coaching Note" : "Gửi phản hồi kỹ thuật cho Hội viên"}
+      subtitle={
+        isEn
+          ? "Select a member directly from the directory and track acknowledgement in real time."
+          : "Chọn trực tiếp hội viên từ danh sách thật và theo dõi trạng thái đã tiếp thu."
+      }
     >
-      <div>
-        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-          {isEn ? "Send Technical Coaching Note (DB)" : "Gửi phản hồi kỹ thuật cho Hội viên (DB)"}
-        </h2>
-        <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-          {isEn
-            ? "Notes appear directly on the member's workout page and track acknowledgement."
-            : "Ghi chú hiển thị trực tiếp trên trang tập luyện của hội viên và theo dõi trạng thái tiếp thu."}
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div className="gf-inline-grid">
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Member ID" : "Mã hội viên (ID)"}</span>
-            <input className="input" type="number" value={memberId} onChange={(e) => setMemberId(e.target.value)} required />
-          </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Exercise" : "Bài tập"}</span>
+      <form onSubmit={handleSubmit} className="gf-stack">
+        <div className="gf-form-grid">
+          <MemberSelectField
+            value={memberId}
+            onChange={setMemberId}
+            label={isEn ? "Member" : "Hội viên"}
+            placeholder={isEn ? "-- Select member --" : "-- Chọn hội viên --"}
+          />
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Exercise" : "Bài tập"}</span>
             <input className="input" type="text" value={exerciseName} onChange={(e) => setExerciseName(e.target.value)} required />
           </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Category" : "Phân loại"}</span>
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Category" : "Phân loại"}</span>
             <select className="select" value={category} onChange={(e) => setCategory(e.target.value as CoachingCategory)}>
               <option value="TECHNIQUE">{isEn ? "Technique" : "Kỹ thuật"}</option>
               <option value="LOAD_ADJUSTMENT">{isEn ? "Load Adjustment" : "Điều chỉnh tạ"}</option>
@@ -107,8 +118,8 @@ export function TrainerCoachingNotesCard() {
               <option value="POSTURE">{isEn ? "Posture" : "Tư thế"}</option>
             </select>
           </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-            <span>{isEn ? "Priority" : "Mức ưu tiên"}</span>
+          <label className="gf-field">
+            <span className="gf-field__label">{isEn ? "Priority" : "Mức ưu tiên"}</span>
             <select className="select" value={priority} onChange={(e) => setPriority(e.target.value as CoachingPriority)}>
               <option value="NORMAL">{isEn ? "Normal" : "Bình thường"}</option>
               <option value="HIGH">{isEn ? "High" : "Ưu tiên cao"}</option>
@@ -116,7 +127,7 @@ export function TrainerCoachingNotesCard() {
           </label>
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="gf-inline-row">
           <input
             className="input"
             style={{ flex: "1 1 280px" }}
@@ -129,20 +140,20 @@ export function TrainerCoachingNotesCard() {
             onChange={(e) => setContent(e.target.value)}
             required
           />
-          <button
-            type="submit"
-            disabled={saving}
-            className="gymai-btn gymai-btn--primary"
-            style={{ minHeight: 38, padding: "0 16px", borderRadius: 8, fontWeight: 500, cursor: "pointer" }}
-          >
+          <button type="submit" disabled={saving} className="gf-btn gf-btn--primary">
             {saving ? (isEn ? "Sending..." : "Đang gửi...") : isEn ? "Send note" : "Gửi ghi chú"}
           </button>
         </div>
 
-        {errorMsg && <p style={{ margin: 0, fontSize: 13, color: "#dc2626" }}>{errorMsg}</p>}
+        {errorMsg && <p className="gf-error-text">{errorMsg}</p>}
       </form>
 
-      {items.length > 0 && (
+      {items.length === 0 ? (
+        <EmptyState
+          title={isEn ? "No notes sent yet" : "Chưa gửi ghi chú nào"}
+          description={isEn ? "Sent coaching notes will be tracked here." : "Danh sách ghi chú kỹ thuật đã gửi sẽ hiển thị tại đây."}
+        />
+      ) : (
         <div className="gymai-table-wrap">
           <table className="gymai-table">
             <thead>
@@ -160,13 +171,19 @@ export function TrainerCoachingNotesCard() {
                   <td style={{ fontWeight: 500 }}>{row.memberName}</td>
                   <td>{row.exerciseName}</td>
                   <td style={{ color: "var(--text-secondary)" }}>{row.content}</td>
-                  <td style={{ fontSize: 12, fontWeight: 500 }}>
-                    {row.acknowledgedAt
-                      ? isEn ? "Applied" : "Đã tiếp thu"
-                      : isEn ? "Pending" : "Chưa xem"}
+                  <td>
+                    <StatusBadge tone={row.acknowledgedAt ? "ok" : "warn"}>
+                      {row.acknowledgedAt
+                        ? isEn ? "Applied" : "Đã tiếp thu"
+                        : isEn ? "Pending" : "Chưa xem"}
+                    </StatusBadge>
                   </td>
                   <td style={{ textAlign: "right" }}>
-                    <button type="button" className="gf-pill-btn" onClick={() => void handleDelete(row.id)}>
+                    <button
+                      type="button"
+                      className="gf-btn gf-btn--sm gf-btn--danger"
+                      onClick={() => void handleDelete(row.id)}
+                    >
                       {isEn ? "Delete" : "Xóa"}
                     </button>
                   </td>
@@ -176,6 +193,6 @@ export function TrainerCoachingNotesCard() {
           </table>
         </div>
       )}
-    </section>
+    </SectionCard>
   );
 }

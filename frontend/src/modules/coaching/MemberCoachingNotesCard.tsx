@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
+  EmptyState,
+  SectionCard,
+  StatTile,
+  StatusBadge,
+} from "../../shared/ui/GymFlowPrimitives";
+import {
   coachingNoteApi,
   type CoachingCategory,
   type CoachingNoteListResponse,
@@ -15,7 +21,7 @@ const CATEGORY_LABEL: Record<CoachingCategory, { vi: string; en: string }> = {
   POSTURE: { vi: "Tư thế", en: "Posture" },
 };
 
-export function MemberCoachingNotesCard() {
+export function MemberCoachingNotesCard({ onChanged }: { onChanged?: () => void }) {
   const { locale } = useLocale();
   const isEn = locale === "en";
 
@@ -38,6 +44,7 @@ export function MemberCoachingNotesCard() {
     const updated = await coachingNoteApi.acknowledge(noteId);
     if (updated) {
       await load();
+      onChanged?.();
     }
   };
 
@@ -51,28 +58,20 @@ export function MemberCoachingNotesCard() {
   const summary = data?.summary;
 
   return (
-    <section
-      className="gymai-card"
-      style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}
-    >
-      <div className="gf-role-bar" style={{ padding: 0, border: 0, background: "transparent" }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-            {isEn ? "Coach Technical Feedback & Cues" : "Ghi chú kỹ thuật từ Huấn luyện viên"}
-          </h2>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-            {isEn
-              ? "Review cues before starting your session and mark them once applied."
-              : "Xem lưu ý kỹ thuật trước khi vào hiệp và xác nhận sau khi đã áp dụng."}
-          </p>
-        </div>
-
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+    <SectionCard
+      title={isEn ? "Coach Technical Feedback & Cues" : "Ghi chú kỹ thuật từ Huấn luyện viên"}
+      subtitle={
+        isEn
+          ? "Review technical cues before starting your session and mark them once applied."
+          : "Xem lưu ý kỹ thuật trước khi vào hiệp và xác nhận sau khi đã áp dụng."
+      }
+      actions={
+        <div className="gf-inline-row">
           {(["ALL", "UNREAD", "HIGH"] as FilterMode[]).map((mode) => (
             <button
               key={mode}
               type="button"
-              className={`gf-pill-btn ${filter === mode ? "is-selected" : ""}`}
+              className={`gf-btn gf-btn--sm ${filter === mode ? "gf-btn--primary" : ""}`}
               onClick={() => setFilter(mode)}
             >
               {mode === "ALL"
@@ -83,85 +82,67 @@ export function MemberCoachingNotesCard() {
             </button>
           ))}
         </div>
-      </div>
-
+      }
+    >
       {summary && (
-        <div className="gf-role-metrics">
-          <div className="gf-role-metric">
-            <div className="gf-role-metric__label">{isEn ? "Total notes" : "Tổng ghi chú"}</div>
-            <div className="gf-role-metric__val tabular-nums">{summary.total}</div>
-          </div>
-          <div className="gf-role-metric">
-            <div className="gf-role-metric__label">{isEn ? "Unread" : "Chưa tiếp thu"}</div>
-            <div className="gf-role-metric__val tabular-nums">{summary.unacknowledged}</div>
-          </div>
-          <div className="gf-role-metric">
-            <div className="gf-role-metric__label">{isEn ? "High priority" : "Ưu tiên cao"}</div>
-            <div className="gf-role-metric__val tabular-nums">{summary.highPriority}</div>
-          </div>
+        <div className="gf-bento-grid">
+          <StatTile label={isEn ? "Total notes" : "Tổng ghi chú"} value={summary.total} />
+          <StatTile
+            label={isEn ? "Unread" : "Chưa tiếp thu"}
+            value={summary.unacknowledged}
+            tone={summary.unacknowledged > 0 ? "warn" : "ok"}
+          />
+          <StatTile
+            label={isEn ? "High priority" : "Ưu tiên cao"}
+            value={summary.highPriority}
+            tone={summary.highPriority > 0 ? "danger" : "neutral"}
+          />
         </div>
       )}
 
       {loading ? (
-        <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-          {isEn ? "Loading coach notes..." : "Đang tải ghi chú huấn luyện..."}
-        </p>
+        <p className="gf-card__sub">{isEn ? "Loading coach notes..." : "Đang tải ghi chú huấn luyện..."}</p>
       ) : visibleItems.length === 0 ? (
-        <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-          {isEn ? "No coaching notes match this filter." : "Chưa có ghi chú kỹ thuật nào ở bộ lọc này."}
-        </p>
+        <EmptyState
+          title={isEn ? "No coaching notes in this filter" : "Chưa có ghi chú kỹ thuật nào ở bộ lọc này"}
+          description={isEn ? "Your trainer's exercise cues will appear here." : "Phản hồi kỹ thuật từ huấn luyện viên sẽ hiển thị tại đây."}
+        />
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="gf-stack">
           {visibleItems.map((note) => {
             const cat = CATEGORY_LABEL[note.category] ?? CATEGORY_LABEL.TECHNIQUE;
             return (
               <article
                 key={note.id}
-                style={{
-                  padding: 14,
-                  borderRadius: 10,
-                  border: "1px solid var(--border-subtle, #e5e7eb)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 8,
-                }}
+                className={`gf-note-card ${note.acknowledgedAt ? "" : "is-unread"}`}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <div className="gf-inline-row" style={{ justifyContent: "space-between" }}>
+                  <div className="gf-inline-row">
                     <strong style={{ fontSize: 14, fontWeight: 600 }}>{note.exerciseName}</strong>
-                    <span className="gymai-chip" style={{ fontSize: 11 }}>
+                    <StatusBadge tone="neutral" dot={false}>
                       {isEn ? cat.en : cat.vi}
-                    </span>
+                    </StatusBadge>
                     {note.priority === "HIGH" && (
-                      <span
-                        className="gymai-chip"
-                        style={{ fontSize: 11, color: "#dc2626", borderColor: "rgba(220,38,38,0.35)" }}
-                      >
+                      <StatusBadge tone="danger">
                         {isEn ? "High Priority" : "Ưu tiên cao"}
-                      </span>
+                      </StatusBadge>
                     )}
                   </div>
-                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                    {note.trainerName}
-                  </span>
+                  <span className="gf-field__label">{note.trainerName}</span>
                 </div>
 
                 <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--text-secondary)" }}>
                   {note.content}
                 </p>
 
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <span className="tabular-nums" style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                    {note.createdAt.slice(0, 10)}
-                  </span>
+                <div className="gf-inline-row" style={{ justifyContent: "space-between" }}>
+                  <span className="gf-field__label tabular-nums">{note.createdAt.slice(0, 10)}</span>
                   {note.acknowledgedAt ? (
-                    <span style={{ fontSize: 12, fontWeight: 500, color: "var(--gf-accent, #0f766e)" }}>
-                      {isEn ? "Applied" : "Đã tiếp thu"}
-                    </span>
+                    <StatusBadge tone="ok">{isEn ? "Applied" : "Đã tiếp thu"}</StatusBadge>
                   ) : (
                     <button
                       type="button"
-                      className="gf-pill-btn is-selected"
+                      className="gf-btn gf-btn--sm gf-btn--primary"
                       onClick={() => void handleAck(note.id)}
                     >
                       {isEn ? "Mark as applied" : "Xác nhận đã tiếp thu"}
@@ -173,6 +154,6 @@ export function MemberCoachingNotesCard() {
           })}
         </div>
       )}
-    </section>
+    </SectionCard>
   );
 }

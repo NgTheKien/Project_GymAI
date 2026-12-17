@@ -1,6 +1,4 @@
-import { TrainerMemberRadarCard } from "../readiness/TrainerMemberRadarCard";
-import { TrainerCoachingNotesCard } from "../coaching/TrainerCoachingNotesCard";
-import { TrainerWorkspaceEnhancer } from "./TrainerWorkspaceEnhancer";
+import { TrainerMembersWorkspace } from "./TrainerMembersWorkspace";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
@@ -60,12 +58,8 @@ export function TrainerMembersPage() {
           </div>
         )}
       </section>
-    
-      <div style={{ marginTop: 20 }}><TrainerWorkspaceEnhancer /></div>
-    
-      <div style={{ marginTop: 20 }}><TrainerCoachingNotesCard /></div>
-    
-      <div style={{ marginTop: 20 }}><TrainerMemberRadarCard /></div>
+
+      <div style={{ marginTop: 20 }}><TrainerMembersWorkspace /></div>
     </AppShell>
   );
 }

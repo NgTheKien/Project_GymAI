@@ -1,5 +1,4 @@
 import { TrainerConsensusCard } from "../review/TrainerConsensusCard";
-import { TrainerBlindReviewHelper } from "./trainerBlindReviewHelper";
 import { useEffect, useState } from "react";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
@@ -154,10 +153,7 @@ export function PtBlindLabelingPage() {
           </section>
         </div>
       )}
-    
-      <div style={{ marginTop: 20 }}><TrainerBlindReviewHelper /></div>
-    
-      <div style={{ marginTop: 20 }}><TrainerConsensusCard /></div>
+<div style={{ marginTop: 20 }}><TrainerConsensusCard /></div>
     </AppShell>
   );
 }

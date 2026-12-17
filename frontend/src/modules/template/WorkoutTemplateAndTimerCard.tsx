@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
+  EmptyState,
+  SectionCard,
+  StatusBadge,
+} from "../../shared/ui/GymFlowPrimitives";
+import {
+  sanitizeTemplateDrafts,
+  type TemplateExerciseDraft,
+} from "../../shared/ui/gymFlowHelpers";
+import {
   workoutTemplateApi,
   type ProgressionSuggestion,
   type SplitType,
@@ -13,6 +22,17 @@ function formatClock(sec: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+function makeDraft(index: number): TemplateExerciseDraft {
+  return {
+    key: `ex-${Date.now()}-${index}`,
+    exerciseName: index === 0 ? "Barbell Squat" : "",
+    targetSets: 4,
+    targetReps: 8,
+    targetWeightKg: 60,
+    restSeconds: 90,
+  };
+}
+
 export function WorkoutTemplateAndTimerCard() {
   const { locale } = useLocale();
   const isEn = locale === "en";
@@ -20,18 +40,18 @@ export function WorkoutTemplateAndTimerCard() {
   const [templates, setTemplates] = useState<WorkoutTemplateItem[]>([]);
   const [name, setName] = useState("");
   const [splitType, setSplitType] = useState<SplitType>("PUSH_PULL_LEGS");
-  const [exerciseName, setExerciseName] = useState("Barbell Squat");
-  const [targetSets, setTargetSets] = useState("4");
-  const [targetReps, setTargetReps] = useState("8");
-  const [targetWeightKg, setTargetWeightKg] = useState("60");
-  const [restPreset, setRestPreset] = useState(90);
+  const [drafts, setDrafts] = useState<TemplateExerciseDraft[]>(() => [makeDraft(0)]);
   const [saving, setSaving] = useState(false);
 
-  // Rest timer state
+  // Sticky Rest Timer state
+  const [restPreset, setRestPreset] = useState(90);
   const [remainingSec, setRemainingSec] = useState(90);
   const [timerRunning, setTimerRunning] = useState(false);
+  const [timerExerciseLabel, setTimerExerciseLabel] = useState<string | null>(null);
 
-  // Progression check state
+  // Auto-progression check state
+  const [checkWeight, setCheckWeight] = useState("60");
+  const [checkReps, setCheckReps] = useState("8");
   const [checkRpe, setCheckRpe] = useState("7.0");
   const [suggestion, setSuggestion] = useState<ProgressionSuggestion | null>(null);
 
@@ -58,31 +78,32 @@ export function WorkoutTemplateAndTimerCard() {
     return () => window.clearInterval(id);
   }, [timerRunning]);
 
-  const handleSelectRest = (sec: number) => {
+  const startRestCountdown = (sec: number, label?: string) => {
     setRestPreset(sec);
     setRemainingSec(sec);
-    setTimerRunning(false);
+    setTimerExerciseLabel(label ?? null);
+    setTimerRunning(true);
+  };
+
+  const updateDraft = (key: string, patch: Partial<TemplateExerciseDraft>) => {
+    setDrafts((prev) => prev.map((d) => (d.key === key ? { ...d, ...patch } : d)));
   };
 
   const handleCreateTemplate = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    const exercises = sanitizeTemplateDrafts(drafts);
+    if (exercises.length === 0) return;
+
     setSaving(true);
     try {
       await workoutTemplateApi.create({
         name: name.trim(),
         splitType,
-        exercises: [
-          {
-            exerciseName: exerciseName.trim() || "Compound Lift",
-            targetSets: Number(targetSets) || 3,
-            targetReps: Number(targetReps) || 8,
-            targetWeightKg: Number(targetWeightKg) || 20,
-            restSeconds: restPreset,
-          },
-        ],
+        exercises,
       });
       setName("");
+      setDrafts([makeDraft(0)]);
       await loadTemplates();
     } finally {
       setSaving(false);
@@ -96,178 +117,254 @@ export function WorkoutTemplateAndTimerCard() {
 
   const handleCheckProgression = async () => {
     const res = await workoutTemplateApi.checkProgression({
-      currentWeightKg: Number(targetWeightKg) || 60,
-      completedReps: Number(targetReps) || 8,
-      targetReps: Number(targetReps) || 8,
+      currentWeightKg: Number(checkWeight) || 60,
+      completedReps: Number(checkReps) || 8,
+      targetReps: Number(checkReps) || 8,
       actualRpe: Number(checkRpe) || 7.5,
     });
     setSuggestion(res);
   };
 
+  const showFloatingTimer = timerRunning || (remainingSec > 0 && remainingSec < restPreset);
+  const timerPct = restPreset > 0 ? Math.round((remainingSec / restPreset) * 100) : 0;
+
   return (
-    <section
-      className="gymai-card"
-      style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
-    >
-      <div className="gf-role-bar" style={{ padding: 0, border: 0, background: "transparent" }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-            {isEn ? "Workout Templates, Auto-Progression & Rest Timer" : "Giáo án mẫu, Tăng tạ tự động & Đồng hồ nghỉ (DB)"}
-          </h2>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-            {isEn
-              ? "Save reusable workout templates, time rest intervals, and calculate next-session load."
-              : "Lưu giáo án mẫu vào cơ sở dữ liệu, đếm ngược thời gian nghỉ giữa hiệp và tính mức tạ buổi tới."}
-          </p>
-        </div>
+    <>
+      <SectionCard
+        title={isEn ? "Multi-Exercise Templates, Auto-Progression & Rest Timer" : "Giáo án mẫu đa bài tập, Tăng tạ tự động & Đồng hồ nghỉ"}
+        subtitle={
+          isEn
+            ? "Build multi-exercise templates saved to DB, launch rest timers per lift, and check next-session load."
+            : "Tạo giáo án nhiều bài tập lưu DB, bấm đếm ngược thời gian nghỉ theo từng bài và kiểm tra mức tăng tạ."
+        }
+        actions={
+          <div className="gf-inline-row">
+            <StatusBadge tone={timerRunning ? "accent" : "neutral"} dot={timerRunning}>
+              {formatClock(remainingSec)}
+            </StatusBadge>
+            {[60, 90, 120].map((sec) => (
+              <button
+                key={sec}
+                type="button"
+                className={`gf-btn gf-btn--sm ${restPreset === sec ? "gf-btn--primary" : ""}`}
+                onClick={() => startRestCountdown(sec)}
+              >
+                {sec}s
+              </button>
+            ))}
+          </div>
+        }
+      >
+        <form onSubmit={handleCreateTemplate} className="gf-stack">
+          <div className="gf-form-grid">
+            <label className="gf-field">
+              <span className="gf-field__label">{isEn ? "Template name" : "Tên giáo án mẫu"}</span>
+              <input
+                className="input"
+                placeholder={isEn ? "e.g. Lower Strength A" : "vd: Thân dưới sức mạnh A"}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </label>
+            <label className="gf-field">
+              <span className="gf-field__label">{isEn ? "Split type" : "Nhóm lịch"}</span>
+              <select className="select" value={splitType} onChange={(e) => setSplitType(e.target.value as SplitType)}>
+                <option value="FULL_BODY">Full Body</option>
+                <option value="UPPER_LOWER">Upper / Lower</option>
+                <option value="PUSH_PULL_LEGS">Push / Pull / Legs</option>
+                <option value="CUSTOM">{isEn ? "Custom" : "Tùy chỉnh"}</option>
+              </select>
+            </label>
+          </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <span className="gymai-chip tabular-nums" style={{ fontSize: 15, fontWeight: 600 }}>
-            {formatClock(remainingSec)}
-          </span>
-          {[60, 90, 120].map((sec) => (
-            <button
-              key={sec}
-              type="button"
-              className={`gf-pill-btn ${restPreset === sec ? "is-selected" : ""}`}
-              onClick={() => handleSelectRest(sec)}
-            >
-              {sec}s
+          <div className="gf-stack">
+            <div className="gf-inline-row" style={{ justifyContent: "space-between" }}>
+              <span className="gf-field__label">
+                {isEn ? `Exercises (${drafts.length})` : `Danh sách bài tập (${drafts.length})`}
+              </span>
+              <button
+                type="button"
+                className="gf-btn gf-btn--sm"
+                onClick={() => setDrafts((prev) => [...prev, makeDraft(prev.length)])}
+              >
+                + {isEn ? "Add exercise" : "Thêm bài tập"}
+              </button>
+            </div>
+
+            {drafts.map((row) => (
+              <div key={row.key} className="gf-ex-row">
+                <input
+                  className="input"
+                  placeholder={isEn ? "Exercise name" : "Tên bài tập"}
+                  value={row.exerciseName}
+                  onChange={(e) => updateDraft(row.key, { exerciseName: e.target.value })}
+                  required
+                />
+                <input
+                  className="input"
+                  type="number"
+                  min={1}
+                  max={20}
+                  title={isEn ? "Sets" : "Số hiệp"}
+                  value={row.targetSets}
+                  onChange={(e) => updateDraft(row.key, { targetSets: Number(e.target.value) })}
+                />
+                <input
+                  className="input"
+                  type="number"
+                  min={1}
+                  max={100}
+                  title="Reps"
+                  value={row.targetReps}
+                  onChange={(e) => updateDraft(row.key, { targetReps: Number(e.target.value) })}
+                />
+                <input
+                  className="input"
+                  type="number"
+                  step="0.5"
+                  min={0}
+                  title="kg"
+                  value={row.targetWeightKg}
+                  onChange={(e) => updateDraft(row.key, { targetWeightKg: Number(e.target.value) })}
+                />
+                <input
+                  className="input"
+                  type="number"
+                  step="15"
+                  min={15}
+                  title={isEn ? "Rest (s)" : "Nghỉ (giây)"}
+                  value={row.restSeconds}
+                  onChange={(e) => updateDraft(row.key, { restSeconds: Number(e.target.value) })}
+                />
+                <button
+                  type="button"
+                  className="gf-btn gf-btn--sm gf-btn--danger"
+                  disabled={drafts.length <= 1}
+                  onClick={() => setDrafts((prev) => prev.filter((d) => d.key !== row.key))}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="gf-inline-row" style={{ justifyContent: "flex-end" }}>
+            <button type="submit" disabled={saving} className="gf-btn gf-btn--primary">
+              {saving ? (isEn ? "Saving..." : "Đang lưu...") : isEn ? "Save template" : "Lưu giáo án mẫu"}
             </button>
-          ))}
-          <button
-            type="button"
-            className="gf-pill-btn is-selected"
-            onClick={() => {
-              if (remainingSec === 0) setRemainingSec(restPreset);
-              setTimerRunning((v) => !v);
-            }}
-          >
-            {timerRunning ? (isEn ? "Pause" : "Tạm dừng") : isEn ? "Start" : "Bắt đầu"}
-          </button>
-          <button
-            type="button"
-            className="gf-pill-btn"
-            onClick={() => {
-              setTimerRunning(false);
-              setRemainingSec(restPreset);
-            }}
-          >
-            {isEn ? "Reset" : "Đặt lại"}
-          </button>
-        </div>
-      </div>
+          </div>
+        </form>
 
-      <form onSubmit={handleCreateTemplate} className="gf-inline-grid" style={{ alignItems: "end" }}>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Template name" : "Tên giáo án mẫu"}</span>
-          <input
-            className="input"
-            placeholder={isEn ? "e.g. Lower Strength A" : "vd: Thân dưới sức mạnh A"}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
+        <div className="gf-divider-top gf-stack">
+          <div className="gf-form-grid">
+            <label className="gf-field">
+              <span className="gf-field__label">{isEn ? "Current weight (kg)" : "Mức tạ hiện tại (kg)"}</span>
+              <input className="input" type="number" step="0.5" value={checkWeight} onChange={(e) => setCheckWeight(e.target.value)} />
+            </label>
+            <label className="gf-field">
+              <span className="gf-field__label">{isEn ? "Completed reps" : "Số rep hoàn thành"}</span>
+              <input className="input" type="number" value={checkReps} onChange={(e) => setCheckReps(e.target.value)} />
+            </label>
+            <label className="gf-field">
+              <span className="gf-field__label">{isEn ? "Actual RPE" : "RPE thực tế"}</span>
+              <input className="input" type="number" step="0.5" value={checkRpe} onChange={(e) => setCheckRpe(e.target.value)} />
+            </label>
+            <button type="button" className="gf-btn" onClick={() => void handleCheckProgression()}>
+              {isEn ? "Evaluate +2.5 kg" : "Kiểm tra tăng tạ"}
+            </button>
+          </div>
+
+          {suggestion && (
+            <div className="gf-callout">
+              <strong className="tabular-nums">
+                {suggestion.action} → {suggestion.suggestedWeightKg} kg:{" "}
+              </strong>
+              {isEn ? suggestion.reasonEn : suggestion.reasonVi}
+            </div>
+          )}
+        </div>
+
+        {templates.length === 0 ? (
+          <EmptyState
+            title={isEn ? "No saved workout templates" : "Chưa có giáo án mẫu nào"}
+            description={isEn ? "Add exercises above and save your first reusable routine." : "Thêm danh sách bài tập ở trên và lưu mẫu buổi tập đầu tiên của bạn."}
           />
-        </label>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Split" : "Nhóm lịch"}</span>
-          <select className="select" value={splitType} onChange={(e) => setSplitType(e.target.value as SplitType)}>
-            <option value="FULL_BODY">Full Body</option>
-            <option value="UPPER_LOWER">Upper / Lower</option>
-            <option value="PUSH_PULL_LEGS">Push / Pull / Legs</option>
-            <option value="CUSTOM">{isEn ? "Custom" : "Tùy chỉnh"}</option>
-          </select>
-        </label>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Main exercise" : "Bài tập chính"}</span>
-          <input className="input" value={exerciseName} onChange={(e) => setExerciseName(e.target.value)} />
-        </label>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Sets × Reps" : "Hiệp × Rep"}</span>
-          <div style={{ display: "flex", gap: 6 }}>
-            <input className="input" type="number" value={targetSets} onChange={(e) => setTargetSets(e.target.value)} />
-            <input className="input" type="number" value={targetReps} onChange={(e) => setTargetReps(e.target.value)} />
-          </div>
-        </label>
-        <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-          <span>{isEn ? "Load (kg) / RPE" : "Tạ (kg) / RPE"}</span>
-          <div style={{ display: "flex", gap: 6 }}>
-            <input className="input" type="number" step="0.5" value={targetWeightKg} onChange={(e) => setTargetWeightKg(e.target.value)} />
-            <input className="input" type="number" step="0.5" value={checkRpe} onChange={(e) => setCheckRpe(e.target.value)} />
-          </div>
-        </label>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button
-            type="submit"
-            disabled={saving}
-            className="gymai-btn gymai-btn--primary"
-            style={{ minHeight: 38, padding: "0 14px", borderRadius: 8, fontWeight: 500, cursor: "pointer" }}
-          >
-            {saving ? (isEn ? "Saving..." : "Đang lưu...") : isEn ? "Save" : "Lưu mẫu"}
-          </button>
-          <button
-            type="button"
-            className="gf-pill-btn"
-            style={{ minHeight: 38 }}
-            onClick={() => void handleCheckProgression()}
-          >
-            {isEn ? "Check +kg" : "Gợi ý tạ"}
-          </button>
-        </div>
-      </form>
+        ) : (
+          <div className="gf-stack">
+            {templates.slice(0, 6).map((t) => (
+              <div key={t.id} className="gf-note-card">
+                <div className="gf-inline-row" style={{ justifyContent: "space-between" }}>
+                  <div className="gf-inline-row">
+                    <strong style={{ fontSize: 14, fontWeight: 600 }}>{t.name}</strong>
+                    <StatusBadge tone="neutral" dot={false}>{t.splitType}</StatusBadge>
+                  </div>
+                  <button
+                    type="button"
+                    className="gf-btn gf-btn--sm gf-btn--danger"
+                    onClick={() => void handleDelete(t.id)}
+                  >
+                    {isEn ? "Delete" : "Xóa"}
+                  </button>
+                </div>
 
-      {suggestion && (
-        <div
-          style={{
-            padding: "10px 14px",
-            borderRadius: 8,
-            border: "1px solid var(--border-subtle, #e5e7eb)",
-            fontSize: 13,
-            color: "var(--text-secondary)",
-          }}
-        >
-          <strong className="tabular-nums" style={{ color: "var(--text-primary)", fontWeight: 600 }}>
-            {suggestion.action} → {suggestion.suggestedWeightKg} kg:{" "}
-          </strong>
-          {isEn ? suggestion.reasonEn : suggestion.reasonVi}
-        </div>
-      )}
-
-      {templates.length > 0 && (
-        <div className="gymai-table-wrap">
-          <table className="gymai-table">
-            <thead>
-              <tr>
-                <th>{isEn ? "Template" : "Tên giáo án"}</th>
-                <th>{isEn ? "Split" : "Nhóm lịch"}</th>
-                <th>{isEn ? "Primary Lift" : "Bài tập chính"}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {templates.slice(0, 6).map((t) => {
-                const ex = t.exercises[0];
-                return (
-                  <tr key={t.id}>
-                    <td style={{ fontWeight: 500 }}>{t.name}</td>
-                    <td>{t.splitType}</td>
-                    <td className="tabular-nums">
-                      {ex
-                        ? `${ex.exerciseName} · ${ex.targetSets}×${ex.targetReps} @ ${ex.targetWeightKg} kg (${ex.restSeconds}s)`
-                        : "—"}
-                    </td>
-                    <td style={{ textAlign: "right" }}>
-                      <button type="button" className="gf-pill-btn" onClick={() => void handleDelete(t.id)}>
-                        {isEn ? "Delete" : "Xóa"}
+                <div className="gf-stack" style={{ gap: 6 }}>
+                  {t.exercises.map((ex) => (
+                    <div key={ex.id} className="gf-inline-row" style={{ justifyContent: "space-between", fontSize: 13 }}>
+                      <span className="tabular-nums">
+                        <strong>{ex.exerciseName}</strong> · {ex.targetSets}×{ex.targetReps} @ {ex.targetWeightKg} kg
+                      </span>
+                      <button
+                        type="button"
+                        className="gf-btn gf-btn--sm"
+                        onClick={() => startRestCountdown(ex.restSeconds, ex.exerciseName)}
+                      >
+                        {isEn ? `Rest ${ex.restSeconds}s` : `Nghỉ ${ex.restSeconds}s`}
                       </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </SectionCard>
+
+      {showFloatingTimer && (
+        <aside className="gf-sticky-timer" aria-live="polite">
+          <div className="gf-sticky-timer__row">
+            <div>
+              <div className="gf-field__label">
+                {timerExerciseLabel ? `${isEn ? "Rest" : "Nghỉ"} · ${timerExerciseLabel}` : isEn ? "Rest Timer" : "Đồng hồ nghỉ"}
+              </div>
+              <div className="gf-sticky-timer__clock">{formatClock(remainingSec)}</div>
+            </div>
+            <div className="gf-inline-row">
+              <button
+                type="button"
+                className="gf-btn gf-btn--sm gf-btn--primary"
+                onClick={() => setTimerRunning((v) => !v)}
+              >
+                {timerRunning ? (isEn ? "Pause" : "Dừng") : isEn ? "Resume" : "Tiếp"}
+              </button>
+              <button
+                type="button"
+                className="gf-btn gf-btn--sm"
+                onClick={() => {
+                  setTimerRunning(false);
+                  setRemainingSec(restPreset);
+                  setTimerExerciseLabel(null);
+                }}
+              >
+                {isEn ? "Close" : "Đóng"}
+              </button>
+            </div>
+          </div>
+          <div className="gf-progress-track">
+            <div className="gf-progress-fill" style={{ width: `${timerPct}%` }} />
+          </div>
+        </aside>
       )}
-    </section>
+    </>
   );
 }
