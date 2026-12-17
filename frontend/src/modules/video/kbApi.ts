@@ -31,6 +31,11 @@ export interface KbExercise {
   replayProfile: ExerciseType;
   primaryMusclesVi: string;
   cuesVi: string;
+  stepsVi?: string | null;
+  commonMistakesVi?: string | null;
+  safetyNotesVi?: string | null;
+  imgDir?: string | null;
+  gifFile?: string | null;
   techniqueSource: KbSource | null;
   thresholdSource: KbSource | null;
 }

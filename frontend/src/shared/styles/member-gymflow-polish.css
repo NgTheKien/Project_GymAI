@@ -1,0 +1,19 @@
+/* Member + GymFlow visual harmony layer */
+.gymai-page-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gymai-subtle-divider {
+  border: 0;
+  border-top: 1px solid var(--border-row);
+  margin: 8px 0;
+}
+
+.gymai-metric-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}

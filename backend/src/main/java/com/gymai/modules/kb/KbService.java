@@ -126,6 +126,9 @@ public class KbService {
                 pattern.getNameVi(),
                 exercise.getPrimaryMusclesVi(),
                 exercise.getCuesVi(),
+                exercise.getStepsVi(),
+                exercise.getCommonMistakesVi(),
+                exercise.getSafetyNotesVi(),
                 Map.copyOf(faults),
                 List.copyOf(sourceTitles)
         );
@@ -166,6 +169,11 @@ public class KbService {
                 joint.replayProfile(),
                 e.getPrimaryMusclesVi(),
                 e.getCuesVi(),
+                e.getStepsVi(),
+                e.getCommonMistakesVi(),
+                e.getSafetyNotesVi(),
+                e.getImgDir(),
+                e.getGifFile(),
                 toSourceDto(sources.get(e.getTechniqueSourceCode())),
                 toSourceDto(sources.get(e.getThresholdSourceCode()))
         );

@@ -168,7 +168,7 @@ export function AlertsPage() {
             marginBottom: 18,
           }}
         >
-          <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700 }}>
+          <h2 style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>
             Danh sách cảnh báo từ Rule Engine
           </h2>
 

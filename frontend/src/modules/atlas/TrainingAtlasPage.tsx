@@ -1,3 +1,4 @@
+import { MemberEquipmentGuideCard } from "./MemberEquipmentGuideCard";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AppShell } from "../../shared/components/AppShell";
@@ -6,7 +7,11 @@ import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { Toast } from "../../shared/components/Toast";
 import { useAuth } from "../auth/AuthContext";
-import { AnatomicalAtlasMap } from "./AnatomicalAtlasMap";
+import fullCatalogRaw from "./gymflowFullCatalog.json";
+import extrasRaw from "./gymflowAtlasExtras.json";
+import { ExerciseDetailModal, type AtlasExerciseDetailItem } from "./ExerciseDetailModal";
+import importedLibRaw from "./gymflowImportedLibrary.json";
+import { GymFlowMuscleMap } from "./GymFlowMuscleMap";
 import { ExerciseMotionPlayer } from "./ExerciseMotionPlayer";
 import {
   ATLAS_EXERCISES,
@@ -84,6 +89,8 @@ const REGION_GROUPS: Array<{ id: MuscleRegionCategory; title: string }> = [
 ];
 
 export function TrainingAtlasPage() {
+  const [detailExercise, setDetailExercise] = useState<AtlasExerciseDetailItem | null>(null);
+  const [selectedDayPattern, setSelectedDayPattern] = useState<"T2-T4-T6" | "T3-T5-T7" | "ALL">("T2-T4-T6");
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -281,7 +288,7 @@ export function TrainingAtlasPage() {
           style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
         >
           <span>{ex.equipment.map((id) => getEquipmentMeta(id).name).join(", ")}</span>
-          <span style={{ color: "var(--brand-orange-light)", fontWeight: 700, whiteSpace: "nowrap" }}>
+          <span style={{ color: "var(--brand-orange-light)", fontWeight: 600, whiteSpace: "nowrap" }}>
             Chi tiết →
           </span>
         </div>
@@ -344,7 +351,7 @@ export function TrainingAtlasPage() {
             <div
               style={{
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
                 color: "var(--brand-orange)",
@@ -353,7 +360,7 @@ export function TrainingAtlasPage() {
             >
               57 bài tập · 22 nhóm cơ · 13 loại dụng cụ · Hướng dẫn tiếng Việt
             </div>
-            <h2 style={{ margin: "0 0 8px", fontSize: "clamp(24px, 3vw, 34px)", fontWeight: 800 }}>
+            <h2 style={{ margin: "0 0 8px", fontSize: "clamp(24px, 3vw, 34px)", fontWeight: 600 }}>
               Khám phá bài tập Gym. Tập luyện đúng cách.
             </h2>
             <p style={{ margin: "0 0 18px", fontSize: 15, color: "var(--text-secondary)", maxWidth: 680 }}>
@@ -385,7 +392,7 @@ export function TrainingAtlasPage() {
           {/* Khám phá theo nhóm cơ (Top 8) */}
           <section>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>Khám phá theo nhóm cơ</h3>
+              <h3 style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>Khám phá theo nhóm cơ</h3>
               <button
                 type="button"
                 className="gymai-btn gymai-btn--ghost gymai-btn--sm"
@@ -422,7 +429,7 @@ export function TrainingAtlasPage() {
           {/* Bài tập phổ biến (Đa khớp) */}
           <section>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>Bài tập phổ biến (Đa khớp)</h3>
+              <h3 style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>Bài tập phổ biến (Đa khớp)</h3>
               <button
                 type="button"
                 className="gymai-btn gymai-btn--ghost gymai-btn--sm"
@@ -442,7 +449,7 @@ export function TrainingAtlasPage() {
           {/* Khám phá theo dụng cụ (Top 6 + nút xem 13 dụng cụ) */}
           <section>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>Khám phá theo dụng cụ</h3>
+              <h3 style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>Khám phá theo dụng cụ</h3>
               <button
                 type="button"
                 className="gymai-btn gymai-btn--ghost gymai-btn--sm"
@@ -594,9 +601,9 @@ export function TrainingAtlasPage() {
             alignItems: "start",
           }}
         >
-          <AnatomicalAtlasMap
+          <GymFlowMuscleMap
             selectedMuscle={muscleFilter === "ALL" ? null : muscleFilter}
-            onSelectMuscle={(id) => {
+            onSelectMuscle={(id: MuscleGroupId) => {
               setMuscleFilter(id);
               setActiveTab("EXERCISES");
             }}
@@ -607,7 +614,7 @@ export function TrainingAtlasPage() {
               const items = MUSCLE_GROUPS.filter((m) => m.category === region.id);
               return (
                 <section key={region.id} className="gymai-card" style={{ padding: 20 }}>
-                  <h3 style={{ margin: "0 0 12px", fontSize: 17, fontWeight: 800 }}>
+                  <h3 style={{ margin: "0 0 12px", fontSize: 17, fontWeight: 600 }}>
                     {region.title} ({items.length} nhóm cơ)
                   </h3>
                   <div
@@ -639,7 +646,7 @@ export function TrainingAtlasPage() {
                           textAlign: "left",
                         }}
                       >
-                        <span style={{ fontWeight: 700, fontSize: 13 }}>{mg.name}</span>
+                        <span style={{ fontWeight: 600, fontSize: 13 }}>{mg.name}</span>
                         <span className="gymai-chip gymai-chip--info tabular-nums">
                           {countExercisesForMuscle(mg.id)}
                         </span>
@@ -721,7 +728,7 @@ export function TrainingAtlasPage() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, flexWrap: "wrap", marginBottom: 16 }}>
               <div>
                 <span className="gymai-chip gymai-chip--warning">{selectedArticle.badge}</span>
-                <h2 style={{ margin: "10px 0 6px", fontSize: 22, fontWeight: 800 }}>
+                <h2 style={{ margin: "10px 0 6px", fontSize: 22, fontWeight: 600 }}>
                   {selectedArticle.title}
                 </h2>
                 <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)" }}>
@@ -745,7 +752,7 @@ export function TrainingAtlasPage() {
             <div style={{ display: "grid", gap: 14, marginBottom: 20 }}>
               {selectedArticle.sections.map((sec, i) => (
                 <div key={i}>
-                  <h4 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 700 }}>{sec.heading}</h4>
+                  <h4 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 600 }}>{sec.heading}</h4>
                   <p style={{ margin: 0, fontSize: 14, lineHeight: 1.65, color: "var(--text-secondary)" }}>
                     {sec.body}
                   </p>
@@ -816,7 +823,7 @@ export function TrainingAtlasPage() {
               <div
                 style={{
                   fontSize: 12,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   textTransform: "uppercase",
                   letterSpacing: "0.08em",
                   color: "var(--brand-orange)",
@@ -825,7 +832,7 @@ export function TrainingAtlasPage() {
               >
                 Lịch tập lưu trực tiếp trên trình duyệt (không mất khi tải lại trang)
               </div>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>
                 Lịch tập xen kẽ Buổi {activeDay}
               </h2>
             </div>
@@ -891,7 +898,7 @@ export function TrainingAtlasPage() {
                               border: "none",
                               padding: 0,
                               color: "var(--text-primary)",
-                              fontWeight: 700,
+                              fontWeight: 600,
                               cursor: "pointer",
                               textAlign: "left",
                             }}
@@ -1035,7 +1042,7 @@ export function TrainingAtlasPage() {
                     </span>
                   )}
                 </div>
-                <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
+                <h3 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>
                   {selectedExercise.name}
                 </h3>
                 <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
@@ -1116,17 +1123,184 @@ export function TrainingAtlasPage() {
                 </Button>
               </div>
 
-              {selectedExercise.coreAiExercise && (
-                <Link to={user?.role === "MEMBER" ? "/member/video" : "/register"}>
-                  <Button variant="primary" size="sm">
-                    Chấm lỗi video bài này →
-                  </Button>
-                </Link>
-              )}
+              <Link
+                to={
+                  user?.role === "MEMBER"
+                    ? `/member/video?exerciseCode=${encodeURIComponent(
+                        selectedExercise.englishName
+                          .toUpperCase()
+                          .replace(/[^A-Z0-9]+/g, "_")
+                          .replace(/^_+|_+$/g, "")
+                      )}`
+                    : "/register"
+                }
+              >
+                <Button variant="primary" size="sm">
+                  Phân tích lỗi video bài này với AI →
+                </Button>
+              </Link>
             </div>
           </div>
         </div>
       )}
+
+      {Array.isArray((fullCatalogRaw as { articles?: Array<{ id: string; title: string; badge: string; summary: string }> }).articles) &&
+        (fullCatalogRaw as { articles: Array<{ id: string; title: string; badge: string; summary: string }> }).articles.length > 0 && (
+          <section className="gymai-card" style={{ marginTop: 24 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--brand-orange)", marginBottom: 6 }}>
+              Kho bài viết chuyên sâu từ GymFlow ({(fullCatalogRaw as { articles: unknown[] }).articles.length} chuyên đề)
+            </div>
+            <h3 style={{ margin: "0 0 14px", fontSize: 18, fontWeight: 600 }}>
+              Kiến thức tập luyện, dinh dưỡng &amp; phục hồi
+            </h3>
+            <div className="gymai-atlas-grid" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+              {(fullCatalogRaw as { articles: Array<{ id: string; title: string; badge: string; summary: string }> }).articles
+                .slice(0, 9)
+                .map((art) => (
+                  <article key={art.id} className="gymai-atlas-card">
+                    <div className="gymai-atlas-card__top">
+                      <span className="gymai-atlas-card__tag">{art.badge}</span>
+                    </div>
+                    <h4 className="gymai-atlas-card__title" style={{ fontSize: 15 }}>{art.title}</h4>
+                    <p className="gymai-atlas-card__desc">{art.summary}</p>
+                  </article>
+                ))}
+            </div>
+          </section>
+        )}
+
+      <section className="gymai-card" style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 16 }}>
+        <div>
+          <h3 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 600 }}>Dụng cụ &amp; an toàn thiết bị</h3>
+          <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)" }}>
+            Hướng dẫn sử dụng và lưu ý an toàn trích xuất từ kho thiết bị GymFlow.
+          </p>
+        </div>
+
+        <div className="gymai-table-wrap">
+          <table className="gymai-table">
+            <thead>
+              <tr>
+                <th>Dụng cụ / Thiết bị</th>
+                <th>Cách sử dụng</th>
+                <th>Lưu ý an toàn</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(extrasRaw as { equipmentGuides: Array<{ id: string; nameVi: string; usageVi: string; safetyVi: string }> }).equipmentGuides.map((eq) => (
+                <tr key={eq.id}>
+                  <td style={{ fontWeight: 500 }}>{eq.nameVi}</td>
+                  <td>{eq.usageVi}</td>
+                  <td>{eq.safetyVi}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="gymai-card" style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+          <div>
+            <h3 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 600 }}>Giáo án mẫu &amp; Lịch tập theo tuần</h3>
+            <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)" }}>
+              Các khung giáo án tham khảo từ GymFlow, có thể chuyển thẳng sang Nhật ký tập luyện để ghi nhận hiệp và mức tạ.
+            </p>
+          </div>
+          <Link to="/app/logs">
+            <Button variant="primary" size="sm">Mở Nhật ký tập luyện</Button>
+          </Link>
+        </div>
+
+        <div className="gymai-card-grid-uniform">
+          {(extrasRaw as { samplePlans: Array<{ id: string; name: string; goal: string; scheduleDays: Array<{ day: string; items: string[] }> }> }).samplePlans.map((plan) => (
+            <article key={plan.id} className="gymai-exercise-tile">
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <h4 className="gymai-exercise-tile__title">{plan.name}</h4>
+                <p style={{ margin: 0, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.5 }}>{plan.goal}</p>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 4 }}>
+                  {plan.scheduleDays.map((sd) => (
+                    <div key={sd.day} style={{ padding: 10, borderRadius: 8, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{sd.day}</div>
+                      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.45 }}>
+                        {sd.items.map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+<div className="gymai-card" style={{ padding: 20, marginTop: 24, display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+          <div>
+            <h3 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 600 }}>Phân bổ buổi tập theo thứ trong tuần</h3>
+            <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)" }}>
+              Chọn nhanh mẫu lịch tập để đối chiếu các ngày tập và ngày nghỉ phục hồi.
+            </p>
+          </div>
+          <div className="gymai-segmented" role="group" aria-label="Mẫu lịch theo thứ">
+            {(["T2-T4-T6", "T3-T5-T7", "ALL"] as const).map((pat) => (
+              <button
+                key={pat}
+                type="button"
+                className={`gymai-segmented__btn ${selectedDayPattern === pat ? "gymai-segmented__btn--active" : ""}`}
+                onClick={() => setSelectedDayPattern(pat)}
+              >
+                {pat === "ALL" ? "Cả tuần" : pat}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="gymai-table-wrap">
+          <table className="gymai-table">
+            <thead>
+              <tr>
+                <th>Thứ</th>
+                <th>Trạng thái</th>
+                <th>Nhóm cơ trọng tâm</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                { day: "Thứ 2", active: selectedDayPattern !== "T3-T5-T7", focus: "Ngực, Vai trước, Tay sau" },
+                { day: "Thứ 3", active: selectedDayPattern === "T3-T5-T7" || selectedDayPattern === "ALL", focus: "Lưng trên, Xô, Tay trước" },
+                { day: "Thứ 4", active: selectedDayPattern === "T2-T4-T6" || selectedDayPattern === "ALL", focus: "Đùi trước, Mông, Bụng" },
+                { day: "Thứ 5", active: selectedDayPattern === "T3-T5-T7" || selectedDayPattern === "ALL", focus: "Vai, Cẳng tay, Phục hồi" },
+                { day: "Thứ 6", active: selectedDayPattern === "T2-T4-T6" || selectedDayPattern === "ALL", focus: "Đùi sau, Mông, Lưng dưới" },
+                { day: "Thứ 7", active: selectedDayPattern === "ALL", focus: "Bắp chân & Cốt lõi" },
+                { day: "Chủ nhật", active: false, focus: "Nghỉ ngơi & giãn cơ nhẹ" },
+              ].map((row) => (
+                <tr key={row.day}>
+                  <td style={{ fontWeight: 500 }}>{row.day}</td>
+                  <td>{row.active ? "Buổi tập" : "Nghỉ"}</td>
+                  <td>{row.focus}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <ExerciseDetailModal
+        item={detailExercise}
+        onClose={() => setDetailExercise(null)}
+        onAddToPlan={(picked) => {
+          setDetailExercise(null);
+          try {
+            window.localStorage.setItem("gymai.atlas.selectedExercise", picked.nameVi);
+          } catch {
+            // ignore storage quota errors
+          }
+          setSearchQuery(picked.nameVi);
+        }}
+      />
 
       {/* Disclaimer Footer Note */}
       <div className="gymai-auth-notice" style={{ marginTop: 28, textAlign: "center" }}>
@@ -1144,7 +1318,9 @@ export function TrainingAtlasPage() {
         subtitle="57 bài tập · 22 nhóm cơ · 13 dụng cụ & Lịch tập cá nhân A/B lưu trên trình duyệt."
       >
         {mainContent}
-      </AppShell>
+      
+      <div style={{ marginTop: 20 }}><MemberEquipmentGuideCard /></div>
+    </AppShell>
     );
   }
 

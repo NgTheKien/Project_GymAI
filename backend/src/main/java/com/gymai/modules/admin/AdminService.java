@@ -9,7 +9,7 @@ import com.gymai.modules.admin.AdminDtos.AssignTrainerRequest;
 import com.gymai.modules.admin.AdminDtos.AssignmentResponse;
 import com.gymai.modules.eval.EvalService;
 import com.gymai.modules.user.AuditLog;
-import com.gymai.modules.user.AuditLogRepository;
+import com.gymai.modules.user.AuditService;
 import com.gymai.modules.user.MemberProfile;
 import com.gymai.modules.user.MemberProfileRepository;
 import com.gymai.modules.user.Role;
@@ -31,7 +31,7 @@ public class AdminService {
 
     private final UserRepository userRepository;
     private final MemberProfileRepository memberProfileRepository;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditService auditService;
     private final VideoAnalysisRepository videoAnalysisRepository;
     private final WorkoutSessionRepository workoutSessionRepository;
     private final EvalService evalService;
@@ -39,14 +39,14 @@ public class AdminService {
     public AdminService(
             UserRepository userRepository,
             MemberProfileRepository memberProfileRepository,
-            AuditLogRepository auditLogRepository,
+            AuditService auditService,
             VideoAnalysisRepository videoAnalysisRepository,
             WorkoutSessionRepository workoutSessionRepository,
             EvalService evalService
     ) {
         this.userRepository = userRepository;
         this.memberProfileRepository = memberProfileRepository;
-        this.auditLogRepository = auditLogRepository;
+        this.auditService = auditService;
         this.videoAnalysisRepository = videoAnalysisRepository;
         this.workoutSessionRepository = workoutSessionRepository;
         this.evalService = evalService;
@@ -80,7 +80,7 @@ public class AdminService {
         user.setStatus(newStatus);
         User saved = userRepository.save(user);
 
-        auditLogRepository.save(new AuditLog(actorId, "UPDATE_USER_STATUS_" + newStatus.name(), "users", saved.getId()));
+        auditService.log(actorId, "UPDATE_USER_STATUS_" + newStatus.name(), "users", saved.getId());
         Long trainerId = saved.getRole() == Role.MEMBER
                 ? memberProfileRepository.findById(saved.getId()).map(MemberProfile::getTrainerId).orElse(null)
                 : null;
@@ -109,7 +109,7 @@ public class AdminService {
         profile.setTrainerId(trainer.getId());
         memberProfileRepository.save(profile);
 
-        auditLogRepository.save(new AuditLog(actorId, "ASSIGN_TRAINER", "member_profiles", member.getId()));
+        auditService.log(actorId, "ASSIGN_TRAINER", "member_profiles", member.getId());
         return new AssignmentResponse(member.getId(), trainer.getId(), trainer.getFullName());
     }
 
@@ -120,12 +120,12 @@ public class AdminService {
         video.setInEvalSet(inEvalSet);
         VideoAnalysis saved = videoAnalysisRepository.save(video);
 
-        auditLogRepository.save(new AuditLog(
+        auditService.log(
                 actorId,
                 inEvalSet ? "ADD_VIDEO_TO_EVAL_SET" : "REMOVE_VIDEO_FROM_EVAL_SET",
                 "video_analyses",
                 saved.getId()
-        ));
+        );
 
         User member = userRepository.findById(saved.getMemberId()).orElse(null);
         return new AdminVideoEvalItem(
@@ -134,6 +134,11 @@ public class AdminService {
                 saved.getExercise(), saved.getRepCount(), saved.getStatus(),
                 saved.isInEvalSet(), saved.getCreatedAt()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public List<AuditLog> listAuditLogs() {
+        return auditService.listRecent(50);
     }
 
     @Transactional(readOnly = true)

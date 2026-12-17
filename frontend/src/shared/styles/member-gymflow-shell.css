@@ -1,0 +1,67 @@
+/* GymAI Member + GymFlow Toolbar & Workspace Layer */
+.gf-member-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: var(--bg-surface, var(--surface-2));
+  border: 1px solid var(--border-subtle, var(--hairline));
+}
+
+.gf-member-toolbar__group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gf-member-tab {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary, var(--muted));
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 180ms ease-out, transform 180ms ease-out, background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
+}
+
+.gf-member-tab:hover {
+  color: var(--text-primary, var(--ink));
+  background: color-mix(in srgb, var(--text-primary, var(--ink)) 5%, transparent);
+}
+
+.gf-member-tab.is-active {
+  color: var(--text-primary, var(--ink));
+  font-weight: 600;
+  background: color-mix(in srgb, var(--brand-orange, #ff5a1f) 14%, transparent);
+  border-color: color-mix(in srgb, var(--brand-orange, #ff5a1f) 36%, transparent);
+}
+
+.gf-member-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.gf-member-panel {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--bg-surface, var(--surface-2));
+  border: 1px solid var(--border-subtle, var(--hairline));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Keep floating assistant collapsed to corner launcher button */
+[class*="assistant-drawer"],
+[class*="assistant-panel"],
+[class*="chat-window"] {
+  display: none !important;
+}

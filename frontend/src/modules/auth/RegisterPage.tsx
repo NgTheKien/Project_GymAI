@@ -158,7 +158,7 @@ export function RegisterPage() {
               margin: "0 0 12px",
               fontSize: 32,
               lineHeight: 1.15,
-              fontWeight: 800,
+              fontWeight: 600,
               letterSpacing: "-0.03em",
             }}
           >
@@ -189,7 +189,7 @@ export function RegisterPage() {
             ← Trang chủ
           </Link>
 
-          <h1 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 700 }}>
+          <h1 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 600 }}>
             Tạo tài khoản mới
           </h1>
           <p style={{ margin: "0 0 18px", fontSize: 14, color: "var(--text-secondary)" }}>

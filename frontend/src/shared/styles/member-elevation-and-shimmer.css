@@ -1,0 +1,74 @@
+/* Elevation, Tabular Numbers, Skeleton Shimmer & Print Layer */
+.tabular-nums,
+table.gymai-table td,
+table.table td,
+.num,
+.stat .value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3-tier calm surface elevation */
+.gymai-surface-0 { background: var(--bg-canvas, var(--canvas)); }
+.gymai-surface-1 {
+  background: var(--bg-surface, var(--surface-2));
+  border: 1px solid var(--border-subtle, var(--hairline));
+}
+.gymai-surface-2,
+.modal,
+.popover {
+  background: var(--bg-elevated, var(--surface-2));
+  border: 1px solid var(--border-subtle, var(--hairline));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+
+/* Smooth skeleton shimmer */
+.gymai-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text-muted, #9aa1b1) 16%, transparent);
+}
+
+.gymai-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--text-primary, #ffffff) 10%, transparent),
+    transparent
+  );
+  animation: gymaiShimmer 1.4s ease-out infinite;
+}
+
+@keyframes gymaiShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gymai-skeleton::after {
+    animation: none;
+  }
+}
+
+@media print {
+  .gymai-shell,
+  .shell {
+    display: block !important;
+  }
+  main,
+  .content {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+  .gymai-card,
+  .card {
+    break-inside: avoid;
+    border-color: #d0d5dd !important;
+    box-shadow: none !important;
+  }
+}

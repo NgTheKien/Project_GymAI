@@ -140,7 +140,7 @@ export function LoginPage() {
               margin: "0 0 12px",
               fontSize: 32,
               lineHeight: 1.15,
-              fontWeight: 800,
+              fontWeight: 600,
               letterSpacing: "-0.03em",
             }}
           >
@@ -171,7 +171,7 @@ export function LoginPage() {
             ← Trang chủ
           </Link>
 
-          <h1 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 700 }}>
+          <h1 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 600 }}>
             Đăng nhập tài khoản
           </h1>
           <p style={{ margin: "0 0 24px", fontSize: 14, color: "var(--text-secondary)" }}>

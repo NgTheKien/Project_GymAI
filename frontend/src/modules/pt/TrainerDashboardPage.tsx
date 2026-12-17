@@ -84,7 +84,7 @@ export function TrainerDashboardPage() {
 
       <section className="gymai-card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Phiên phân tích mới nhất từ hội viên</h2>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Phiên phân tích mới nhất từ hội viên</h2>
           <Link to="/pt/reviews"><Button variant="secondary" size="sm">Xem tất cả bài duyệt</Button></Link>
         </div>
 
@@ -108,7 +108,7 @@ export function TrainerDashboardPage() {
               <tbody>
                 {reviews.slice(0, 6).map((item) => (
                   <tr key={item.id}>
-                    <td style={{ fontWeight: 700 }}>{item.memberName}</td>
+                    <td style={{ fontWeight: 600 }}>{item.memberName}</td>
                     <td>{EXERCISE_LABELS[item.exercise] ?? item.exercise}</td>
                     <td className="tabular-nums">{item.repCount} rep</td>
                     <td>

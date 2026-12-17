@@ -52,6 +52,13 @@ export function ProgressPage() {
   const fittrackSummary = useMemo(() => {
     const all = data?.series ?? [];
     const totalTonnage = Math.round(all.reduce((sum, p) => sum + p.totalVolumeKg, 0));
+    // 2011 Compendium of Physical Activities (MET = 5.0 Moderate / 6.0 Vigorous Resistance Training, ~45m/buoi, 70kg ref)
+    const estimatedMetCalories = Math.round(
+      all.reduce((sum, p) => {
+        const met = p.avgRpe >= 8 ? 6.0 : 5.0;
+        return sum + met * 70 * (45 / 60);
+      }, 0)
+    );
     const activeDatesSet = new Set(all.map((p) => p.date));
     const days: Array<{ date: string; count: number; volume: number }> = [];
     const now = new Date();
@@ -68,6 +75,7 @@ export function ProgressPage() {
     }
     return {
       totalTonnage,
+      estimatedMetCalories,
       activeDaysCount: activeDatesSet.size,
       days,
     };
@@ -244,7 +252,7 @@ export function ProgressPage() {
             <div
               style={{
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
                 color: "var(--brand-orange)",
@@ -254,7 +262,7 @@ export function ProgressPage() {
               Biểu đồ chuỗi thời gian · Tổng Big-3:{" "}
               {data && data.big3Total1Rm > 0 ? formatViKg(data.big3Total1Rm) : "0 kg"}
             </div>
-            <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700 }}>
+            <h2 style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>
               Diễn biến 1RM Epley theo ngày tập
             </h2>
           </div>
@@ -289,7 +297,7 @@ export function ProgressPage() {
             Chưa có dữ liệu buổi tập để vẽ biểu đồ. Hãy ghi lại ít nhất 1 buổi tập tại mục{" "}
             <Link
               to="/app/logs"
-              style={{ color: "var(--brand-orange-light)", fontWeight: 700 }}
+              style={{ color: "var(--brand-orange-light)", fontWeight: 600 }}
             >
               Nhật ký tập luyện →
             </Link>
@@ -463,7 +471,7 @@ export function ProgressPage() {
             <div
               style={{
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
                 color: "var(--brand-orange)",
@@ -472,14 +480,19 @@ export function ProgressPage() {
             >
               FitTrack Activity &amp; PRs · Tổng khối lượng: {formatViKg(fittrackSummary.totalTonnage)}
             </div>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
               Nhịp độ tập luyện 28 ngày &amp; Kỷ lục cá nhân (PR)
             </h2>
           </div>
 
-          <span className="gymai-chip gymai-chip--success tabular-nums">
-            {fittrackSummary.activeDaysCount} ngày có buổi tập
-          </span>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <span className="gymai-chip gymai-chip--warning tabular-nums">
+              Calo MET ước tính: {fittrackSummary.estimatedMetCalories.toLocaleString("vi-VN")} kcal
+            </span>
+            <span className="gymai-chip gymai-chip--success tabular-nums">
+              {fittrackSummary.activeDaysCount} ngày có buổi tập
+            </span>
+          </div>
         </div>
 
         <div
@@ -507,7 +520,7 @@ export function ProgressPage() {
                   alignItems: "center",
                   justifyContent: "center",
                   fontSize: 10,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: active ? "#ffffff" : "var(--text-muted)",
                 }}
               >
@@ -535,10 +548,10 @@ export function ProgressPage() {
                 }}
               >
                 <div>
-                  <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 700 }}>
+                  <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
                     Kỷ lục tạ đỉnh · {EXERCISE_LABELS[ex]}
                   </div>
-                  <div className="tabular-nums" style={{ fontSize: 18, fontWeight: 800, marginTop: 2 }}>
+                  <div className="tabular-nums" style={{ fontSize: 18, fontWeight: 600, marginTop: 2 }}>
                     {s?.bestWeightKg ? formatViKg(s.bestWeightKg) : "—"}
                   </div>
                 </div>
@@ -554,7 +567,7 @@ export function ProgressPage() {
       {/* Detailed Milestones Table */}
       {visibleSeries.length > 0 && (
         <section className="gymai-card">
-          <h2 style={{ margin: "0 0 14px", fontSize: 18, fontWeight: 700 }}>
+          <h2 style={{ margin: "0 0 14px", fontSize: 18, fontWeight: 600 }}>
             Chi tiết các mốc 1RM theo buổi
           </h2>
           <div className="gymai-table-wrap">
@@ -573,13 +586,13 @@ export function ProgressPage() {
                 {[...visibleSeries].reverse().map((row) => (
                   <tr key={`${row.date}-${row.exercise}`}>
                     <td className="tabular-nums">{row.date}</td>
-                    <td style={{ fontWeight: 700 }}>{EXERCISE_LABELS[row.exercise]}</td>
+                    <td style={{ fontWeight: 600 }}>{EXERCISE_LABELS[row.exercise]}</td>
                     <td className="tabular-nums">{formatViKg(row.topWeightKg)}</td>
                     <td className="tabular-nums">{formatViKg(row.totalVolumeKg)}</td>
                     <td className="tabular-nums">RPE {row.avgRpe}/10</td>
                     <td
                       className="tabular-nums"
-                      style={{ fontWeight: 800, color: "var(--brand-orange-light)" }}
+                      style={{ fontWeight: 600, color: "var(--brand-orange-light)" }}
                     >
                       {formatViKg(row.estimated1Rm)}
                     </td>

@@ -105,7 +105,7 @@ export function AdminDashboardPage() {
           </div>
 
           <section className="gymai-card" style={{ marginBottom: 24 }}>
-            <h2 style={{ margin: "0 0 6px", fontSize: 19, fontWeight: 700 }}>Độ chính xác Rule Engine theo từng loại lỗi (Precision / Recall)</h2>
+            <h2 style={{ margin: "0 0 6px", fontSize: 19, fontWeight: 600 }}>Độ chính xác Rule Engine theo từng loại lỗi (Precision / Recall)</h2>
             <p style={{ margin: "0 0 16px", fontSize: 13, color: "var(--text-secondary)" }}>
               Nhãn chuẩn được tổng hợp theo nguyên tắc đa số từ các Huấn luyện viên gắn nhãn ẩn danh.
             </p>
@@ -124,12 +124,12 @@ export function AdminDashboardPage() {
                 <tbody>
                   {data.accuracyMetrics.map((m) => (
                     <tr key={m.errorType}>
-                      <td style={{ fontWeight: 700 }}>{m.labelVi}</td>
+                      <td style={{ fontWeight: 600 }}>{m.labelVi}</td>
                       <td className="tabular-nums">{m.evaluatedSamples}</td>
                       <td className="tabular-nums">{m.truePositives} / {m.falsePositives} / {m.falseNegatives}</td>
-                      <td className="tabular-nums" style={{ fontWeight: 700, color: "var(--status-success)" }}>{m.precisionPct}%</td>
-                      <td className="tabular-nums" style={{ fontWeight: 700, color: "var(--status-info)" }}>{m.recallPct}%</td>
-                      <td className="tabular-nums" style={{ fontWeight: 700, color: "var(--brand-orange-light)" }}>{m.f1Pct}%</td>
+                      <td className="tabular-nums" style={{ fontWeight: 600, color: "var(--status-success)" }}>{m.precisionPct}%</td>
+                      <td className="tabular-nums" style={{ fontWeight: 600, color: "var(--status-info)" }}>{m.recallPct}%</td>
+                      <td className="tabular-nums" style={{ fontWeight: 600, color: "var(--brand-orange-light)" }}>{m.f1Pct}%</td>
                     </tr>
                   ))}
                 </tbody>
@@ -138,7 +138,7 @@ export function AdminDashboardPage() {
           </section>
 
           <section className="gymai-card">
-            <h2 style={{ margin: "0 0 14px", fontSize: 19, fontWeight: 700 }}>Quản lý tập video đánh giá AI</h2>
+            <h2 style={{ margin: "0 0 14px", fontSize: 19, fontWeight: 600 }}>Quản lý tập video đánh giá AI</h2>
             {data.videos.length === 0 ? (
               <div className="gymai-auth-notice">Chưa có video nào trong hệ thống.</div>
             ) : (

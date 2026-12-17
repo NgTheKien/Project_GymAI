@@ -31,7 +31,7 @@ export function EquipmentAtlasSection() {
           <div
             style={{
               fontSize: 12,
-              fontWeight: 700,
+              fontWeight: 600,
               textTransform: "uppercase",
               letterSpacing: "0.08em",
               color: "var(--brand-orange)",
@@ -45,7 +45,7 @@ export function EquipmentAtlasSection() {
             style={{
               margin: "0 0 8px",
               fontSize: "clamp(24px, 3.2vw, 36px)",
-              fontWeight: 800,
+              fontWeight: 600,
               letterSpacing: "-0.03em",
             }}
           >
@@ -69,7 +69,7 @@ export function EquipmentAtlasSection() {
           to="/atlas"
           style={{
             fontSize: 13,
-            fontWeight: 700,
+            fontWeight: 600,
             color: "var(--brand-orange-light)",
           }}
         >

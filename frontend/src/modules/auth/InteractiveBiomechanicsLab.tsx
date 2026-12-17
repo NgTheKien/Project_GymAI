@@ -158,7 +158,7 @@ export function InteractiveBiomechanicsLab({
           <div
             style={{
               fontSize: 12,
-              fontWeight: 700,
+              fontWeight: 600,
               textTransform: "uppercase",
               letterSpacing: "0.08em",
               color: "var(--brand-orange)",
@@ -303,7 +303,7 @@ export function InteractiveBiomechanicsLab({
               <span
                 style={{
                   fontSize: 12,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   textTransform: "uppercase",
                   letterSpacing: "0.06em",
                   color: "var(--status-info)",
@@ -315,7 +315,7 @@ export function InteractiveBiomechanicsLab({
                 {current.angleNote}
               </span>
             </div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)" }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)" }}>
               {current.ruleTitle}
             </div>
             <div className="gymai-sandbox__rule-row">
@@ -323,7 +323,7 @@ export function InteractiveBiomechanicsLab({
                 <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 2 }}>
                   Ngưỡng chuẩn
                 </div>
-                <div style={{ fontSize: 16, fontWeight: 800, color: "var(--status-success)" }}>
+                <div style={{ fontSize: 16, fontWeight: 600, color: "var(--status-success)" }}>
                   {current.standardRange}
                 </div>
               </div>
@@ -331,7 +331,7 @@ export function InteractiveBiomechanicsLab({
                 <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 2 }}>
                   Đo được
                 </div>
-                <div style={{ fontSize: 16, fontWeight: 800, color: "var(--brand-orange)" }}>
+                <div style={{ fontSize: 16, fontWeight: 600, color: "var(--brand-orange)" }}>
                   {current.measuredValue}
                 </div>
               </div>
@@ -342,7 +342,7 @@ export function InteractiveBiomechanicsLab({
             <div
               style={{
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.06em",
                 color: "var(--brand-orange-light)",

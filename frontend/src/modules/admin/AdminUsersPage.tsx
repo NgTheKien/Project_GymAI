@@ -151,7 +151,7 @@ export function AdminUsersPage() {
 
       {/* PT Assignment Form */}
       <section className="gymai-card" style={{ marginBottom: 24 }}>
-        <h2 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 700 }}>
+        <h2 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 600 }}>
           Phân công huấn luyện viên
         </h2>
         <p style={{ margin: "0 0 18px", fontSize: 13, color: "var(--text-muted)" }}>
@@ -231,7 +231,7 @@ export function AdminUsersPage() {
             marginBottom: 18,
           }}
         >
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
             Danh sách tài khoản ({filteredUsers.length})
           </h2>
 

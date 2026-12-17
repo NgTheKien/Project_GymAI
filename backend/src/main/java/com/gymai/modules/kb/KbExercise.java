@@ -5,10 +5,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/**
- * Một bài tập hoặc máy tập trong kho. Khớp và chiều đo lưu dạng chuỗi (VARCHAR),
- * KbService chuyển sang {@link KbJoint} / {@link KbRepPeak}.
- */
 @Entity
 @Table(name = "kb_exercises")
 public class KbExercise {
@@ -65,6 +61,21 @@ public class KbExercise {
     @Column(name = "cues_vi", nullable = false, columnDefinition = "text")
     private String cuesVi;
 
+    @Column(name = "steps_vi", columnDefinition = "text")
+    private String stepsVi;
+
+    @Column(name = "common_mistakes_vi", columnDefinition = "text")
+    private String commonMistakesVi;
+
+    @Column(name = "safety_notes_vi", columnDefinition = "text")
+    private String safetyNotesVi;
+
+    @Column(name = "img_dir")
+    private String imgDir;
+
+    @Column(name = "gif_file")
+    private String gifFile;
+
     @Column(name = "technique_source_code", nullable = false)
     private String techniqueSourceCode;
 
@@ -77,83 +88,29 @@ public class KbExercise {
     protected KbExercise() {
     }
 
-    public String getCode() {
-        return code;
-    }
-
-    public String getNameVi() {
-        return nameVi;
-    }
-
-    public String getNameEn() {
-        return nameEn;
-    }
-
-    public String getPatternCode() {
-        return patternCode;
-    }
-
-    public String getEquipment() {
-        return equipment;
-    }
-
-    public String getPrimaryJoint() {
-        return primaryJoint;
-    }
-
-    public String getRepPeak() {
-        return repPeak;
-    }
-
-    public Double getTargetAngleDeg() {
-        return targetAngleDeg;
-    }
-
-    public Double getMinRomDeg() {
-        return minRomDeg;
-    }
-
-    public Double getTorsoLeanMaxDeg() {
-        return torsoLeanMaxDeg;
-    }
-
-    public boolean isCheckKneeValgus() {
-        return checkKneeValgus;
-    }
-
-    public boolean isCheckAsymmetry() {
-        return checkAsymmetry;
-    }
-
-    public Double getAsymmetryMaxDiffDeg() {
-        return asymmetryMaxDiffDeg;
-    }
-
-    public Integer getSlowRepMs() {
-        return slowRepMs;
-    }
-
-    public String getCameraView() {
-        return cameraView;
-    }
-
-    public String getPrimaryMusclesVi() {
-        return primaryMusclesVi;
-    }
-
-    public String getCuesVi() {
-        return cuesVi;
-    }
-
-    public String getTechniqueSourceCode() {
-        return techniqueSourceCode;
-    }
-
-    public String getThresholdSourceCode() {
-        return thresholdSourceCode;
-    }
-
-    public boolean isActive() {
-        return active;
-    }
+    public String getCode() { return code; }
+    public String getNameVi() { return nameVi; }
+    public String getNameEn() { return nameEn; }
+    public String getPatternCode() { return patternCode; }
+    public String getEquipment() { return equipment; }
+    public String getPrimaryJoint() { return primaryJoint; }
+    public String getRepPeak() { return repPeak; }
+    public Double getTargetAngleDeg() { return targetAngleDeg; }
+    public Double getMinRomDeg() { return minRomDeg; }
+    public Double getTorsoLeanMaxDeg() { return torsoLeanMaxDeg; }
+    public boolean isCheckKneeValgus() { return checkKneeValgus; }
+    public boolean isCheckAsymmetry() { return checkAsymmetry; }
+    public Double getAsymmetryMaxDiffDeg() { return asymmetryMaxDiffDeg; }
+    public Integer getSlowRepMs() { return slowRepMs; }
+    public String getCameraView() { return cameraView; }
+    public String getPrimaryMusclesVi() { return primaryMusclesVi; }
+    public String getCuesVi() { return cuesVi; }
+    public String getStepsVi() { return stepsVi; }
+    public String getCommonMistakesVi() { return commonMistakesVi; }
+    public String getSafetyNotesVi() { return safetyNotesVi; }
+    public String getImgDir() { return imgDir; }
+    public String getGifFile() { return gifFile; }
+    public String getTechniqueSourceCode() { return techniqueSourceCode; }
+    public String getThresholdSourceCode() { return thresholdSourceCode; }
+    public boolean isActive() { return active; }
 }

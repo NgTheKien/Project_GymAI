@@ -111,7 +111,7 @@ export function PtBlindLabelingPage() {
 
           <section className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>
                 Mẫu ẩn danh #{activeTask.videoAnalysisId} · {EXERCISE_LABELS[activeTask.exercise] ?? activeTask.exercise}
               </h2>
               <span className="gymai-chip gymai-chip--info">Chế độ mù đôi (Blind Mode)</span>

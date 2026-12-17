@@ -113,10 +113,10 @@ export function TrainerReviewsPage() {
 
           <section className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--brand-orange)", marginBottom: 4 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "var(--brand-orange)", marginBottom: 4 }}>
                 PHIÊN #{activeItem.id} · {activeItem.memberName} ({activeItem.memberEmail})
               </div>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>
                 {reviewLabel(activeItem)} · {activeItem.repCount} rep
               </h2>
             </div>
@@ -147,8 +147,8 @@ export function TrainerReviewsPage() {
                   </div>
                   {(rep.faults ?? []).map((fault) => (
                     <span key={fault.errorType} style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                      {fault.nameVi}: đo {fault.measuredValue ?? "—"}{fault.unit === "°" ? "°" : ` ${fault.unit ?? ""}`}, ngưỡng{" "}
-                      {fault.thresholdValue ?? "—"}{fault.unit === "°" ? "°" : ` ${fault.unit ?? ""}`}
+                      {fault.nameVi}: đo {fault.unit === "ms" && fault.measuredValue != null ? `${(fault.measuredValue / 1000).toFixed(1).replace(".", ",")}s` : `${fault.measuredValue ?? "—"}${fault.unit === "°" ? "°" : ` ${fault.unit ?? ""}`}`}, ngưỡng{" "}
+                      {fault.unit === "ms" && fault.thresholdValue != null ? `${(fault.thresholdValue / 1000).toFixed(1).replace(".", ",")}s` : `${fault.thresholdValue ?? "—"}${fault.unit === "°" ? "°" : ` ${fault.unit ?? ""}`}`}
                     </span>
                   ))}
                 </div>

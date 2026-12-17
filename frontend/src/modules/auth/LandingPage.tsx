@@ -6,6 +6,7 @@ import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ScrollProgressNav } from "../../shared/components/ScrollProgressNav";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { LanguageToggle, useLocale, type Locale } from "../../shared/i18n/LocaleContext";
+import { apiRequest } from "../../shared/api/httpClient";
 import { useAuth } from "./AuthContext";
 import { BeforeAfterSlider } from "./BeforeAfterSlider";
 import { EquipmentAtlasSection } from "./EquipmentAtlasSection";
@@ -220,6 +221,27 @@ export function LandingPage() {
   const [activePromptId, setActivePromptId] = useState<string>(HERO_AI_PROMPTS[0].id);
   const [showAiCard, setShowAiCard] = useState<boolean>(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [groundedQuestion, setGroundedQuestion] = useState<string>("");
+  const [groundedAnswer, setGroundedAnswer] = useState<string | null>(null);
+  const [askingGrounded, setAskingGrounded] = useState<boolean>(false);
+
+  const askPersonalAssistant = async (questionText: string) => {
+    if (!questionText.trim()) return;
+    setAskingGrounded(true);
+    try {
+      const res = await apiRequest<{ answer: string; grounded: boolean }>("/api/v1/assistant/ask", {
+        method: "POST",
+        body: JSON.stringify({ question: questionText.trim() }),
+      });
+      if (res.data?.answer) {
+        setGroundedAnswer(res.data.answer);
+      }
+    } catch {
+      setGroundedAnswer("Không thể kết nối Trợ lý cá nhân hóa lúc này. Hãy vào Trang của tôi để xem chi tiết.");
+    } finally {
+      setAskingGrounded(false);
+    }
+  };
 
   const userHome = user ? getHomeRouteForRole(user.role) : null;
   const activePrompt =
@@ -453,9 +475,63 @@ export function LandingPage() {
                   </div>
 
                   <div className="gymai-hero-ai-card__answer" aria-live="polite">
-                    <div className="gymai-hero-ai-card__answer-label">{t.hero.aiAnswerLabel}</div>
-                    <p className="gymai-hero-ai-card__answer-text">{activePrompt.answer}</p>
+                    <div className="gymai-hero-ai-card__answer-label">
+                      {user?.role === "MEMBER"
+                        ? askingGrounded
+                          ? "Đang truy xuất dữ liệu thật..."
+                          : "Dữ liệu thật từ GymAI"
+                        : t.hero.aiAnswerLabel}
+                    </div>
+                    <p className="gymai-hero-ai-card__answer-text">
+                      {user?.role === "MEMBER"
+                        ? groundedAnswer ??
+                          "Bấm hỏi nhanh bên dưới để Trợ lý phân tích trực tiếp 1RM Epley, lịch sử rep lỗi và cảnh báo của bạn."
+                        : activePrompt.answer}
+                    </p>
                   </div>
+
+                  {user?.role === "MEMBER" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      <div className="gymai-hero-ai-card__chips">
+                        {[
+                          "Tuần này tôi tập thế nào?",
+                          "Lỗi Squat gần nhất của tôi là gì?",
+                          "Chỉ số 1RM Epley và cảnh báo hiện tại?",
+                        ].map((qText) => (
+                          <button
+                            key={qText}
+                            type="button"
+                            className="gymai-hero-ai-card__chip"
+                            onClick={() => {
+                              setGroundedQuestion(qText);
+                              void askPersonalAssistant(qText);
+                            }}
+                          >
+                            {qText}
+                          </button>
+                        ))}
+                      </div>
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void askPersonalAssistant(groundedQuestion);
+                        }}
+                        style={{ display: "flex", gap: 6 }}
+                      >
+                        <input
+                          type="text"
+                          className="gymai-input"
+                          placeholder="Hỏi về 1RM, lỗi rep, cảnh báo..."
+                          value={groundedQuestion}
+                          onChange={(e) => setGroundedQuestion(e.target.value)}
+                          style={{ padding: "8px 10px", fontSize: 12 }}
+                        />
+                        <Button type="submit" variant="primary" size="sm" loading={askingGrounded}>
+                          Hỏi
+                        </Button>
+                      </form>
+                    </div>
+                  )}
 
                   <div className="gymai-hero-ai-card__footer">
                     <span className="gymai-hero-ai-card__meta">{t.hero.aiMeta}</span>
@@ -500,7 +576,7 @@ export function LandingPage() {
             <div
               style={{
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
                 color: "var(--brand-orange)",
@@ -513,7 +589,7 @@ export function LandingPage() {
               style={{
                 margin: "0 0 10px",
                 fontSize: "clamp(26px, 3.4vw, 38px)",
-                fontWeight: 800,
+                fontWeight: 600,
                 letterSpacing: "-0.03em",
               }}
             >
@@ -573,7 +649,7 @@ export function LandingPage() {
                 style={{
                   margin: 0,
                   fontSize: "clamp(26px, 3.4vw, 38px)",
-                  fontWeight: 800,
+                  fontWeight: 600,
                   letterSpacing: "-0.03em",
                 }}
               >
@@ -589,7 +665,7 @@ export function LandingPage() {
                     style={{
                       margin: "0 0 10px",
                       fontSize: 18,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       letterSpacing: "-0.02em",
                     }}
                   >
@@ -628,7 +704,7 @@ export function LandingPage() {
             <div
               style={{
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
                 color: "var(--brand-orange)",
@@ -641,7 +717,7 @@ export function LandingPage() {
               style={{
                 margin: 0,
                 fontSize: "clamp(26px, 3.4vw, 34px)",
-                fontWeight: 800,
+                fontWeight: 600,
                 letterSpacing: "-0.03em",
               }}
             >
@@ -668,7 +744,7 @@ export function LandingPage() {
                       style={{
                         color: "var(--brand-orange)",
                         fontSize: 20,
-                        fontWeight: 700,
+                        fontWeight: 600,
                         lineHeight: 1,
                         flexShrink: 0,
                       }}

@@ -44,7 +44,7 @@ export function TrainerMembersPage() {
               <tbody>
                 {members.map((m) => (
                   <tr key={m.memberId}>
-                    <td style={{ fontWeight: 700 }}>{m.fullName}</td>
+                    <td style={{ fontWeight: 600 }}>{m.fullName}</td>
                     <td>{m.email}</td>
                     <td className="tabular-nums">{m.heightCm ? `${m.heightCm} cm` : "—"} · {m.weightKg ? `${m.weightKg} kg` : "—"}</td>
                     <td className="tabular-nums">{m.totalVideoAnalyses}</td>

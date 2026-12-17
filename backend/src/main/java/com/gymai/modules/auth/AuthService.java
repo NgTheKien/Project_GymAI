@@ -6,6 +6,7 @@ import com.gymai.modules.auth.AuthDtos.AuthResponse;
 import com.gymai.modules.auth.AuthDtos.LoginRequest;
 import com.gymai.modules.auth.AuthDtos.RegisterRequest;
 import com.gymai.modules.auth.AuthDtos.UserSummary;
+import com.gymai.modules.user.AuditService;
 import com.gymai.modules.user.MemberProfile;
 import com.gymai.modules.user.MemberProfileRepository;
 import com.gymai.modules.user.Role;
@@ -23,17 +24,20 @@ public class AuthService {
     private final MemberProfileRepository memberProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final AuditService auditService;
 
     public AuthService(
             UserRepository userRepository,
             MemberProfileRepository memberProfileRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService
+            JwtService jwtService,
+            AuditService auditService
     ) {
         this.userRepository = userRepository;
         this.memberProfileRepository = memberProfileRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.auditService = auditService;
     }
 
     @Transactional
@@ -46,7 +50,6 @@ public class AuthService {
             );
         }
 
-        // BR-07 & SRS 5.1: public registration always assigns MEMBER + ACTIVE
         User user = new User();
         user.setEmail(normalizedEmail);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
@@ -56,6 +59,7 @@ public class AuthService {
         User saved = userRepository.save(user);
 
         memberProfileRepository.save(new MemberProfile(saved.getId()));
+        auditService.log(saved.getId(), "REGISTER_MEMBER", "users", saved.getId());
 
         return buildAuthResponse(saved);
     }
@@ -63,13 +67,10 @@ public class AuthService {
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
-        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
-                .orElseThrow(() -> new GymAiException(
-                        ErrorCode.UNAUTHORIZED,
-                        "MSG-09: Email hoặc mật khẩu không chính xác."
-                ));
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail).orElse(null);
 
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        if (user == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            auditService.logByEmailIfExists(normalizedEmail, "LOGIN_FAILED", "users");
             throw new GymAiException(
                     ErrorCode.UNAUTHORIZED,
                     "MSG-09: Email hoặc mật khẩu không chính xác."
@@ -77,12 +78,14 @@ public class AuthService {
         }
 
         if (user.getStatus() == UserStatus.LOCKED) {
+            auditService.log(user.getId(), "LOGIN_BLOCKED_LOCKED", "users", user.getId());
             throw new GymAiException(
                     ErrorCode.FORBIDDEN,
                     "MSG-04: Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản trị viên."
             );
         }
 
+        auditService.log(user.getId(), "LOGIN_SUCCESS", "users", user.getId());
         return buildAuthResponse(user);
     }
 

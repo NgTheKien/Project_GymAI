@@ -119,7 +119,7 @@ function RestTimerCard() {
         <div
           style={{
             fontSize: 11,
-            fontWeight: 700,
+            fontWeight: 600,
             textTransform: "uppercase",
             letterSpacing: "0.08em",
             color: "var(--brand-orange)",
@@ -133,7 +133,7 @@ function RestTimerCard() {
             className="tabular-nums"
             style={{
               fontSize: 28,
-              fontWeight: 800,
+              fontWeight: 600,
               color: remainingSec === 0 ? "var(--status-success)" : "var(--text-primary)",
             }}
           >
@@ -545,7 +545,7 @@ export function WorkoutLogsPage() {
             <div
               style={{
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
                 color: "var(--brand-orange)",
@@ -556,7 +556,7 @@ export function WorkoutLogsPage() {
                 ? `Đang chỉnh sửa buổi tập #${editingSessionId}`
                 : "Nhập liệu nhanh · AI + Thủ công"}
             </div>
-            <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700 }}>
+            <h2 style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>
               Mô tả buổi tập bằng tiếng Việt
             </h2>
           </div>
@@ -829,7 +829,7 @@ export function WorkoutLogsPage() {
                         </td>
                         <td
                           className="tabular-nums"
-                          style={{ fontWeight: 700, color: "var(--brand-orange-light)" }}
+                          style={{ fontWeight: 600, color: "var(--brand-orange-light)" }}
                         >
                           {est1Rm}
                         </td>
@@ -895,7 +895,7 @@ export function WorkoutLogsPage() {
           }}
         >
           <div>
-            <h2 style={{ margin: "0 0 4px", fontSize: 19, fontWeight: 700 }}>
+            <h2 style={{ margin: "0 0 4px", fontSize: 19, fontWeight: 600 }}>
               Lịch sử buổi tập của bạn
             </h2>
             <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
@@ -1029,7 +1029,7 @@ export function WorkoutLogsPage() {
                             <td className="tabular-nums">RPE {s.rpe}/10</td>
                             <td
                               className="tabular-nums"
-                              style={{ fontWeight: 700, color: "var(--brand-orange-light)" }}
+                              style={{ fontWeight: 600, color: "var(--brand-orange-light)" }}
                             >
                               {s.estimated1Rm !== undefined ? formatViKg(s.estimated1Rm) : "—"}
                             </td>

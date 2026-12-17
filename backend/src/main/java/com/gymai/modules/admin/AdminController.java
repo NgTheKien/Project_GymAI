@@ -9,6 +9,7 @@ import com.gymai.modules.admin.AdminDtos.AssignmentResponse;
 import com.gymai.modules.admin.AdminDtos.UpdateEvalSetRequest;
 import com.gymai.modules.admin.AdminDtos.UpdateUserStatusRequest;
 import com.gymai.modules.auth.AuthenticatedUser;
+import com.gymai.modules.user.AuditLog;
 import com.gymai.modules.user.Role;
 import com.gymai.modules.user.UserStatus;
 import jakarta.validation.Valid;
@@ -73,6 +74,11 @@ public class AdminController {
                 currentAdmin.id(), id, Boolean.TRUE.equals(request.inEvalSet())
         );
         return ResponseEntity.ok(ApiResponse.ok(updated, "MSG-01: Đã cập nhật tập đánh giá AI!"));
+    }
+
+    @GetMapping("/audit-logs")
+    public ResponseEntity<ApiResponse<List<AuditLog>>> listAuditLogs() {
+        return ResponseEntity.ok(ApiResponse.ok(adminService.listAuditLogs()));
     }
 
     @GetMapping("/dashboard")

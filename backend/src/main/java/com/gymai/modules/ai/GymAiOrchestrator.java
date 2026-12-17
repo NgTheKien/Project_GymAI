@@ -141,6 +141,42 @@ public class GymAiOrchestrator {
         return models;
     }
 
+    public String answerGroundedCoach(String rawQuestion, String groundedFactBlock, String deterministicFallback, Collection<String> piiTokens) {
+        String sanitizedQ = promptInjectionGuard.sanitize(rawQuestion, 600);
+        String maskedQ = piiMaskingService.mask(sanitizedQ, piiTokens);
+        if (maskedQ.isBlank()) {
+            return deterministicFallback;
+        }
+        if (apiKey.isBlank()) {
+            return deterministicFallback;
+        }
+        try {
+            String prompt = "DỮ LIỆU THẬT CỦA HỘI VIÊN:\n" + groundedFactBlock
+                    + "\nCÂU HỎI CỦA HỘI VIÊN: " + maskedQ
+                    + "\nTrả lời ngắn gọn bằng tiếng Việt (tối đa 5 câu), chỉ dùng các số liệu trong phần DỮ LIỆU THẬT.";
+            Map<String, Object> requestBody = Map.of(
+                    "system_instruction", Map.of(
+                            "parts", List.of(Map.of("text", "Bạn là trợ lý tập luyện GymAI. Chỉ trả lời dựa trên dữ liệu hệ thống cung cấp, không bịa thêm số liệu."))
+                    ),
+                    "contents", List.of(Map.of(
+                            "role", "user",
+                            "parts", List.of(Map.of("text", prompt))
+                    )),
+                    "generationConfig", Map.of(
+                            "temperature", 0.2,
+                            "maxOutputTokens", 350
+                    )
+            );
+            String text = generateText(requestBody, UUID.randomUUID().toString());
+            if (text != null && !text.isBlank()) {
+                return text.trim();
+            }
+        } catch (Exception ex) {
+            log.warn("Grounded assistant fallback to deterministic reply: {}", ex.getMessage());
+        }
+        return deterministicFallback;
+    }
+
     public WorkoutParseResult parseWorkout(String rawText, Collection<String> explicitPiiNames) {
         String traceId = UUID.randomUUID().toString();
         long startNanos = System.nanoTime();
@@ -165,6 +201,14 @@ public class GymAiOrchestrator {
                     log.info("ai_trace traceId={} useCase={} attempt={} latencyMs={} provider={}",
                             traceId, useCase, attempt, latencyMs, apiKey.isBlank() ? "fallback" : "gemini");
                     return new WorkoutParseResult(true, attempt, maskedText, json, List.copyOf(parsedItems));
+                }
+            } catch (RestClientResponseException ex) {
+                int statusCode = ex.getStatusCode().value();
+                log.warn("Workout parse HTTP {} on attempt {}/{} for traceId={}: {}",
+                        statusCode, attempt, MAX_WORKOUT_PARSE_ATTEMPTS, traceId, ex.getMessage());
+                if (statusCode == 429 || statusCode == 503) {
+                    // Fast-fail on Gemini overload so user can enter sets manually right away
+                    return new WorkoutParseResult(false, attempt, maskedText, null, List.of());
                 }
             } catch (Exception ex) {
                 log.warn("Workout parse attempt {}/{} failed for traceId={}: {}",
@@ -450,7 +494,9 @@ public class GymAiOrchestrator {
         sb.append("BÀI TẬP: ").append(knowledge.exerciseNameVi())
                 .append(" (nhóm ").append(knowledge.patternNameVi()).append(")\n");
         sb.append("Cơ chính: ").append(knowledge.primaryMusclesVi()).append('\n');
-        sb.append("Kỹ thuật chuẩn: ").append(knowledge.cuesVi()).append('\n');
+        sb.append("Kỹ thuật chuẩn: ").append(knowledge.cuesVi()
+                    + (knowledge.commonMistakesVi() != null ? "\nLỗi thường gặp của bài/máy: " + knowledge.commonMistakesVi() : "")
+                    + (knowledge.safetyNotesVi() != null ? "\nLưu ý an toàn máy tập: " + knowledge.safetyNotesVi() : "")).append('\n');
         sb.append("SỐ ĐO RULE ENGINE (").append(reps == null ? 0 : reps.size()).append(" lần lặp):\n");
         Map<String, FaultKnowledge> detected = new LinkedHashMap<>();
         if (reps != null) {

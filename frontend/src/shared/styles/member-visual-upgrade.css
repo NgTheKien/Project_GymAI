@@ -1,0 +1,67 @@
+/* Careful Member UI & Toolbar Visual Hierarchy */
+:root {
+  --gf-accent: #0f766e;
+  --gf-accent-soft: rgba(15, 118, 110, 0.12);
+  --gf-accent-border: rgba(15, 118, 110, 0.32);
+  --gf-card-bg: #ffffff;
+  --gf-page-bg: #f4f6f8;
+  --gf-rail-bg: #fafbfc;
+  --gf-ink: #111827;
+  --gf-muted: #4b5563;
+  --gf-line: #e5e7eb;
+}
+
+body {
+  background-color: var(--gf-page-bg);
+  color: var(--gf-ink);
+}
+
+.sidebar,
+.gymai-sidebar {
+  background-color: var(--gf-rail-bg) !important;
+  border-right: 1px solid var(--gf-line) !important;
+}
+
+.nav a.active,
+.gymai-nav-item.active {
+  background-color: var(--gf-accent-soft) !important;
+  color: var(--gf-accent) !important;
+  font-weight: 600 !important;
+}
+
+.nav a.active::before,
+.gymai-nav-item.active::before {
+  background-color: var(--gf-accent) !important;
+}
+
+.btn-primary,
+.gymai-btn--primary {
+  background-color: var(--gf-accent) !important;
+  border-color: var(--gf-accent) !important;
+  color: #ffffff !important;
+}
+
+.card,
+.gymai-card,
+.gf-member-panel {
+  background-color: var(--gf-card-bg) !important;
+  border: 1px solid var(--gf-line) !important;
+  border-radius: 12px !important;
+}
+
+.gf-bmi-banner {
+  border-left: 4px solid var(--gf-accent) !important;
+}
+
+.gf-inline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.gf-stat-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--gf-line);
+  background: var(--gf-rail-bg);
+}

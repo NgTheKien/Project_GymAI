@@ -7,8 +7,7 @@ import com.gymai.common.GymAiException;
 import com.gymai.modules.pt.PtDtos.AssignedMemberSummary;
 import com.gymai.modules.pt.PtDtos.PtVideoReviewItem;
 import com.gymai.modules.pt.PtDtos.SubmitPtReviewRequest;
-import com.gymai.modules.user.AuditLog;
-import com.gymai.modules.user.AuditLogRepository;
+import com.gymai.modules.user.AuditService;
 import com.gymai.modules.user.MemberProfile;
 import com.gymai.modules.user.MemberProfileRepository;
 import com.gymai.modules.user.User;
@@ -38,7 +37,7 @@ public class PtService {
     private final UserRepository userRepository;
     private final VideoAnalysisRepository videoAnalysisRepository;
     private final RepResultRepository repResultRepository;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditService auditService;
     private final ObjectMapper objectMapper;
 
     public PtService(
@@ -46,14 +45,14 @@ public class PtService {
             UserRepository userRepository,
             VideoAnalysisRepository videoAnalysisRepository,
             RepResultRepository repResultRepository,
-            AuditLogRepository auditLogRepository,
+            AuditService auditService,
             ObjectMapper objectMapper
     ) {
         this.memberProfileRepository = memberProfileRepository;
         this.userRepository = userRepository;
         this.videoAnalysisRepository = videoAnalysisRepository;
         this.repResultRepository = repResultRepository;
-        this.auditLogRepository = auditLogRepository;
+        this.auditService = auditService;
         this.objectMapper = objectMapper;
     }
 
@@ -166,12 +165,12 @@ public class PtService {
 
         VideoAnalysis saved = videoAnalysisRepository.save(video);
 
-        auditLogRepository.save(new AuditLog(
+        auditService.log(
                 trainerId,
                 "PT_REVIEW_" + request.status().name(),
                 "video_analyses",
                 saved.getId()
-        ));
+        );
 
         User member = userRepository.findById(saved.getMemberId()).orElse(null);
         List<RepResultDto> reps = repResultRepository.findByVideoAnalysisIdOrderByRepIndexAsc(saved.getId())

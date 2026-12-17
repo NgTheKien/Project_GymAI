@@ -6,6 +6,7 @@ import { LandingPage } from "./modules/auth/LandingPage";
 import { LoginPage } from "./modules/auth/LoginPage";
 import { RegisterPage } from "./modules/auth/RegisterPage";
 import { getHomeRouteForRole } from "./modules/auth/roleRoutes";
+import { FloatingCoachChat } from "./shared/components/FloatingCoachChat";
 import { ModernMotionEffects } from "./shared/components/ModernMotionEffects";
 import { LocaleProvider } from "./shared/i18n/LocaleContext";
 
@@ -93,6 +94,7 @@ export function App() {
       <AuthProvider>
         <BrowserRouter>
         <ModernMotionEffects />
+        <FloatingCoachChat />
         <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />

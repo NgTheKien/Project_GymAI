@@ -15,24 +15,30 @@ interface NavItem {
 
 const ROLE_NAV: Record<UserRole, NavItem[]> = {
   MEMBER: [
-    { label: "Hồ sơ cá nhân", shortLabel: "Hồ sơ", to: "/member/profile" },
+    { label: "Trang chủ", shortLabel: "Trang chủ", to: "/" },
+    { label: "Tập luyện", shortLabel: "Tập luyện", to: "/app/logs" },
+    { label: "Bài tập", shortLabel: "Bài tập", to: "/atlas" },
+    { label: "Tiến độ", shortLabel: "Tiến độ", to: "/app/progress" },
     { label: "Đánh giá tư thế", shortLabel: "Tư thế", to: "/member/posture" },
     { label: "Phân tích video", shortLabel: "Video", to: "/member/video" },
-    { label: "Nhật ký tập luyện", shortLabel: "Nhật ký", to: "/app/logs" },
-    { label: "Tiến độ 1RM", shortLabel: "1RM", to: "/app/progress" },
-    { label: "Cảnh báo tập luyện", shortLabel: "Cảnh báo", to: "/app/alerts" },
-    { label: "Thư viện & Lịch tập", shortLabel: "Thư viện", to: "/atlas" },
+    { label: "Cảnh báo", shortLabel: "Cảnh báo", to: "/app/alerts" },
+    { label: "Cộng đồng", shortLabel: "Cộng đồng", to: "/app/community" },
+    { label: "Hồ sơ", shortLabel: "Hồ sơ", to: "/member/profile" },
   ],
   TRAINER: [
-    { label: "Hội viên phụ trách", shortLabel: "Hội viên", to: "/pt/members" },
+    { label: "Tổng quan", shortLabel: "Tổng quan", to: "/pt/dashboard" },
+    { label: "Hội viên", shortLabel: "Hội viên", to: "/pt/members" },
     { label: "Duyệt bài tập", shortLabel: "Duyệt bài", to: "/pt/reviews" },
-    { label: "Gắn nhãn đánh giá", shortLabel: "Gắn nhãn", to: "/pt/labels" },
-    { label: "Báo cáo tổng quan", shortLabel: "Báo cáo", to: "/pt/dashboard" },
+    { label: "Gắn nhãn", shortLabel: "Gắn nhãn", to: "/pt/labels" },
+    { label: "Cộng đồng", shortLabel: "Cộng đồng", to: "/app/community" },
+    { label: "Hồ sơ", shortLabel: "Hồ sơ", to: "/member/profile" },
   ],
   ADMIN: [
-    { label: "Quản lý tài khoản", shortLabel: "Tài khoản", to: "/admin/users" },
+    { label: "Tổng quan", shortLabel: "Tổng quan", to: "/admin/dashboard" },
+    { label: "Tài khoản", shortLabel: "Tài khoản", to: "/admin/users" },
     { label: "Phân công PT", shortLabel: "Phân công", to: "/admin/assignments" },
-    { label: "Báo cáo hệ thống", shortLabel: "Báo cáo", to: "/admin/dashboard" },
+    { label: "Cộng đồng", shortLabel: "Cộng đồng", to: "/app/community" },
+    { label: "Hồ sơ", shortLabel: "Hồ sơ", to: "/member/profile" },
   ],
 };
 
@@ -112,7 +118,7 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
                 setDrawerOpen(false);
                 setCmdkOpen(true);
               }}
-              aria-label="Mở bảng tìm nhanh lệnh"
+              aria-label="Tìm nhanh"
             >
               <span>Tìm nhanh</span>
               <kbd className="gymai-sidebar__cmdk-kbd">⌘K</kbd>
@@ -155,7 +161,7 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
           {(title || subtitle || headerActions) && (
             <header
               style={{
-                marginBottom: 28,
+                marginBottom: 24,
                 display: "flex",
                 alignItems: "flex-start",
                 justifyContent: "space-between",
@@ -169,7 +175,7 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
                     style={{
                       margin: "0 0 8px",
                       fontSize: 28,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       letterSpacing: "-0.02em",
                     }}
                   >
@@ -182,7 +188,7 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
                       margin: 0,
                       color: "var(--text-secondary)",
                       fontSize: 15,
-                      lineHeight: 1.6,
+                      lineHeight: 1.5,
                     }}
                   >
                     {subtitle}
@@ -190,7 +196,7 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
                 )}
               </div>
               {headerActions && (
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   {headerActions}
                 </div>
               )}
