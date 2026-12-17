@@ -62,7 +62,7 @@ class DailyReadinessServiceTest {
     }
 
     @Test
-    void trainerRadarPrioritizesHighRiskMembersFirst() {
+    void trainerRadarPrioritizesHighRiskMembersAndBatchesQueries() {
         DailyReadinessRepository readinessRepo = Mockito.mock(DailyReadinessRepository.class);
         CoachingNoteRepository noteRepo = Mockito.mock(CoachingNoteRepository.class);
         UserRepository userRepo = Mockito.mock(UserRepository.class);
@@ -76,8 +76,7 @@ class DailyReadinessServiceTest {
 
         when(readinessRepo.findTop50ByOrderByCheckDateDescIdDesc()).thenReturn(List.of(good, low));
         when(noteRepo.findTop30ByTrainerIdOrderByCreatedAtDescIdDesc(3L)).thenReturn(List.of());
-        when(noteRepo.findTop30ByMemberIdOrderByCreatedAtDescIdDesc(21L)).thenReturn(List.of());
-        when(noteRepo.findTop30ByMemberIdOrderByCreatedAtDescIdDesc(22L))
+        when(noteRepo.findByMemberIdIn(any()))
                 .thenReturn(List.of(new CoachingNote(3L, 22L, "Squat", "TECHNIQUE", "NORMAL", "Giữ gối")));
 
         DailyReadinessService service = new DailyReadinessService(readinessRepo, noteRepo, userRepo);
@@ -89,5 +88,10 @@ class DailyReadinessServiceTest {
         assertEquals(21L, radar.members().get(0).memberId());
         assertEquals("HIGH", radar.members().get(0).riskLevel());
         assertEquals("WATCH", radar.members().get(1).riskLevel());
+
+        verify(noteRepo, times(1)).findByMemberIdIn(any());
+        verify(noteRepo, never()).findTop30ByMemberIdOrderByCreatedAtDescIdDesc(any());
+        verify(userRepo, times(1)).findAllById(any());
+        verify(userRepo, never()).findById(any());
     }
 }

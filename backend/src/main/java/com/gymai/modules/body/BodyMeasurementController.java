@@ -1,7 +1,6 @@
 package com.gymai.modules.body;
 
-import com.gymai.modules.user.User;
-import com.gymai.modules.user.UserRepository;
+import com.gymai.modules.common.CurrentUserResolver;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -14,16 +13,19 @@ import java.util.Map;
 public class BodyMeasurementController {
 
     private final BodyMeasurementService service;
-    private final UserRepository userRepository;
+    private final CurrentUserResolver userResolver;
 
-    public BodyMeasurementController(BodyMeasurementService service, UserRepository userRepository) {
+    public BodyMeasurementController(
+            BodyMeasurementService service,
+            CurrentUserResolver userResolver
+    ) {
         this.service = service;
-        this.userRepository = userRepository;
+        this.userResolver = userResolver;
     }
 
     @GetMapping
     public ResponseEntity<?> list(Authentication auth) {
-        Long memberId = resolveMemberId(auth);
+        Long memberId = userResolver.resolveUserId(auth).orElse(null);
         if (memberId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.ok(Map.of("data", service.getHistory(memberId)));
     }
@@ -33,7 +35,7 @@ public class BodyMeasurementController {
             Authentication auth,
             @RequestBody BodyMeasurementDtos.CreateMeasurementRequest body
     ) {
-        Long memberId = resolveMemberId(auth);
+        Long memberId = userResolver.resolveUserId(auth).orElse(null);
         if (memberId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         try {
             BodyMeasurementDtos.MeasurementItem saved = service.create(memberId, body);
@@ -45,23 +47,12 @@ public class BodyMeasurementController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(Authentication auth, @PathVariable Long id) {
-        Long memberId = resolveMemberId(auth);
+        Long memberId = userResolver.resolveUserId(auth).orElse(null);
         if (memberId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         boolean removed = service.deleteOwned(memberId, id);
         if (!removed) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Measurement not found"));
         }
         return ResponseEntity.ok(Map.of("deleted", true));
-    }
-
-    private Long resolveMemberId(Authentication auth) {
-        if (auth == null || !auth.isAuthenticated()) return null;
-        String name = auth.getName();
-        if (name == null || name.isBlank()) return null;
-        try {
-            return Long.parseLong(name.trim());
-        } catch (NumberFormatException ignored) {
-            return userRepository.findByEmailIgnoreCase(name.trim()).map(User::getId).orElse(null);
-        }
     }
 }

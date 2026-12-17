@@ -35,7 +35,7 @@ class CoachingNoteServiceTest {
     }
 
     @Test
-    void acknowledgeEnforcesMemberOwnershipAndSummarizesCounts() {
+    void listForMemberUsesBatchUserLookupWithoutNPlusOne() {
         CoachingNoteRepository noteRepo = Mockito.mock(CoachingNoteRepository.class);
         UserRepository userRepo = Mockito.mock(UserRepository.class);
 
@@ -53,6 +53,9 @@ class CoachingNoteServiceTest {
         assertEquals(2, list.summary().total());
         assertEquals(1, list.summary().unacknowledged());
         assertEquals(1, list.summary().highPriority());
+
+        verify(userRepo, times(1)).findAllById(any());
+        verify(userRepo, never()).findById(any());
 
         CoachingNoteDtos.CoachingNoteItem acked = service.acknowledgeByMember(12L, 50L);
         assertNotNull(acked.acknowledgedAt());

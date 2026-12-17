@@ -36,7 +36,15 @@ public class PoseReviewService {
         List<PoseSessionMetric> rows = memberId != null
                 ? sessionRepository.findTop30ByMemberIdOrderBySessionDateDescIdDesc(memberId)
                 : sessionRepository.findTop30ByOrderBySessionDateDescIdDesc();
-        return rows.stream().map(this::toItem).toList();
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> memberIds = new HashSet<>();
+        for (PoseSessionMetric row : rows) {
+            memberIds.add(row.getMemberId());
+        }
+        Map<Long, String> names = loadUserNames(memberIds);
+        return rows.stream().map(e -> toItem(e, names)).toList();
     }
 
     @Transactional
@@ -82,7 +90,8 @@ public class PoseReviewService {
                 faults,
                 score
         ));
-        return toItem(saved);
+        Map<Long, String> names = loadUserNames(List.of(saved.getMemberId()));
+        return toItem(saved, names);
     }
 
     @Transactional(readOnly = true)
@@ -95,8 +104,12 @@ public class PoseReviewService {
         PoseSessionMetric secondEntity = sessionRepository.findById(secondId)
                 .orElseThrow(() -> new IllegalArgumentException("Session not found: " + secondId));
 
-        PoseReviewDtos.PoseSessionItem first = toItem(firstEntity);
-        PoseReviewDtos.PoseSessionItem second = toItem(secondEntity);
+        Set<Long> comparedMemberIds = new LinkedHashSet<>();
+        comparedMemberIds.add(firstEntity.getMemberId());
+        comparedMemberIds.add(secondEntity.getMemberId());
+        Map<Long, String> names = loadUserNames(comparedMemberIds);
+        PoseReviewDtos.PoseSessionItem first = toItem(firstEntity, names);
+        PoseReviewDtos.PoseSessionItem second = toItem(secondEntity, names);
 
         int scoreDelta = second.overallScore() - first.overallScore();
         double faultRateDelta = round1(second.faultRatePct() - first.faultRatePct());
@@ -162,9 +175,21 @@ public class PoseReviewService {
     @Transactional(readOnly = true)
     public PoseReviewDtos.ConsensusOverviewResponse getConsensusOverview() {
         List<PoseBlindVote> allVotes = voteRepository.findTop200ByOrderByCreatedAtDescIdDesc();
+        if (allVotes.isEmpty()) {
+            return new PoseReviewDtos.ConsensusOverviewResponse(0, 0, 0.0, List.of());
+        }
+
         Map<Long, List<PoseBlindVote>> byClip = new LinkedHashMap<>();
         for (PoseBlindVote v : allVotes) {
             byClip.computeIfAbsent(v.getClipId(), k -> new ArrayList<>()).add(v);
+        }
+
+        // Batch-load all clip metadata in 1 query (eliminates N+1)
+        Map<Long, PoseSessionMetric> clipMap = new HashMap<>();
+        for (PoseSessionMetric clip : sessionRepository.findAllById(byClip.keySet())) {
+            if (clip != null && clip.getId() != null) {
+                clipMap.put(clip.getId(), clip);
+            }
         }
 
         List<PoseReviewDtos.ClipConsensusItem> clipItems = new ArrayList<>();
@@ -186,16 +211,16 @@ public class PoseReviewService {
             double agreement = round1((topVotes * 100.0) / votes.size());
             agreementSum += agreement;
 
-            Optional<PoseSessionMetric> clipOpt = sessionRepository.findById(clipId);
-            String exName = clipOpt.map(PoseSessionMetric::getExerciseName).orElse("Clip #" + clipId);
-            LocalDate date = clipOpt.map(PoseSessionMetric::getSessionDate).orElse(LocalDate.now());
+            PoseSessionMetric clip = clipMap.get(clipId);
+            String exName = clip != null ? clip.getExerciseName() : "Clip #" + clipId;
+            LocalDate date = clip != null ? clip.getSessionDate() : LocalDate.now();
 
             clipItems.add(new PoseReviewDtos.ClipConsensusItem(
                     clipId, exName, date, votes.size(), majority, agreement, counts
             ));
         }
 
-        double avgAgreement = clipItems.isEmpty() ? 0.0 : round1(agreementSum / clipItems.size());
+        double avgAgreement = round1(agreementSum / clipItems.size());
         return new PoseReviewDtos.ConsensusOverviewResponse(
                 allVotes.size(),
                 clipItems.size(),
@@ -204,10 +229,21 @@ public class PoseReviewService {
         );
     }
 
-    private PoseReviewDtos.PoseSessionItem toItem(PoseSessionMetric e) {
-        String memberName = userRepository.findById(e.getMemberId())
-                .map(User::getFullName)
-                .orElse("Hội viên #" + e.getMemberId());
+    private Map<Long, String> loadUserNames(Collection<Long> memberIds) {
+        if (memberIds == null || memberIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> map = new HashMap<>();
+        for (User u : userRepository.findAllById(memberIds)) {
+            if (u != null && u.getId() != null && u.getFullName() != null && !u.getFullName().isBlank()) {
+                map.put(u.getId(), u.getFullName());
+            }
+        }
+        return map;
+    }
+
+    private PoseReviewDtos.PoseSessionItem toItem(PoseSessionMetric e, Map<Long, String> names) {
+        String memberName = names.getOrDefault(e.getMemberId(), "Hội viên #" + e.getMemberId());
         double faultRate = e.getRepCount() > 0
                 ? round1((e.getFaultyReps() * 100.0) / e.getRepCount())
                 : 0.0;

@@ -119,6 +119,29 @@ public class DailyReadinessService {
             memberIds.add(note.getMemberId());
         }
 
+        if (memberIds.isEmpty()) {
+            return new DailyReadinessDtos.TrainerRadarResponse(
+                    new DailyReadinessDtos.TrainerRadarSummary(0, 0, 0, 0),
+                    List.of()
+            );
+        }
+
+        // Batch-load unread coaching note counts (eliminates N+1)
+        Map<Long, Integer> unreadByMember = new HashMap<>();
+        for (CoachingNote note : coachingNoteRepository.findByMemberIdIn(memberIds)) {
+            if (note.getAcknowledgedAt() == null) {
+                unreadByMember.merge(note.getMemberId(), 1, Integer::sum);
+            }
+        }
+
+        // Batch-load member display names (eliminates N+1)
+        Map<Long, String> memberNames = new HashMap<>();
+        for (User u : userRepository.findAllById(memberIds)) {
+            if (u != null && u.getId() != null && u.getFullName() != null && !u.getFullName().isBlank()) {
+                memberNames.put(u.getId(), u.getFullName());
+            }
+        }
+
         LocalDate staleCutoff = LocalDate.now().minusDays(4);
         List<DailyReadinessDtos.MemberRadarItem> radarItems = new ArrayList<>();
 
@@ -126,12 +149,7 @@ public class DailyReadinessService {
             DailyReadiness latest = latestByMember.get(memberId);
             Integer score = latest != null ? latest.getReadinessScore() : null;
             LocalDate lastDate = latest != null ? latest.getCheckDate() : null;
-
-            int unreadNotes = (int) coachingNoteRepository
-                    .findTop30ByMemberIdOrderByCreatedAtDescIdDesc(memberId)
-                    .stream()
-                    .filter(n -> n.getAcknowledgedAt() == null)
-                    .count();
+            int unreadNotes = unreadByMember.getOrDefault(memberId, 0);
 
             String risk;
             String reasonVi;
@@ -161,9 +179,7 @@ public class DailyReadinessService {
                 reasonEn = "Recovery and adherence on track; continue current plan.";
             }
 
-            String memberName = userRepository.findById(memberId)
-                    .map(User::getFullName)
-                    .orElse("Hội viên #" + memberId);
+            String memberName = memberNames.getOrDefault(memberId, "Hội viên #" + memberId);
 
             radarItems.add(new DailyReadinessDtos.MemberRadarItem(
                     memberId,

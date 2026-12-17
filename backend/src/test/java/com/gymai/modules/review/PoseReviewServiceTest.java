@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class PoseReviewServiceTest {
@@ -42,7 +43,7 @@ class PoseReviewServiceTest {
     }
 
     @Test
-    void getConsensusOverviewComputesMajorityLabelAndAgreementPct() {
+    void getConsensusOverviewComputesMajorityLabelAndBatchesClipMetadata() {
         PoseSessionMetricRepository sessionRepo = Mockito.mock(PoseSessionMetricRepository.class);
         PoseBlindVoteRepository voteRepo = Mockito.mock(PoseBlindVoteRepository.class);
         UserRepository userRepo = Mockito.mock(UserRepository.class);
@@ -59,5 +60,8 @@ class PoseReviewServiceTest {
         assertEquals(1, overview.evaluatedClips());
         assertEquals(66.7, overview.averageAgreementPct());
         assertEquals("KNEE_VALGUS", overview.clips().get(0).majorityLabel());
+
+        verify(sessionRepo, times(1)).findAllById(any());
+        verify(sessionRepo, never()).findById(any());
     }
 }

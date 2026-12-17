@@ -1,7 +1,6 @@
 package com.gymai.modules.review;
 
-import com.gymai.modules.user.User;
-import com.gymai.modules.user.UserRepository;
+import com.gymai.modules.common.CurrentUserResolver;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -14,11 +13,14 @@ import java.util.Map;
 public class PoseReviewController {
 
     private final PoseReviewService service;
-    private final UserRepository userRepository;
+    private final CurrentUserResolver userResolver;
 
-    public PoseReviewController(PoseReviewService service, UserRepository userRepository) {
+    public PoseReviewController(
+            PoseReviewService service,
+            CurrentUserResolver userResolver
+    ) {
         this.service = service;
-        this.userRepository = userRepository;
+        this.userResolver = userResolver;
     }
 
     @GetMapping("/pose-reviews")
@@ -26,7 +28,8 @@ public class PoseReviewController {
             Authentication auth,
             @RequestParam(name = "memberId", required = false) Long memberId
     ) {
-        if (resolveUserId(auth) == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        ResponseEntity<?> denied = guardTrainerOrAdmin(auth);
+        if (denied != null) return denied;
         return ResponseEntity.ok(Map.of("data", service.listSessions(memberId)));
     }
 
@@ -35,7 +38,8 @@ public class PoseReviewController {
             Authentication auth,
             @RequestBody PoseReviewDtos.CreatePoseSessionRequest body
     ) {
-        if (resolveUserId(auth) == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        ResponseEntity<?> denied = guardTrainerOrAdmin(auth);
+        if (denied != null) return denied;
         try {
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(Map.of("data", service.createSession(body)));
@@ -50,7 +54,8 @@ public class PoseReviewController {
             @RequestParam(name = "a") Long firstId,
             @RequestParam(name = "b") Long secondId
     ) {
-        if (resolveUserId(auth) == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        ResponseEntity<?> denied = guardTrainerOrAdmin(auth);
+        if (denied != null) return denied;
         try {
             return ResponseEntity.ok(Map.of("data", service.compareSessions(firstId, secondId)));
         } catch (IllegalArgumentException ex) {
@@ -60,7 +65,8 @@ public class PoseReviewController {
 
     @GetMapping("/blind-consensus")
     public ResponseEntity<?> getConsensus(Authentication auth) {
-        if (resolveUserId(auth) == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        ResponseEntity<?> denied = guardTrainerOrAdmin(auth);
+        if (denied != null) return denied;
         return ResponseEntity.ok(Map.of("data", service.getConsensusOverview()));
     }
 
@@ -69,7 +75,9 @@ public class PoseReviewController {
             Authentication auth,
             @RequestBody PoseReviewDtos.SubmitBlindVoteRequest body
     ) {
-        Long trainerId = resolveUserId(auth);
+        ResponseEntity<?> denied = guardTrainerOrAdmin(auth);
+        if (denied != null) return denied;
+        Long trainerId = userResolver.resolveUserId(auth).orElse(null);
         if (trainerId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         try {
             return ResponseEntity.ok(Map.of("data", service.submitBlindVote(trainerId, body)));
@@ -78,14 +86,14 @@ public class PoseReviewController {
         }
     }
 
-    private Long resolveUserId(Authentication auth) {
-        if (auth == null || !auth.isAuthenticated()) return null;
-        String name = auth.getName();
-        if (name == null || name.isBlank()) return null;
-        try {
-            return Long.parseLong(name.trim());
-        } catch (NumberFormatException ignored) {
-            return userRepository.findByEmailIgnoreCase(name.trim()).map(User::getId).orElse(null);
+    private ResponseEntity<?> guardTrainerOrAdmin(Authentication auth) {
+        if (!userResolver.isAuthenticated(auth)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
+        if (!userResolver.isTrainerOrAdmin(auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Forbidden: TRAINER or ADMIN role required"));
+        }
+        return null;
     }
 }

@@ -1,7 +1,6 @@
 package com.gymai.modules.member;
 
-import com.gymai.modules.user.User;
-import com.gymai.modules.user.UserRepository;
+import com.gymai.modules.common.CurrentUserResolver;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -15,16 +14,19 @@ import java.util.Map;
 public class MemberPreferenceController {
 
     private final MemberPreferenceService service;
-    private final UserRepository userRepository;
+    private final CurrentUserResolver userResolver;
 
-    public MemberPreferenceController(MemberPreferenceService service, UserRepository userRepository) {
+    public MemberPreferenceController(
+            MemberPreferenceService service,
+            CurrentUserResolver userResolver
+    ) {
         this.service = service;
-        this.userRepository = userRepository;
+        this.userResolver = userResolver;
     }
 
     @GetMapping("/preferred-slots")
     public ResponseEntity<?> getPreferredSlots(Authentication auth) {
-        Long memberId = resolveMemberId(auth);
+        Long memberId = userResolver.resolveUserId(auth).orElse(null);
         if (memberId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.ok(Map.of("data", service.getWeeklySlots(memberId)));
     }
@@ -34,7 +36,7 @@ public class MemberPreferenceController {
             Authentication auth,
             @RequestBody MemberPreferenceDtos.UpdatePreferredSlotsRequest body
     ) {
-        Long memberId = resolveMemberId(auth);
+        Long memberId = userResolver.resolveUserId(auth).orElse(null);
         if (memberId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         Map<String, List<String>> saved = service.replaceWeeklySlots(
                 memberId,
@@ -45,7 +47,7 @@ public class MemberPreferenceController {
 
     @GetMapping("/plan-switches")
     public ResponseEntity<?> listPlanSwitches(Authentication auth) {
-        Long memberId = resolveMemberId(auth);
+        Long memberId = userResolver.resolveUserId(auth).orElse(null);
         if (memberId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.ok(Map.of("data", service.listPlanHistory(memberId)));
     }
@@ -55,23 +57,12 @@ public class MemberPreferenceController {
             Authentication auth,
             @RequestBody MemberPreferenceDtos.CreatePlanSwitchRequest body
     ) {
-        Long memberId = resolveMemberId(auth);
+        Long memberId = userResolver.resolveUserId(auth).orElse(null);
         if (memberId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (body == null || body.newPlanName() == null || body.newPlanName().isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("message", "newPlanName is required"));
         }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("data", service.recordPlanSwitch(memberId, body)));
-    }
-
-    private Long resolveMemberId(Authentication auth) {
-        if (auth == null || !auth.isAuthenticated()) return null;
-        String name = auth.getName();
-        if (name == null || name.isBlank()) return null;
-        try {
-            return Long.parseLong(name.trim());
-        } catch (NumberFormatException ignored) {
-            return userRepository.findByEmailIgnoreCase(name.trim()).map(User::getId).orElse(null);
-        }
     }
 }

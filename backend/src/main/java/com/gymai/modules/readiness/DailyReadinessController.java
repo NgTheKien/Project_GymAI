@@ -1,7 +1,6 @@
 package com.gymai.modules.readiness;
 
-import com.gymai.modules.user.User;
-import com.gymai.modules.user.UserRepository;
+import com.gymai.modules.common.CurrentUserResolver;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -13,16 +12,19 @@ import java.util.Map;
 public class DailyReadinessController {
 
     private final DailyReadinessService service;
-    private final UserRepository userRepository;
+    private final CurrentUserResolver userResolver;
 
-    public DailyReadinessController(DailyReadinessService service, UserRepository userRepository) {
+    public DailyReadinessController(
+            DailyReadinessService service,
+            CurrentUserResolver userResolver
+    ) {
         this.service = service;
-        this.userRepository = userRepository;
+        this.userResolver = userResolver;
     }
 
     @GetMapping("/api/v1/member/readiness")
     public ResponseEntity<?> getMyReadiness(Authentication auth) {
-        Long memberId = resolveUserId(auth);
+        Long memberId = userResolver.resolveUserId(auth).orElse(null);
         if (memberId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.ok(Map.of("data", service.getHistory(memberId)));
     }
@@ -32,7 +34,7 @@ public class DailyReadinessController {
             Authentication auth,
             @RequestBody DailyReadinessDtos.UpsertReadinessRequest body
     ) {
-        Long memberId = resolveUserId(auth);
+        Long memberId = userResolver.resolveUserId(auth).orElse(null);
         if (memberId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         try {
             return ResponseEntity.ok(Map.of("data", service.upsert(memberId, body)));
@@ -43,19 +45,12 @@ public class DailyReadinessController {
 
     @GetMapping("/api/v1/pt/members/radar")
     public ResponseEntity<?> getTrainerRadar(Authentication auth) {
-        Long trainerId = resolveUserId(auth);
+        Long trainerId = userResolver.resolveUserId(auth).orElse(null);
         if (trainerId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        return ResponseEntity.ok(Map.of("data", service.getTrainerRadar(trainerId)));
-    }
-
-    private Long resolveUserId(Authentication auth) {
-        if (auth == null || !auth.isAuthenticated()) return null;
-        String name = auth.getName();
-        if (name == null || name.isBlank()) return null;
-        try {
-            return Long.parseLong(name.trim());
-        } catch (NumberFormatException ignored) {
-            return userRepository.findByEmailIgnoreCase(name.trim()).map(User::getId).orElse(null);
+        if (!userResolver.isTrainerOrAdmin(auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Forbidden: TRAINER or ADMIN role required"));
         }
+        return ResponseEntity.ok(Map.of("data", service.getTrainerRadar(trainerId)));
     }
 }

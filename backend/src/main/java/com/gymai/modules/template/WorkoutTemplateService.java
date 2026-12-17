@@ -5,9 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Service
 public class WorkoutTemplateService {
@@ -29,9 +27,25 @@ public class WorkoutTemplateService {
 
     @Transactional(readOnly = true)
     public List<WorkoutTemplateDtos.TemplateItem> listByMember(Long memberId) {
-        return templateRepository.findTop20ByMemberIdOrderByCreatedAtDescIdDesc(memberId)
-                .stream()
-                .map(this::toTemplateItem)
+        List<WorkoutTemplate> templates = templateRepository.findTop20ByMemberIdOrderByCreatedAtDescIdDesc(memberId);
+        if (templates.isEmpty()) {
+            return List.of();
+        }
+        List<Long> templateIds = templates.stream()
+                .map(WorkoutTemplate::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        Map<Long, List<WorkoutTemplateExercise>> byTemplate = new HashMap<>();
+        if (!templateIds.isEmpty()) {
+            for (WorkoutTemplateExercise ex : exerciseRepository
+                    .findByTemplateIdInOrderByTemplateIdAscSortOrderAscIdAsc(templateIds)) {
+                byTemplate.computeIfAbsent(ex.getTemplateId(), k -> new ArrayList<>()).add(ex);
+            }
+        }
+
+        return templates.stream()
+                .map(t -> toTemplateItem(t, byTemplate.getOrDefault(t.getId(), List.of())))
                 .toList();
     }
 
@@ -59,7 +73,7 @@ public class WorkoutTemplateService {
 
         WorkoutTemplate saved = templateRepository.save(new WorkoutTemplate(memberId, cleanName, split, desc));
 
-        List<WorkoutTemplateExercise> savedExercises = new ArrayList<>();
+        List<WorkoutTemplateExercise> toSave = new ArrayList<>();
         if (req.exercises() != null) {
             int order = 0;
             for (WorkoutTemplateDtos.ExerciseInput ex : req.exercises()) {
@@ -72,7 +86,7 @@ public class WorkoutTemplateService {
                         ? BigDecimal.valueOf(ex.targetRpe()).setScale(1, RoundingMode.HALF_UP)
                         : null;
 
-                savedExercises.add(new WorkoutTemplateExercise(
+                toSave.add(new WorkoutTemplateExercise(
                         saved.getId(),
                         ex.exerciseName().trim(),
                         sets,
@@ -84,10 +98,10 @@ public class WorkoutTemplateService {
                 ));
             }
         }
-        if (!savedExercises.isEmpty()) {
-            exerciseRepository.saveAll(savedExercises);
-        }
-        return toTemplateItem(saved);
+        List<WorkoutTemplateExercise> savedExercises = toSave.isEmpty()
+                ? List.of()
+                : exerciseRepository.saveAll(toSave);
+        return toTemplateItem(saved, savedExercises);
     }
 
     @Transactional
@@ -137,9 +151,11 @@ public class WorkoutTemplateService {
         );
     }
 
-    private WorkoutTemplateDtos.TemplateItem toTemplateItem(WorkoutTemplate t) {
-        List<WorkoutTemplateDtos.ExerciseItem> exercises = exerciseRepository
-                .findByTemplateIdOrderBySortOrderAscIdAsc(t.getId())
+    private WorkoutTemplateDtos.TemplateItem toTemplateItem(
+            WorkoutTemplate t,
+            List<WorkoutTemplateExercise> exerciseEntities
+    ) {
+        List<WorkoutTemplateDtos.ExerciseItem> exercises = exerciseEntities
                 .stream()
                 .map(e -> new WorkoutTemplateDtos.ExerciseItem(
                         e.getId(),

@@ -1,7 +1,6 @@
 package com.gymai.modules.coaching;
 
-import com.gymai.modules.user.User;
-import com.gymai.modules.user.UserRepository;
+import com.gymai.modules.common.CurrentUserResolver;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -14,16 +13,19 @@ import java.util.Map;
 public class CoachingNoteController {
 
     private final CoachingNoteService service;
-    private final UserRepository userRepository;
+    private final CurrentUserResolver userResolver;
 
-    public CoachingNoteController(CoachingNoteService service, UserRepository userRepository) {
+    public CoachingNoteController(
+            CoachingNoteService service,
+            CurrentUserResolver userResolver
+    ) {
         this.service = service;
-        this.userRepository = userRepository;
+        this.userResolver = userResolver;
     }
 
     @GetMapping("/me")
     public ResponseEntity<?> listMine(Authentication auth) {
-        Long userId = resolveUserId(auth);
+        Long userId = userResolver.resolveUserId(auth).orElse(null);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.ok(Map.of("data", service.listForMember(userId)));
     }
@@ -33,8 +35,12 @@ public class CoachingNoteController {
             Authentication auth,
             @RequestParam(name = "memberId", required = false) Long memberId
     ) {
-        Long trainerId = resolveUserId(auth);
+        Long trainerId = userResolver.resolveUserId(auth).orElse(null);
         if (trainerId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!userResolver.isTrainerOrAdmin(auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Forbidden: TRAINER or ADMIN role required"));
+        }
         return ResponseEntity.ok(Map.of("data", service.listForTrainer(trainerId, memberId)));
     }
 
@@ -43,8 +49,12 @@ public class CoachingNoteController {
             Authentication auth,
             @RequestBody CoachingNoteDtos.CreateCoachingNoteRequest body
     ) {
-        Long trainerId = resolveUserId(auth);
+        Long trainerId = userResolver.resolveUserId(auth).orElse(null);
         if (trainerId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!userResolver.isTrainerOrAdmin(auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Forbidden: TRAINER or ADMIN role required"));
+        }
         try {
             CoachingNoteDtos.CoachingNoteItem saved = service.createNote(trainerId, body);
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("data", saved));
@@ -55,7 +65,7 @@ public class CoachingNoteController {
 
     @PatchMapping("/{id}/acknowledge")
     public ResponseEntity<?> acknowledge(Authentication auth, @PathVariable Long id) {
-        Long memberId = resolveUserId(auth);
+        Long memberId = userResolver.resolveUserId(auth).orElse(null);
         if (memberId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         try {
             return ResponseEntity.ok(Map.of("data", service.acknowledgeByMember(memberId, id)));
@@ -66,23 +76,16 @@ public class CoachingNoteController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(Authentication auth, @PathVariable Long id) {
-        Long trainerId = resolveUserId(auth);
+        Long trainerId = userResolver.resolveUserId(auth).orElse(null);
         if (trainerId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!userResolver.isTrainerOrAdmin(auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Forbidden: TRAINER or ADMIN role required"));
+        }
         boolean removed = service.deleteByTrainer(trainerId, id);
         if (!removed) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Note not found"));
         }
         return ResponseEntity.ok(Map.of("deleted", true));
-    }
-
-    private Long resolveUserId(Authentication auth) {
-        if (auth == null || !auth.isAuthenticated()) return null;
-        String name = auth.getName();
-        if (name == null || name.isBlank()) return null;
-        try {
-            return Long.parseLong(name.trim());
-        } catch (NumberFormatException ignored) {
-            return userRepository.findByEmailIgnoreCase(name.trim()).map(User::getId).orElse(null);
-        }
     }
 }

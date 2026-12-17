@@ -5,8 +5,7 @@ import com.gymai.modules.user.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Service
 public class CoachingNoteService {
@@ -58,16 +57,14 @@ public class CoachingNoteService {
         CoachingNote saved = noteRepository.save(
                 new CoachingNote(trainerId, req.memberId(), exercise, category, priority, content)
         );
-        return toItem(saved);
+        Map<Long, String> names = loadUserNames(List.of(saved.getTrainerId(), saved.getMemberId()));
+        return toItem(saved, names);
     }
 
     @Transactional(readOnly = true)
     public CoachingNoteDtos.CoachingNoteListResponse listForMember(Long memberId) {
-        List<CoachingNoteDtos.CoachingNoteItem> items = noteRepository
-                .findTop30ByMemberIdOrderByCreatedAtDescIdDesc(memberId)
-                .stream()
-                .map(this::toItem)
-                .toList();
+        List<CoachingNote> rows = noteRepository.findTop30ByMemberIdOrderByCreatedAtDescIdDesc(memberId);
+        List<CoachingNoteDtos.CoachingNoteItem> items = mapBatch(rows);
         return new CoachingNoteDtos.CoachingNoteListResponse(buildSummary(items), items);
     }
 
@@ -76,7 +73,7 @@ public class CoachingNoteService {
         List<CoachingNote> rows = memberId != null
                 ? noteRepository.findTop30ByTrainerIdAndMemberIdOrderByCreatedAtDescIdDesc(trainerId, memberId)
                 : noteRepository.findTop30ByTrainerIdOrderByCreatedAtDescIdDesc(trainerId);
-        List<CoachingNoteDtos.CoachingNoteItem> items = rows.stream().map(this::toItem).toList();
+        List<CoachingNoteDtos.CoachingNoteItem> items = mapBatch(rows);
         return new CoachingNoteDtos.CoachingNoteListResponse(buildSummary(items), items);
     }
 
@@ -85,7 +82,9 @@ public class CoachingNoteService {
         CoachingNote note = noteRepository.findByIdAndMemberId(noteId, memberId)
                 .orElseThrow(() -> new IllegalArgumentException("Note not found for member"));
         note.acknowledge();
-        return toItem(noteRepository.save(note));
+        CoachingNote saved = noteRepository.save(note);
+        Map<Long, String> names = loadUserNames(List.of(saved.getTrainerId(), saved.getMemberId()));
+        return toItem(saved, names);
     }
 
     @Transactional
@@ -98,6 +97,32 @@ public class CoachingNoteService {
                 .orElse(false);
     }
 
+    private List<CoachingNoteDtos.CoachingNoteItem> mapBatch(List<CoachingNote> rows) {
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> userIds = new HashSet<>();
+        for (CoachingNote row : rows) {
+            userIds.add(row.getTrainerId());
+            userIds.add(row.getMemberId());
+        }
+        Map<Long, String> names = loadUserNames(userIds);
+        return rows.stream().map(e -> toItem(e, names)).toList();
+    }
+
+    private Map<Long, String> loadUserNames(Collection<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> map = new HashMap<>();
+        for (User u : userRepository.findAllById(userIds)) {
+            if (u != null && u.getId() != null && u.getFullName() != null && !u.getFullName().isBlank()) {
+                map.put(u.getId(), u.getFullName());
+            }
+        }
+        return map;
+    }
+
     private CoachingNoteDtos.CoachingNoteSummary buildSummary(List<CoachingNoteDtos.CoachingNoteItem> items) {
         int unack = 0;
         int high = 0;
@@ -108,13 +133,9 @@ public class CoachingNoteService {
         return new CoachingNoteDtos.CoachingNoteSummary(items.size(), unack, high);
     }
 
-    private CoachingNoteDtos.CoachingNoteItem toItem(CoachingNote e) {
-        String trainerName = userRepository.findById(e.getTrainerId())
-                .map(User::getFullName)
-                .orElse("HLV #" + e.getTrainerId());
-        String memberName = userRepository.findById(e.getMemberId())
-                .map(User::getFullName)
-                .orElse("Hội viên #" + e.getMemberId());
+    private CoachingNoteDtos.CoachingNoteItem toItem(CoachingNote e, Map<Long, String> names) {
+        String trainerName = names.getOrDefault(e.getTrainerId(), "HLV #" + e.getTrainerId());
+        String memberName = names.getOrDefault(e.getMemberId(), "Hội viên #" + e.getMemberId());
         return new CoachingNoteDtos.CoachingNoteItem(
                 e.getId(),
                 e.getTrainerId(),
