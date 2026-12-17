@@ -1,3 +1,4 @@
+import { BodyMetricsTrackerCard } from "../body/BodyMetricsTrackerCard";
 import { ProgressExportBar } from "./ProgressExportBar";
 import { AsianBodyMetricsCard } from "./AsianBodyMetricsCard";
 import { useEffect, useMemo, useState } from "react";
@@ -609,6 +610,8 @@ export function ProgressPage() {
       <div style={{ marginTop: 20 }}><AsianBodyMetricsCard /></div>
     
       <div style={{ marginTop: 20 }}><ProgressExportBar /></div>
+    
+      <div style={{ marginTop: 20 }}><BodyMetricsTrackerCard /></div>
     </AppShell>
   );
 }
