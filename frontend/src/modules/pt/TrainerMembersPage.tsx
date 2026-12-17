@@ -1,3 +1,4 @@
+import { TrainerCoachingNotesCard } from "../coaching/TrainerCoachingNotesCard";
 import { TrainerWorkspaceEnhancer } from "./TrainerWorkspaceEnhancer";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -60,6 +61,8 @@ export function TrainerMembersPage() {
       </section>
     
       <div style={{ marginTop: 20 }}><TrainerWorkspaceEnhancer /></div>
+    
+      <div style={{ marginTop: 20 }}><TrainerCoachingNotesCard /></div>
     </AppShell>
   );
 }

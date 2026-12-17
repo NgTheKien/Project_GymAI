@@ -1,3 +1,4 @@
+import { MemberCoachingNotesCard } from "../coaching/MemberCoachingNotesCard";
 import { MemberQuickSummaryBar } from "./MemberQuickSummaryBar";
 import { MetCalorieCalculatorCard } from "./MetCalorieCalculatorCard";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1083,6 +1084,8 @@ export function WorkoutLogsPage() {
       <div style={{ marginTop: 20 }}><MetCalorieCalculatorCard /></div>
     
       <div style={{ marginTop: 20 }}><MemberQuickSummaryBar /></div>
+    
+      <div style={{ marginTop: 20 }}><MemberCoachingNotesCard /></div>
     </AppShell>
   );
 }
