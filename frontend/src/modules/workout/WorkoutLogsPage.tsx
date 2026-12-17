@@ -1,3 +1,4 @@
+import { MetCalorieCalculatorCard } from "./MetCalorieCalculatorCard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
@@ -1077,6 +1078,8 @@ export function WorkoutLogsPage() {
           </div>
         </div>
       )}
+    
+      <div style={{ marginTop: 20 }}><MetCalorieCalculatorCard /></div>
     </AppShell>
   );
 }

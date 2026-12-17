@@ -1,3 +1,5 @@
+import { MemberPreferredHoursCard } from "./MemberPreferredHoursCard";
+import { MemberPlanSwitchCard } from "./MemberPlanSwitchCard";
 import { useMemo, useState } from "react";
 import { MemberGymFlowToolbar } from "./MemberGymFlowToolbar";
 import {
@@ -180,6 +182,9 @@ export function MemberGymFlowWorkspace() {
           </p>
         </div>
       )}
+    
+      <MemberPreferredHoursCard />
+      <MemberPlanSwitchCard />
     </div>
   );
 }

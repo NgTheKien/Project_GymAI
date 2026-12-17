@@ -1,3 +1,4 @@
+import { installShellLangToggle } from "./shared/utils/languageSync";
 import "./shared/styles/member-gymflow-shell.css";
 import "./shared/styles/member-design-system.css";
 import "./shared/styles/member-gymflow-polish.css";
@@ -20,3 +21,4 @@ createRoot(document.getElementById("root")!).render(
 
 installLanguageObserver();
 import "./shared/styles/member-visual-upgrade.css";
+installShellLangToggle();

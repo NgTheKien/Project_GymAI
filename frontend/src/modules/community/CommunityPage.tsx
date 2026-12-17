@@ -1,3 +1,5 @@
+import { canRecallWithin15Minutes } from "../member/memberGymFlowLogic";
+import { splitSearchHighlight } from "./gymflowChatRules";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, apiRequest } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
@@ -485,6 +487,24 @@ export function CommunityPage() {
             ))}
         </div>
       )}
+    
+      <section className="gymai-card" style={{ padding: 16, marginTop: 20, display: "flex", flexDirection: "column", gap: 8 }}>
+        <strong style={{ fontSize: 14, fontWeight: 600 }}>Quy tắc trao đổi & thu hồi tin nhắn</strong>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
+          Tin nhắn gửi trong vòng 15 phút có thể thu hồi (mẫu 5 phút trước: {canRecallWithin15Minutes(new Date(Date.now() - 5 * 60 * 1000).toISOString()) ? "trong hạn 15 phút" : "hết hạn"}).
+        </p>
+        <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          {splitSearchHighlight("Chia sẻ kinh nghiệm tập luyện và phục hồi cơ", "tập luyện").map((part, idx) =>
+            part.hit ? (
+              <mark key={idx} style={{ background: "color-mix(in srgb, var(--brand-orange) 22%, transparent)", color: "inherit", padding: "0 2px", borderRadius: 3 }}>
+                {part.text}
+              </mark>
+            ) : (
+              <span key={idx}>{part.text}</span>
+            )
+          )}
+        </div>
+      </section>
     </AppShell>
   );
 }

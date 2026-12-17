@@ -67,6 +67,31 @@ export function estimateSessionMetKcal(params: {
   return Math.round(metValue * weightKg * (activeMinutes / 60));
 }
 
+export type MetActivity = "STRENGTH" | "CARDIO" | "HIIT" | "MOBILITY";
+export type MetIntensity = "LIGHT" | "MODERATE" | "VIGOROUS";
+
+// Compendium of Physical Activities (Ainsworth 2011) representative values.
+const MET_TABLE: Record<MetActivity, Record<MetIntensity, number>> = {
+  STRENGTH: { LIGHT: 3.5, MODERATE: 5.0, VIGOROUS: 6.0 },
+  CARDIO: { LIGHT: 3.5, MODERATE: 7.0, VIGOROUS: 9.8 },
+  HIIT: { LIGHT: 5.0, MODERATE: 8.0, VIGOROUS: 10.0 },
+  MOBILITY: { LIGHT: 2.3, MODERATE: 2.5, VIGOROUS: 3.0 },
+};
+
+export function lookupMet(activity: MetActivity, intensity: MetIntensity): number {
+  return MET_TABLE[activity][intensity];
+}
+
+// Ruler spans BMI 15..35 so all five Asian bands are visible.
+export function bmiRulerPercent(bmi: number): number {
+  return Math.max(0, Math.min(100, ((bmi - 15) / 20) * 100));
+}
+
+export function ageFromBirthYear(birthYear: number | null | undefined, now: Date = new Date()): number | null {
+  if (!birthYear || birthYear < 1900) return null;
+  return now.getFullYear() - birthYear;
+}
+
 export function filterFutureScheduledIds(
   sessions: Array<{ id: number; startTime: string; status: string }>,
   nowMs: number = Date.now()

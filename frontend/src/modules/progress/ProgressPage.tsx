@@ -1,3 +1,5 @@
+import { ProgressExportBar } from "./ProgressExportBar";
+import { AsianBodyMetricsCard } from "./AsianBodyMetricsCard";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
@@ -603,6 +605,10 @@ export function ProgressPage() {
           </div>
         </section>
       )}
+    
+      <div style={{ marginTop: 20 }}><AsianBodyMetricsCard /></div>
+    
+      <div style={{ marginTop: 20 }}><ProgressExportBar /></div>
     </AppShell>
   );
 }

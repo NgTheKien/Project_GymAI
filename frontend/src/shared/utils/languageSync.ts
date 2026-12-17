@@ -105,7 +105,7 @@ const DICT: Record<string, string> = {
   "Đăng ký thành công! Bạn có thể đăng nhập ngay.": "You are signed up! You can sign in now.",
   "Tôi đồng ý": "I agree",
   "Trao đổi chung": "General discussion",
-  "Tập luyện": "Workouts",
+  "Tập luyện": "Workout",
   "Hồi phục & chấn thương": "Recovery & Injuries",
   "Phòng tập & lịch tập": "Gym facilities & Schedule",
   "Cùng tập, cùng hỏi, cùng tiến bộ": "Train together, ask together, improve together",
@@ -729,7 +729,7 @@ const DICT: Record<string, string> = {
   "Gói & Dịch vụ": "Packages & Services",
   "Dịch vụ": "Services",
   "Ưu đãi & Giảm giá": "Promotions & Discounts",
-  "Hồ sơ cá nhân": "Profile",
+  "Hồ sơ cá nhân": "My Profile",
   "Bạn có chắc chắn muốn đăng xuất khỏi GymFlow?": "Are you sure you want to sign out of GymFlow?",
   "Hồ sơ": "Profile",
   "Cập nhật hồ sơ": "Update profile",
@@ -982,7 +982,7 @@ const DICT: Record<string, string> = {
   "Lên": "Up",
   "Xuống": "Down",
   "Thông tin": "Details",
-  "Hội viên": "Members",
+  "Hội viên": "Member",
   "Xoá giáo án?": "Delete plan?",
   "Các buổi tập đã gắn giáo án này vẫn được giữ lại, chỉ bỏ liên kết.": "Sessions linked to this plan are kept; only the link is removed.",
   "Chọn bài thay thế ở khung bên phải hoặc nhờ quản lý duyệt.": "Choose a replacement on the right or ask a manager for review.",
@@ -3371,7 +3371,7 @@ const DICT: Record<string, string> = {
   "“Lâu không tới” là hội viên đang có gói nhưng 14 ngày chưa check-in hay tập buổi nào. HLV nhận danh sách này qua email báo cáo sáng lúc 07:00.": "“Away” means a member with an active plan who has not checked in or worked out for 14 days. Trainers get this list in the 07:00 morning report email.",
   "Hệ thống": "System",
   "Huấn luyện": "Training",
-  "Huấn luyện viên": "Trainers",
+  "Huấn luyện viên": "Trainer",
   "Trạng thái": "Status",
   "Đã gửi": "Sent",
   "Lỗi": "Failed",
@@ -3473,7 +3473,7 @@ const DICT: Record<string, string> = {
   "Thử lại": "Try again",
   "Xác nhận": "Confirm",
   "Mở menu": "Open menu",
-  "Đăng xuất": "Sign Out",
+  "Đăng xuất": "Log out",
   "Ngôn ngữ": "Language",
   "Chế độ giao diện": "Appearance",
   "Giao diện sáng": "Light mode",
@@ -4537,8 +4537,12 @@ const DICT: Record<string, string> = {
   "Nhập nội dung tin nhắn...": "Type a message...",
   "Đăng chủ đề mới": "New Topic",
   "Đăng bài": "Publish Post",
-  "Kỹ thuật": "Technique"
-};;
+  "Kỹ thuật": "Technique",
+  "Cảnh báo tập luyện": "Training Alerts",
+  "Quản trị viên": "Admin",
+  "Sáng": "Light",
+  "Tối": "Dark"
+};;;
 
 const PHRASE_MAP: Array<[string, string]> = [
   ["Phân tích 33 điểm khớp trực tiếp trên trình duyệt cho Squat, Bench Press và Deadlift, theo dõi 1RM và nhận duyệt kết quả từ PT thật.", "Analyze 33 joint landmarks directly in your browser for Squat, Bench Press, and Deadlift, track 1RM, and get verified review from a real coach."],
@@ -4694,4 +4698,100 @@ export function installLanguageObserver() {
   });
   mo.observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("gymai:lang-change", run);
+}
+
+/* === Auto VI / EN toggle for Sidebar & Mobile Bar === */
+const GYMAI_LANG_STORAGE_KEY = "gymai_lang";
+
+export function getStoredAppLang(): "vi" | "en" {
+  try {
+    return window.localStorage.getItem(GYMAI_LANG_STORAGE_KEY) === "en" ? "en" : "vi";
+  } catch {
+    return "vi";
+  }
+}
+
+export function setStoredAppLang(lang: "vi" | "en") {
+  try {
+    window.localStorage.setItem(GYMAI_LANG_STORAGE_KEY, lang);
+  } catch {}
+  document.documentElement.setAttribute("data-lang", lang);
+  window.dispatchEvent(new CustomEvent("gymai-lang-change", { detail: lang }));
+}
+
+function createLangToggleEl(lang: "vi" | "en"): HTMLDivElement {
+  const wrap = document.createElement("div");
+  wrap.className = "gymai-lang-toggle-auto";
+  wrap.setAttribute("role", "group");
+  wrap.setAttribute("aria-label", lang === "en" ? "Language" : "Ngôn ngữ");
+  wrap.style.display = "inline-flex";
+  wrap.style.alignItems = "center";
+  wrap.style.gap = "2px";
+  wrap.style.padding = "2px";
+  wrap.style.borderRadius = "999px";
+  wrap.style.border = "1px solid var(--border-subtle, #e5e7eb)";
+  wrap.style.background = "var(--bg-canvas, #f4f6f8)";
+  wrap.style.marginLeft = "6px";
+  wrap.style.flexShrink = "0";
+
+  (["vi", "en"] as const).forEach((code) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = code.toUpperCase();
+    btn.dataset.langBtn = code;
+    const isActive = lang === code;
+    btn.style.border = "0";
+    btn.style.borderRadius = "999px";
+    btn.style.padding = "3px 7px";
+    btn.style.fontSize = "11px";
+    btn.style.fontWeight = isActive ? "600" : "500";
+    btn.style.cursor = "pointer";
+    btn.style.lineHeight = "1.2";
+    btn.style.background = isActive ? "var(--bg-surface, #ffffff)" : "transparent";
+    btn.style.color = isActive ? "var(--gf-accent, #0f766e)" : "var(--text-muted, #6b7280)";
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setStoredAppLang(code);
+      syncAllLangToggles();
+    });
+    wrap.appendChild(btn);
+  });
+
+  return wrap;
+}
+
+function syncAllLangToggles() {
+  const lang = getStoredAppLang();
+  document.querySelectorAll<HTMLElement>(".gymai-lang-toggle-auto").forEach((wrap) => {
+    wrap.setAttribute("aria-label", lang === "en" ? "Language" : "Ngôn ngữ");
+    wrap.querySelectorAll<HTMLButtonElement>("button[data-lang-btn]").forEach((btn) => {
+      const active = btn.dataset.langBtn === lang;
+      btn.style.fontWeight = active ? "600" : "500";
+      btn.style.background = active ? "var(--bg-surface, #ffffff)" : "transparent";
+      btn.style.color = active ? "var(--gf-accent, #0f766e)" : "var(--text-muted, #6b7280)";
+    });
+  });
+}
+
+function mountLangTogglesNextToThemeButtons() {
+  const lang = getStoredAppLang();
+  const candidates = document.querySelectorAll<HTMLButtonElement>(
+    'button[aria-label*="Sáng"], button[aria-label*="Tối"], button[aria-label*="Theme"], button[aria-label*="theme"], button[aria-label*="Chế độ"], button[title*="Sáng"], button[title*="Tối"], button[title*="theme"]'
+  );
+  candidates.forEach((themeBtn) => {
+    const parent = themeBtn.parentElement;
+    if (!parent || parent.querySelector(".gymai-lang-toggle-auto")) return;
+    themeBtn.insertAdjacentElement("afterend", createLangToggleEl(lang));
+  });
+}
+
+export function installShellLangToggle() {
+  document.documentElement.setAttribute("data-lang", getStoredAppLang());
+  mountLangTogglesNextToThemeButtons();
+  const mo = new MutationObserver(() => {
+    mountLangTogglesNextToThemeButtons();
+    syncAllLangToggles();
+  });
+  mo.observe(document.body, { childList: true, subtree: true });
 }

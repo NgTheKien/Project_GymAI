@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocale } from "../../shared/i18n/LocaleContext";
 import { calculateAsianBmi, estimateDeurenbergBodyFat } from "./gymflowMetrics";
 
 interface AsianBodyMetricsCardProps {
@@ -8,19 +9,15 @@ interface AsianBodyMetricsCardProps {
   gender?: string | null;
 }
 
-const SEGMENTS = [
-  { label: "Thiếu cân (<18.5)", widthPct: 24, color: "#0284c7" },
-  { label: "Bình thường (18.5–22.9)", widthPct: 28, color: "#0f766e" },
-  { label: "Thừa cân (23–24.9)", widthPct: 18, color: "#d97706" },
-  { label: "Béo phì (≥25)", widthPct: 30, color: "#dc2626" },
-];
-
 export function AsianBodyMetricsCard({
   weightKg = null,
   heightCm = null,
   dateOfBirth = null,
   gender = null,
 }: AsianBodyMetricsCardProps) {
+  const { locale } = useLocale();
+  const isEn = locale === "en";
+
   const [localWeight, setLocalWeight] = useState<string>(weightKg != null ? String(weightKg) : "");
   const [localHeight, setLocalHeight] = useState<string>(heightCm != null ? String(heightCm) : "");
   const [localAge, setLocalAge] = useState<string>("24");
@@ -28,7 +25,6 @@ export function AsianBodyMetricsCard({
     gender === "FEMALE" || gender === "OTHER" ? gender : "MALE"
   );
 
-  // Pull values automatically if user switches to "Thể trạng & Mục tiêu" tab inputs
   useEffect(() => {
     const syncFromForm = () => {
       const inputs = Array.from(document.querySelectorAll<HTMLInputElement>("input"));
@@ -36,9 +32,9 @@ export function AsianBodyMetricsCard({
         const labelText = (inp.closest("label, div")?.textContent ?? "").toLowerCase();
         const val = inp.value.trim();
         if (!val) continue;
-        if (labelText.includes("cân nặng") && !Number.isNaN(Number(val))) {
+        if ((labelText.includes("cân nặng") || labelText.includes("weight")) && !Number.isNaN(Number(val))) {
           setLocalWeight(val);
-        } else if (labelText.includes("chiều cao") && !Number.isNaN(Number(val))) {
+        } else if ((labelText.includes("chiều cao") || labelText.includes("height")) && !Number.isNaN(Number(val))) {
           setLocalHeight(val);
         }
       }
@@ -73,9 +69,21 @@ export function AsianBodyMetricsCard({
     [bmiResult?.bmi, derivedDob, localGender]
   );
 
+  const segments = useMemo(
+    () => [
+      { label: isEn ? "Underweight (<18.5)" : "Thiếu cân (<18.5)", widthPct: 24, color: "#0284c7" },
+      { label: isEn ? "Normal (18.5–22.9)" : "Bình thường (18.5–22.9)", widthPct: 28, color: "#0f766e" },
+      { label: isEn ? "Overweight (23–24.9)" : "Thừa cân (23–24.9)", widthPct: 18, color: "#d97706" },
+      { label: isEn ? "Obese (≥25)" : "Béo phì (≥25)", widthPct: 30, color: "#dc2626" },
+    ],
+    [isEn]
+  );
+
   const markerPct = bmiResult
     ? Math.max(2, Math.min(98, ((bmiResult.bmi - 14) / (36 - 14)) * 100))
     : null;
+
+  const bmiLabel = bmiResult ? (isEn ? bmiResult.categoryEn : bmiResult.category) : "";
 
   return (
     <section
@@ -85,10 +93,14 @@ export function AsianBodyMetricsCard({
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
         <div>
           <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-            Chỉ số BMI chuẩn Châu Á & Ước tính mỡ cơ thể
+            {isEn
+              ? "Asian BMI & Estimated Body Fat"
+              : "Chỉ số BMI chuẩn Châu Á & Ước tính mỡ cơ thể"}
           </h2>
           <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--gf-muted)" }}>
-            Ngưỡng phân loại người châu Á (WHO IDI & WPRO) và ước tính % mỡ theo công thức Deurenberg.
+            {isEn
+              ? "Classified by Asian thresholds (WHO IDI & WPRO) with Deurenberg body fat formula."
+              : "Ngưỡng phân loại người châu Á (WHO IDI & WPRO) và ước tính % mỡ theo công thức Deurenberg."}
           </p>
         </div>
         {bmiResult && (
@@ -101,89 +113,97 @@ export function AsianBodyMetricsCard({
               borderColor: "var(--gf-accent-border)",
             }}
           >
-            BMI {bmiResult.bmi} · {bmiResult.category}
+            BMI {bmiResult.bmi} · {bmiLabel}
           </span>
         )}
       </div>
 
       <div className="gf-inline-grid">
         <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--gf-muted)" }}>
-          <span>Chiều cao (cm)</span>
+          <span>{isEn ? "Height (cm)" : "Chiều cao (cm)"}</span>
           <input
             className="input"
             type="number"
-            placeholder="VD: 170"
+            placeholder="170"
             value={localHeight}
             onChange={(e) => setLocalHeight(e.target.value)}
           />
         </label>
         <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--gf-muted)" }}>
-          <span>Cân nặng (kg)</span>
+          <span>{isEn ? "Weight (kg)" : "Cân nặng (kg)"}</span>
           <input
             className="input"
             type="number"
-            placeholder="VD: 65"
+            placeholder="65"
             value={localWeight}
             onChange={(e) => setLocalWeight(e.target.value)}
           />
         </label>
         <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--gf-muted)" }}>
-          <span>Tuổi (≥ 18)</span>
+          <span>{isEn ? "Age (≥ 18)" : "Tuổi (≥ 18)"}</span>
           <input
             className="input"
             type="number"
-            placeholder="VD: 24"
+            placeholder="24"
             value={localAge}
             onChange={(e) => setLocalAge(e.target.value)}
           />
         </label>
         <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--gf-muted)" }}>
-          <span>Giới tính</span>
+          <span>{isEn ? "Gender" : "Giới tính"}</span>
           <select
             className="select"
             value={localGender}
             onChange={(e) => setLocalGender(e.target.value as "MALE" | "FEMALE" | "OTHER")}
           >
-            <option value="MALE">Nam</option>
-            <option value="FEMALE">Nữ</option>
-            <option value="OTHER">Khác</option>
+            <option value="MALE">{isEn ? "Male" : "Nam"}</option>
+            <option value="FEMALE">{isEn ? "Female" : "Nữ"}</option>
+            <option value="OTHER">{isEn ? "Other" : "Khác"}</option>
           </select>
         </label>
       </div>
 
       {!bmiResult ? (
         <p style={{ margin: 0, fontSize: 13, color: "var(--gf-muted)" }}>
-          Nhập chiều cao (cm) và cân nặng (kg) ở trên hoặc trong tab Thể trạng & Mục tiêu để tính ngay.
+          {isEn
+            ? "Enter height (cm) and weight (kg) above or in the Body & Goals tab to calculate."
+            : "Nhập chiều cao (cm) và cân nặng (kg) ở trên hoặc trong tab Thể trạng & Mục tiêu để tính ngay."}
         </p>
       ) : (
         <>
           <div className="gf-inline-grid">
             <div className="gf-stat-box">
-              <div style={{ fontSize: 12, color: "var(--gf-muted)" }}>BMI chuẩn Châu Á</div>
+              <div style={{ fontSize: 12, color: "var(--gf-muted)" }}>
+                {isEn ? "Asian BMI" : "BMI chuẩn Châu Á"}
+              </div>
               <div className="tabular-nums" style={{ fontSize: 22, fontWeight: 600, marginTop: 4 }}>
                 {bmiResult.bmi}
               </div>
               <div style={{ fontSize: 12, color: "var(--gf-accent)", fontWeight: 500, marginTop: 2 }}>
-                {bmiResult.category} ({bmiResult.categoryEn})
+                {bmiLabel}
               </div>
             </div>
 
             <div className="gf-stat-box">
-              <div style={{ fontSize: 12, color: "var(--gf-muted)" }}>% mỡ ước tính (Deurenberg)</div>
+              <div style={{ fontSize: 12, color: "var(--gf-muted)" }}>
+                {isEn ? "Est. Body Fat (Deurenberg)" : "% mỡ ước tính (Deurenberg)"}
+              </div>
               <div className="tabular-nums" style={{ fontSize: 22, fontWeight: 600, marginTop: 4 }}>
                 {bodyFatEst != null ? `~${bodyFatEst}%` : "—"}
               </div>
               <div style={{ fontSize: 12, color: "var(--gf-muted)", marginTop: 2 }}>
                 {bodyFatEst != null
-                  ? "1.2×BMI + 0.23×tuổi − 10.8×giới − 5.4"
-                  : "Áp dụng cho người ≥ 18 tuổi, giới tính Nam/Nữ"}
+                  ? "1.2×BMI + 0.23×age − 10.8×sex − 5.4"
+                  : isEn
+                    ? "For adults ≥ 18 with Male/Female gender"
+                    : "Áp dụng cho người ≥ 18 tuổi, giới tính Nam/Nữ"}
               </div>
             </div>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <div style={{ position: "relative", display: "flex", height: 8, borderRadius: 4, overflow: "hidden" }}>
-              {SEGMENTS.map((seg) => (
+              {segments.map((seg) => (
                 <div
                   key={seg.label}
                   style={{ width: `${seg.widthPct}%`, background: seg.color, opacity: 0.88 }}
@@ -207,7 +227,7 @@ export function AsianBodyMetricsCard({
               </div>
             )}
             <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, fontSize: 12, color: "var(--gf-muted)" }}>
-              {SEGMENTS.map((seg) => (
+              {segments.map((seg) => (
                 <span key={seg.label}>{seg.label}</span>
               ))}
             </div>

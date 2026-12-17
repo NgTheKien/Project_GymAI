@@ -1,0 +1,236 @@
+import { useEffect, useMemo, useState } from "react";
+import { useLocale } from "../../shared/i18n/LocaleContext";
+import {
+  buildHalfHourOptions,
+  copySlotsToDays,
+  createEmptyWeeklySlots,
+  DAYS_OF_WEEK,
+  MAX_SLOTS_PER_DAY,
+  PREFERRED_SLOTS_STORAGE_KEY,
+  toggleDaySlot,
+  type DayKey,
+} from "./preferredHours";
+
+const WEEKDAYS: DayKey[] = ["MON", "TUE", "WED", "THU", "FRI"];
+const ALL_DAYS: DayKey[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+
+function loadInitialSlots(): Record<DayKey, string[]> {
+  const base = createEmptyWeeklySlots();
+  if (typeof window === "undefined") return base;
+  try {
+    const raw = window.localStorage.getItem(PREFERRED_SLOTS_STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<Record<DayKey, string[]>>;
+    for (const d of ALL_DAYS) {
+      if (Array.isArray(parsed[d])) {
+        base[d] = parsed[d]!.slice(0, MAX_SLOTS_PER_DAY);
+      }
+    }
+  } catch {
+    // ignore storage parse error
+  }
+  return base;
+}
+
+export function MemberPreferredHoursCard() {
+  const { locale } = useLocale();
+  const isEn = locale === "en";
+
+  const [selectedDay, setSelectedDay] = useState<DayKey>("MON");
+  const [weekly, setWeekly] = useState<Record<DayKey, string[]>>(loadInitialSlots);
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  const timeOptions = useMemo(() => buildHalfHourOptions(5, 22), []);
+  const daySlots = weekly[selectedDay] ?? [];
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(PREFERRED_SLOTS_STORAGE_KEY, JSON.stringify(weekly));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [weekly]);
+
+  const handleToggle = (slot: string) => {
+    setSavedNotice(false);
+    setWeekly((prev) => ({
+      ...prev,
+      [selectedDay]: toggleDaySlot(prev[selectedDay] ?? [], slot, MAX_SLOTS_PER_DAY),
+    }));
+  };
+
+  const handleCopyWeekdays = () => {
+    setWeekly((prev) => copySlotsToDays(prev, selectedDay, WEEKDAYS));
+    setSavedNotice(true);
+  };
+
+  const handleCopyAllWeek = () => {
+    setWeekly((prev) => copySlotsToDays(prev, selectedDay, ALL_DAYS));
+    setSavedNotice(true);
+  };
+
+  const handleClearDay = () => {
+    setSavedNotice(false);
+    setWeekly((prev) => ({ ...prev, [selectedDay]: [] }));
+  };
+
+  return (
+    <section
+      className="gymai-card"
+      style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+        <div>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+            {isEn ? "Preferred Weekly Training Hours" : "Khung giờ tập mong muốn trong tuần"}
+          </h2>
+          <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
+            {isEn
+              ? `Select up to ${MAX_SLOTS_PER_DAY} slots (30-min steps, 05:00–22:00) per day.`
+              : `Chọn tối đa ${MAX_SLOTS_PER_DAY} khung giờ (bước 30 phút, 05:00–22:00) cho từng ngày.`}
+          </p>
+        </div>
+        <span className="gymai-chip tabular-nums" style={{ fontWeight: 500 }}>
+          {daySlots.length}/{MAX_SLOTS_PER_DAY} {isEn ? "slots" : "khung"}
+        </span>
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }} role="tablist" aria-label={isEn ? "Days of week" : "Ngày trong tuần"}>
+        {DAYS_OF_WEEK.map((d) => {
+          const isSelected = selectedDay === d.key;
+          const count = (weekly[d.key] ?? []).length;
+          return (
+            <button
+              key={d.key}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => {
+                setSelectedDay(d.key);
+                setSavedNotice(false);
+              }}
+              style={{
+                padding: "8px 12px",
+                borderRadius: 8,
+                border: "1px solid var(--border-subtle)",
+                background: isSelected
+                  ? "color-mix(in srgb, var(--brand-orange, #ff5a1f) 14%, transparent)"
+                  : "transparent",
+                color: "var(--text-primary)",
+                fontSize: 13,
+                fontWeight: isSelected ? 600 : 500,
+                cursor: "pointer",
+                transition: "opacity 180ms ease-out, transform 180ms ease-out, background-color 180ms ease-out",
+              }}
+            >
+              <span>{isEn ? d.en : d.vi}</span>
+              {count > 0 && (
+                <span className="tabular-nums" style={{ marginLeft: 6, fontSize: 11, color: "var(--text-muted)" }}>
+                  ({count})
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {timeOptions.map((slot) => {
+          const active = daySlots.includes(slot);
+          const disabled = !active && daySlots.length >= MAX_SLOTS_PER_DAY;
+          return (
+            <button
+              key={slot}
+              type="button"
+              disabled={disabled}
+              onClick={() => handleToggle(slot)}
+              className="tabular-nums"
+              style={{
+                padding: "6px 10px",
+                borderRadius: 6,
+                border: "1px solid var(--border-subtle)",
+                background: active
+                  ? "color-mix(in srgb, var(--brand-orange, #ff5a1f) 16%, transparent)"
+                  : "transparent",
+                color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                fontSize: 12,
+                fontWeight: active ? 600 : 400,
+                opacity: disabled ? 0.45 : 1,
+                cursor: disabled ? "not-allowed" : "pointer",
+                transition: "opacity 180ms ease-out, transform 180ms ease-out, background-color 180ms ease-out",
+              }}
+            >
+              {slot}
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", paddingTop: 4, borderTop: "1px solid var(--border-subtle)" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={handleCopyWeekdays}
+            style={{
+              padding: "6px 12px",
+              borderRadius: 8,
+              border: "1px solid var(--border-subtle)",
+              background: "transparent",
+              color: "var(--text-primary)",
+              fontSize: 12,
+              fontWeight: 500,
+              cursor: "pointer",
+            }}
+          >
+            {isEn ? "Copy to Mon–Fri" : "Sao chép sang T2–T6"}
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyAllWeek}
+            style={{
+              padding: "6px 12px",
+              borderRadius: 8,
+              border: "1px solid var(--border-subtle)",
+              background: "transparent",
+              color: "var(--text-primary)",
+              fontSize: 12,
+              fontWeight: 500,
+              cursor: "pointer",
+            }}
+          >
+            {isEn ? "Copy to full week" : "Sao chép cả tuần"}
+          </button>
+          <button
+            type="button"
+            onClick={handleClearDay}
+            style={{
+              padding: "6px 12px",
+              borderRadius: 8,
+              border: "1px solid var(--border-subtle)",
+              background: "transparent",
+              color: "var(--text-secondary)",
+              fontSize: 12,
+              fontWeight: 400,
+              cursor: "pointer",
+            }}
+          >
+            {isEn ? "Clear day" : "Xóa ngày này"}
+          </button>
+        </div>
+
+        <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          {savedNotice
+            ? isEn
+              ? "Updated & saved locally."
+              : "Đã cập nhật và lưu trên trình duyệt."
+            : daySlots.length > 0
+              ? `${isEn ? "Selected" : "Đã chọn"}: ${daySlots.join(", ")}`
+              : isEn
+                ? "No slot selected for this day"
+                : "Chưa chọn khung giờ cho ngày này"}
+        </span>
+      </div>
+    </section>
+  );
+}
