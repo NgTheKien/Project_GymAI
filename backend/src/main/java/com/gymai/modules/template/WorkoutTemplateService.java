@@ -1,0 +1,165 @@
+package com.gymai.modules.template;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+@Service
+public class WorkoutTemplateService {
+
+    private static final Set<String> VALID_SPLITS = Set.of(
+            "FULL_BODY", "UPPER_LOWER", "PUSH_PULL_LEGS", "CUSTOM"
+    );
+
+    private final WorkoutTemplateRepository templateRepository;
+    private final WorkoutTemplateExerciseRepository exerciseRepository;
+
+    public WorkoutTemplateService(
+            WorkoutTemplateRepository templateRepository,
+            WorkoutTemplateExerciseRepository exerciseRepository
+    ) {
+        this.templateRepository = templateRepository;
+        this.exerciseRepository = exerciseRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<WorkoutTemplateDtos.TemplateItem> listByMember(Long memberId) {
+        return templateRepository.findTop20ByMemberIdOrderByCreatedAtDescIdDesc(memberId)
+                .stream()
+                .map(this::toTemplateItem)
+                .toList();
+    }
+
+    @Transactional
+    public WorkoutTemplateDtos.TemplateItem create(
+            Long memberId,
+            WorkoutTemplateDtos.CreateTemplateRequest req
+    ) {
+        if (req == null || req.name() == null || req.name().isBlank()) {
+            throw new IllegalArgumentException("Template name is required");
+        }
+        String cleanName = req.name().trim();
+        if (cleanName.length() > 120) {
+            throw new IllegalArgumentException("Template name max length is 120");
+        }
+
+        String split = req.splitType() == null ? "FULL_BODY" : req.splitType().trim().toUpperCase();
+        if (!VALID_SPLITS.contains(split)) {
+            throw new IllegalArgumentException("Invalid splitType: " + split);
+        }
+
+        String desc = req.description() == null || req.description().isBlank()
+                ? null
+                : req.description().trim().substring(0, Math.min(255, req.description().trim().length()));
+
+        WorkoutTemplate saved = templateRepository.save(new WorkoutTemplate(memberId, cleanName, split, desc));
+
+        List<WorkoutTemplateExercise> savedExercises = new ArrayList<>();
+        if (req.exercises() != null) {
+            int order = 0;
+            for (WorkoutTemplateDtos.ExerciseInput ex : req.exercises()) {
+                if (ex == null || ex.exerciseName() == null || ex.exerciseName().isBlank()) continue;
+                int sets = Math.max(1, Math.min(20, ex.targetSets()));
+                int reps = Math.max(1, Math.min(100, ex.targetReps()));
+                double weight = Math.max(0.0, Math.min(500.0, ex.targetWeightKg()));
+                int rest = Math.max(15, Math.min(600, ex.restSeconds() > 0 ? ex.restSeconds() : 90));
+                BigDecimal rpe = ex.targetRpe() != null && ex.targetRpe() >= 1.0 && ex.targetRpe() <= 10.0
+                        ? BigDecimal.valueOf(ex.targetRpe()).setScale(1, RoundingMode.HALF_UP)
+                        : null;
+
+                savedExercises.add(new WorkoutTemplateExercise(
+                        saved.getId(),
+                        ex.exerciseName().trim(),
+                        sets,
+                        reps,
+                        BigDecimal.valueOf(weight).setScale(2, RoundingMode.HALF_UP),
+                        rpe,
+                        rest,
+                        order++
+                ));
+            }
+        }
+        if (!savedExercises.isEmpty()) {
+            exerciseRepository.saveAll(savedExercises);
+        }
+        return toTemplateItem(saved);
+    }
+
+    @Transactional
+    public boolean deleteOwned(Long memberId, Long templateId) {
+        return templateRepository.findByIdAndMemberId(templateId, memberId)
+                .map(found -> {
+                    templateRepository.delete(found);
+                    return true;
+                })
+                .orElse(false);
+    }
+
+    public WorkoutTemplateDtos.ProgressionSuggestion evaluateProgression(
+            WorkoutTemplateDtos.ProgressionCheckRequest req
+    ) {
+        if (req == null || req.currentWeightKg() <= 0 || req.targetReps() <= 0) {
+            throw new IllegalArgumentException("currentWeightKg and targetReps must be positive");
+        }
+        double current = Math.round(req.currentWeightKg() * 10.0) / 10.0;
+        Double rpe = req.actualRpe();
+
+        if (req.completedReps() >= req.targetReps() && (rpe == null || rpe <= 7.5)) {
+            double next = Math.round((current + 2.5) * 10.0) / 10.0;
+            return new WorkoutTemplateDtos.ProgressionSuggestion(
+                    "INCREASE",
+                    next,
+                    "Hoàn thành đủ rep với RPE kiểm soát tốt — gợi ý tăng +2.5 kg ở buổi tới.",
+                    "Target reps met at controlled RPE — ready to increase by +2.5 kg next session."
+            );
+        }
+
+        if (req.completedReps() < req.targetReps() || (rpe != null && rpe >= 9.5)) {
+            double next = Math.max(0.0, Math.round((current - 2.5) * 10.0) / 10.0);
+            return new WorkoutTemplateDtos.ProgressionSuggestion(
+                    "DELOAD",
+                    next,
+                    "Chưa đạt mục tiêu rep hoặc RPE quá cao — nên giảm nhẹ 2.5 kg để giữ chuẩn kỹ thuật.",
+                    "Missed target reps or RPE too high — consider a light -2.5 kg deload to protect form."
+            );
+        }
+
+        return new WorkoutTemplateDtos.ProgressionSuggestion(
+                "MAINTAIN",
+                current,
+                "Giữ nguyên mức tạ hiện tại thêm 1–2 buổi để củng cố kỹ thuật và độ ổn định.",
+                "Maintain current load for 1–2 sessions to consolidate technique and stability."
+        );
+    }
+
+    private WorkoutTemplateDtos.TemplateItem toTemplateItem(WorkoutTemplate t) {
+        List<WorkoutTemplateDtos.ExerciseItem> exercises = exerciseRepository
+                .findByTemplateIdOrderBySortOrderAscIdAsc(t.getId())
+                .stream()
+                .map(e -> new WorkoutTemplateDtos.ExerciseItem(
+                        e.getId(),
+                        e.getExerciseName(),
+                        e.getTargetSets(),
+                        e.getTargetReps(),
+                        e.getTargetWeightKg().doubleValue(),
+                        e.getTargetRpe() != null ? e.getTargetRpe().doubleValue() : null,
+                        e.getRestSeconds(),
+                        e.getSortOrder()
+                ))
+                .toList();
+
+        return new WorkoutTemplateDtos.TemplateItem(
+                t.getId(),
+                t.getName(),
+                t.getSplitType(),
+                t.getDescription(),
+                t.getCreatedAt(),
+                exercises
+        );
+    }
+}

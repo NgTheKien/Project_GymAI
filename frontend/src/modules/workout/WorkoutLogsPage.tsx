@@ -1,3 +1,4 @@
+import { WorkoutTemplateAndTimerCard } from "../template/WorkoutTemplateAndTimerCard";
 import { MemberCoachingNotesCard } from "../coaching/MemberCoachingNotesCard";
 import { MemberQuickSummaryBar } from "./MemberQuickSummaryBar";
 import { MetCalorieCalculatorCard } from "./MetCalorieCalculatorCard";
@@ -1086,6 +1087,8 @@ export function WorkoutLogsPage() {
       <div style={{ marginTop: 20 }}><MemberQuickSummaryBar /></div>
     
       <div style={{ marginTop: 20 }}><MemberCoachingNotesCard /></div>
+    
+      <div style={{ marginTop: 20 }}><WorkoutTemplateAndTimerCard /></div>
     </AppShell>
   );
 }
