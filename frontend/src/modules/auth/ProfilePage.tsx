@@ -1,3 +1,5 @@
+import { MemberPreferredHoursCard } from "../member/MemberPreferredHoursCard";
+import { MemberPlanSwitchCard } from "../member/MemberPlanSwitchCard";
 import { AsianBodyMetricsCard } from "../progress/AsianBodyMetricsCard";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, apiRequest } from "../../shared/api/httpClient";
@@ -439,5 +441,10 @@ export function ProfilePage() {
       )}
     
       <div style={{ marginTop: 20 }}><AsianBodyMetricsCard weightKg={null} heightCm={null} /></div>
+    
+      <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 20 }}>
+        <MemberPreferredHoursCard />
+        <MemberPlanSwitchCard />
+      </div>
     </AppShell>);
 }
