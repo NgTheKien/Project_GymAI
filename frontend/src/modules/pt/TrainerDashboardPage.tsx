@@ -1,3 +1,4 @@
+import { TrainerMemberRadarCard } from "../readiness/TrainerMemberRadarCard";
 import { TrainerWorkspaceEnhancer } from "./TrainerWorkspaceEnhancer";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -128,6 +129,8 @@ export function TrainerDashboardPage() {
       </section>
     
       <div style={{ marginTop: 20 }}><TrainerWorkspaceEnhancer /></div>
+    
+      <div style={{ marginTop: 20 }}><TrainerMemberRadarCard /></div>
     </AppShell>
   );
 }

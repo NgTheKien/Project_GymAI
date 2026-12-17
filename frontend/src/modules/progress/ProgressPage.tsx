@@ -1,3 +1,4 @@
+import { DailyReadinessCard } from "../readiness/DailyReadinessCard";
 import { BodyMetricsTrackerCard } from "../body/BodyMetricsTrackerCard";
 import { ProgressExportBar } from "./ProgressExportBar";
 import { AsianBodyMetricsCard } from "./AsianBodyMetricsCard";
@@ -612,6 +613,8 @@ export function ProgressPage() {
       <div style={{ marginTop: 20 }}><ProgressExportBar /></div>
     
       <div style={{ marginTop: 20 }}><BodyMetricsTrackerCard /></div>
+    
+      <div style={{ marginTop: 20 }}><DailyReadinessCard /></div>
     </AppShell>
   );
 }

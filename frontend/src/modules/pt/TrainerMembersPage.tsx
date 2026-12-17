@@ -1,3 +1,4 @@
+import { TrainerMemberRadarCard } from "../readiness/TrainerMemberRadarCard";
 import { TrainerCoachingNotesCard } from "../coaching/TrainerCoachingNotesCard";
 import { TrainerWorkspaceEnhancer } from "./TrainerWorkspaceEnhancer";
 import { useEffect, useState } from "react";
@@ -63,6 +64,8 @@ export function TrainerMembersPage() {
       <div style={{ marginTop: 20 }}><TrainerWorkspaceEnhancer /></div>
     
       <div style={{ marginTop: 20 }}><TrainerCoachingNotesCard /></div>
+    
+      <div style={{ marginTop: 20 }}><TrainerMemberRadarCard /></div>
     </AppShell>
   );
 }
