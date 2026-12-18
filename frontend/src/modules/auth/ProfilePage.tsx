@@ -1,6 +1,5 @@
 import { MemberPreferredHoursCard } from "../member/MemberPreferredHoursCard";
 import { MemberPlanSwitchCard } from "../member/MemberPlanSwitchCard";
-import { AsianBodyMetricsCard } from "../progress/AsianBodyMetricsCard";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, apiRequest } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
@@ -24,7 +23,7 @@ interface MemberProfileData {
   status: string;
 }
 
-type ProfileTab = "INFO" | "BODY" | "SECURITY";
+type ProfileTab = "INFO" | "BODY" | "SCHEDULE" | "SECURITY";
 
 export function ProfilePage() {
   const { user, refreshMe } = useAuth();
@@ -238,15 +237,26 @@ export function ProfilePage() {
           Thông tin cá nhân
         </button>
         {user?.role === "MEMBER" && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "BODY"}
-            className={`gymai-segmented__btn ${tab === "BODY" ? "gymai-segmented__btn--active" : ""}`}
-            onClick={() => setTab("BODY")}
-          >
-            Thể trạng &amp; Mục tiêu
-          </button>
+          <>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "BODY"}
+              className={`gymai-segmented__btn ${tab === "BODY" ? "gymai-segmented__btn--active" : ""}`}
+              onClick={() => setTab("BODY")}
+            >
+              Thể trạng &amp; Mục tiêu
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "SCHEDULE"}
+              className={`gymai-segmented__btn ${tab === "SCHEDULE" ? "gymai-segmented__btn--active" : ""}`}
+              onClick={() => setTab("SCHEDULE")}
+            >
+              Lịch tập &amp; Giáo án
+            </button>
+          </>
         )}
         <button
           type="button"
@@ -372,6 +382,11 @@ export function ProfilePage() {
             </Button>
           </div>
         </form>
+      ) : tab === "SCHEDULE" && user?.role === "MEMBER" ? (
+        <div className="gf-two-col">
+          <MemberPreferredHoursCard />
+          <MemberPlanSwitchCard />
+        </div>
       ) : (
         <form
           onSubmit={handleChangePassword}
@@ -439,12 +454,5 @@ export function ProfilePage() {
           </div>
         </form>
       )}
-    
-      <div style={{ marginTop: 20 }}><AsianBodyMetricsCard weightKg={null} heightCm={null} /></div>
-    
-      <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 20 }}>
-        <MemberPreferredHoursCard />
-        <MemberPlanSwitchCard />
-      </div>
     </AppShell>);
 }

@@ -45,6 +45,24 @@ public class WorkoutTemplateController {
         }
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<?> update(
+            Authentication auth,
+            @PathVariable Long id,
+            @RequestBody WorkoutTemplateDtos.CreateTemplateRequest body
+    ) {
+        Long memberId = userResolver.resolveUserId(auth).orElse(null);
+        if (memberId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        try {
+            return service.updateOwned(memberId, id, body)
+                    .<ResponseEntity<?>>map(updated -> ResponseEntity.ok(Map.of("data", updated)))
+                    .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                            .body(Map.of("message", "Template not found")));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+        }
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(Authentication auth, @PathVariable Long id) {
         Long memberId = userResolver.resolveUserId(auth).orElse(null);

@@ -42,4 +42,10 @@ public class WorkoutTemplate {
     public String getSplitType() { return splitType; }
     public String getDescription() { return description; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public void updateMetadata(String name, String splitType, String description) {
+        this.name = name;
+        this.splitType = splitType;
+        this.description = description;
+    }
 }

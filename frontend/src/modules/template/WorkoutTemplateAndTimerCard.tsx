@@ -33,11 +33,16 @@ function makeDraft(index: number): TemplateExerciseDraft {
   };
 }
 
-export function WorkoutTemplateAndTimerCard() {
+export function WorkoutTemplateAndTimerCard({
+  onApplyTemplate,
+}: {
+  onApplyTemplate?: (template: WorkoutTemplateItem) => void;
+}) {
   const { locale } = useLocale();
   const isEn = locale === "en";
 
   const [templates, setTemplates] = useState<WorkoutTemplateItem[]>([]);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [splitType, setSplitType] = useState<SplitType>("PUSH_PULL_LEGS");
   const [drafts, setDrafts] = useState<TemplateExerciseDraft[]>(() => [makeDraft(0)]);
@@ -97,17 +102,41 @@ export function WorkoutTemplateAndTimerCard() {
 
     setSaving(true);
     try {
-      await workoutTemplateApi.create({
+      const payload = {
         name: name.trim(),
         splitType,
         exercises,
-      });
+      };
+      if (editingId !== null) {
+        await workoutTemplateApi.update(editingId, payload);
+      } else {
+        await workoutTemplateApi.create(payload);
+      }
+      setEditingId(null);
       setName("");
       setDrafts([makeDraft(0)]);
       await loadTemplates();
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleStartEdit = (tpl: WorkoutTemplateItem) => {
+    setEditingId(tpl.id);
+    setName(tpl.name);
+    setSplitType(tpl.splitType);
+    setDrafts(
+      tpl.exercises.length > 0
+        ? tpl.exercises.map((ex, idx) => ({
+            key: `edit-${tpl.id}-${idx}`,
+            exerciseName: ex.exerciseName,
+            targetSets: ex.targetSets,
+            targetReps: ex.targetReps,
+            targetWeightKg: ex.targetWeightKg,
+            restSeconds: ex.restSeconds,
+          }))
+        : [makeDraft(0)]
+    );
   };
 
   const handleDelete = async (id: number) => {
@@ -179,7 +208,7 @@ export function WorkoutTemplateAndTimerCard() {
           </div>
 
           <div className="gf-stack">
-            <div className="gf-inline-row" style={{ justifyContent: "space-between" }}>
+            <div className="gf-inline-row gf-inline-row--between">
               <span className="gf-field__label">
                 {isEn ? `Exercises (${drafts.length})` : `Danh sách bài tập (${drafts.length})`}
               </span>
@@ -249,9 +278,26 @@ export function WorkoutTemplateAndTimerCard() {
             ))}
           </div>
 
-          <div className="gf-inline-row" style={{ justifyContent: "flex-end" }}>
+          <div className="gf-inline-row gf-inline-row--end">
+            {editingId !== null && (
+              <button
+                type="button"
+                className="gf-btn"
+                onClick={() => {
+                  setEditingId(null);
+                  setName("");
+                  setDrafts([makeDraft(0)]);
+                }}
+              >
+                {isEn ? "Cancel edit" : "Hủy sửa"}
+              </button>
+            )}
             <button type="submit" disabled={saving} className="gf-btn gf-btn--primary">
-              {saving ? (isEn ? "Saving..." : "Đang lưu...") : isEn ? "Save template" : "Lưu giáo án mẫu"}
+              {saving
+                ? isEn ? "Saving..." : "Đang lưu..."
+                : editingId !== null
+                  ? isEn ? "Update template" : "Cập nhật giáo án"
+                  : isEn ? "Save template" : "Lưu giáo án mẫu"}
             </button>
           </div>
         </form>
@@ -294,18 +340,36 @@ export function WorkoutTemplateAndTimerCard() {
           <div className="gf-stack">
             {templates.slice(0, 6).map((t) => (
               <div key={t.id} className="gf-note-card">
-                <div className="gf-inline-row" style={{ justifyContent: "space-between" }}>
+                <div className="gf-inline-row gf-inline-row--between">
                   <div className="gf-inline-row">
                     <strong style={{ fontSize: 14, fontWeight: 600 }}>{t.name}</strong>
                     <StatusBadge tone="neutral" dot={false}>{t.splitType}</StatusBadge>
                   </div>
-                  <button
-                    type="button"
-                    className="gf-btn gf-btn--sm gf-btn--danger"
-                    onClick={() => void handleDelete(t.id)}
-                  >
-                    {isEn ? "Delete" : "Xóa"}
-                  </button>
+                  <div className="gf-inline-row">
+                    {onApplyTemplate && (
+                      <button
+                        type="button"
+                        className="gf-btn gf-btn--sm gf-btn--primary"
+                        onClick={() => onApplyTemplate(t)}
+                      >
+                        {isEn ? "Apply to session" : "Áp dụng vào buổi tập"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="gf-btn gf-btn--sm"
+                      onClick={() => handleStartEdit(t)}
+                    >
+                      {isEn ? "Edit" : "Sửa"}
+                    </button>
+                    <button
+                      type="button"
+                      className="gf-btn gf-btn--sm gf-btn--danger"
+                      onClick={() => void handleDelete(t.id)}
+                    >
+                      {isEn ? "Delete" : "Xóa"}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="gf-stack" style={{ gap: 6 }}>

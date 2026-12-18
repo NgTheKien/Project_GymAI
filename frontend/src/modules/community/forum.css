@@ -42,5 +42,5 @@
 .forum-note { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
 .forum-count { font-variant-numeric: tabular-nums; }
 .forum-count.is-near { color: var(--warning); }
-.forum-count.is-over { color: var(--bad); font-weight: 700; }
+.forum-count.is-over { color: var(--bad); font-weight: 600; }
 .forum { padding-bottom: 96px; /* chừa chỗ nút Trợ lý nổi */ }

@@ -46,4 +46,33 @@ class WorkoutTemplateServiceTest {
         assertFalse(service.deleteOwned(5L, 88L));
         verify(tplRepo, never()).delete(any());
     }
+
+    @Test
+    void updateOwnedReplacesExercisesAndEnforcesOwnership() {
+        WorkoutTemplateRepository tplRepo = Mockito.mock(WorkoutTemplateRepository.class);
+        WorkoutTemplateExerciseRepository exRepo = Mockito.mock(WorkoutTemplateExerciseRepository.class);
+
+        WorkoutTemplate existing = new WorkoutTemplate(5L, "Old Name", "FULL_BODY", null);
+        when(tplRepo.findByIdAndMemberId(12L, 5L)).thenReturn(Optional.of(existing));
+        when(tplRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(exRepo.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        WorkoutTemplateService service = new WorkoutTemplateService(tplRepo, exRepo);
+        Optional<WorkoutTemplateDtos.TemplateItem> updated = service.updateOwned(
+                5L,
+                12L,
+                new WorkoutTemplateDtos.CreateTemplateRequest(
+                        "Push A",
+                        "PUSH_PULL_LEGS",
+                        "Chest + Shoulders",
+                        java.util.List.of(new WorkoutTemplateDtos.ExerciseInput("Bench Press", 4, 8, 65.0, 8.0, 90))
+                )
+        );
+
+        assertTrue(updated.isPresent());
+        assertEquals("Push A", updated.get().name());
+        assertEquals("PUSH_PULL_LEGS", updated.get().splitType());
+        assertEquals(1, updated.get().exercises().size());
+        verify(exRepo, times(1)).deleteByTemplateId(existing.getId());
+    }
 }

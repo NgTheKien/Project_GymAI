@@ -1,5 +1,4 @@
 import { AdminAuditFilterCard } from "./AdminAuditFilterCard";
-import { AdminWorkspaceEnhancer } from "./AdminWorkspaceEnhancer";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
@@ -8,8 +7,12 @@ import { ConfirmModal } from "../../shared/components/ConfirmModal";
 import { StatusChip } from "../../shared/components/StatusChip";
 import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
+import { useLocale } from "../../shared/i18n/LocaleContext";
+import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
 import type { AccountStatus, UserRole } from "../auth/authApi";
 import { adminApi, type AdminUserItem } from "./adminApi";
+
+type AdminUsersTab = "USERS" | "AUDIT";
 
 const ROLE_LABEL: Record<UserRole, string> = {
   MEMBER: "Hội viên",
@@ -18,6 +21,9 @@ const ROLE_LABEL: Record<UserRole, string> = {
 };
 
 export function AdminUsersPage() {
+  const { locale } = useLocale();
+  const isEn = locale === "en";
+  const [pageTab, setPageTab] = useState<AdminUsersTab>("USERS");
   const [users, setUsers] = useState<AdminUserItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -151,6 +157,27 @@ export function AdminUsersPage() {
         </div>
       )}
 
+      <div className="gf-workspace">
+        <SegmentedTabs
+          active={pageTab}
+          onChange={setPageTab}
+          tabs={[
+            {
+              key: "USERS",
+              label: isEn ? "Accounts & PT Assignments" : "Tài khoản & Phân công PT",
+              badge: users.length || undefined,
+            },
+            {
+              key: "AUDIT",
+              label: isEn ? "System Audit" : "Nhật ký kiểm toán",
+            },
+          ]}
+        />
+
+        {pageTab === "AUDIT" ? (
+          <AdminAuditFilterCard />
+        ) : (
+        <>
       {/* PT Assignment Form */}
       <section className="gymai-card" style={{ marginBottom: 24 }}>
         <h2 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 600 }}>
@@ -343,10 +370,9 @@ export function AdminUsersPage() {
           }
         }}
       />
-    
-      <div style={{ marginTop: 20 }}><AdminWorkspaceEnhancer /></div>
-    
-      <div style={{ marginTop: 20 }}><AdminAuditFilterCard /></div>
+        </>
+      )}
+      </div>
     </AppShell>
   );
 }

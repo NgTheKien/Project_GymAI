@@ -31,6 +31,12 @@ const ProgressPage = lazy(() =>
 const AlertsPage = lazy(() =>
   import("./modules/progress/AlertsPage").then((m) => ({ default: m.AlertsPage }))
 );
+const MemberBodyPage = lazy(() =>
+  import("./modules/body/MemberBodyPage").then((m) => ({ default: m.MemberBodyPage }))
+);
+const CommunityPage = lazy(() =>
+  import("./modules/community/CommunityPage").then((m) => ({ default: m.CommunityPage }))
+);
 const TrainerDashboardPage = lazy(() =>
   import("./modules/pt/TrainerDashboardPage").then((m) => ({ default: m.TrainerDashboardPage }))
 );
@@ -48,6 +54,9 @@ const AdminUsersPage = lazy(() =>
 );
 const AdminDashboardPage = lazy(() =>
   import("./modules/admin/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage }))
+);
+const AdminKbPage = lazy(() =>
+  import("./modules/admin/AdminKbPage").then((m) => ({ default: m.AdminKbPage }))
 );
 
 function RouteLoadingFallback() {
@@ -153,6 +162,26 @@ export function App() {
           <Route path="/member/progress" element={<Navigate to="/app/progress" replace />} />
 
           <Route
+            path="/member/body"
+            element={
+              <ProtectedRoute allowedRoles={["MEMBER"]}>
+                <MemberBodyPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/app/body" element={<Navigate to="/member/body" replace />} />
+
+          <Route
+            path="/app/community"
+            element={
+              <ProtectedRoute allowedRoles={["MEMBER", "TRAINER", "ADMIN"]}>
+                <CommunityPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/member/community" element={<Navigate to="/app/community" replace />} />
+
+          <Route
             path="/app/alerts"
             element={
               <ProtectedRoute allowedRoles={["MEMBER"]}>
@@ -195,6 +224,14 @@ export function App() {
             element={
               <ProtectedRoute allowedRoles={["ADMIN"]}>
                 <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/kb"
+            element={
+              <ProtectedRoute allowedRoles={["ADMIN"]}>
+                <AdminKbPage />
               </ProtectedRoute>
             }
           />

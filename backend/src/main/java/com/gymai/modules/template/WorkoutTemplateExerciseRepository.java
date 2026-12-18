@@ -7,4 +7,5 @@ import java.util.List;
 public interface WorkoutTemplateExerciseRepository extends JpaRepository<WorkoutTemplateExercise, Long> {
     List<WorkoutTemplateExercise> findByTemplateIdOrderBySortOrderAscIdAsc(Long templateId);
     List<WorkoutTemplateExercise> findByTemplateIdInOrderByTemplateIdAscSortOrderAscIdAsc(Collection<Long> templateIds);
+    void deleteByTemplateId(Long templateId);
 }

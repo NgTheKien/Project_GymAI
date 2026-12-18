@@ -1,6 +1,7 @@
 import { memberPreferenceApi } from "./memberPreferenceApi";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "../../shared/i18n/LocaleContext";
+import { SectionCard, StatusBadge } from "../../shared/ui/GymFlowPrimitives";
 import {
   buildHalfHourOptions,
   copySlotsToDays,
@@ -89,25 +90,20 @@ export function MemberPreferredHoursCard() {
   };
 
   return (
-    <section
-      className="gymai-card"
-      style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
+    <SectionCard
+      title={isEn ? "Preferred Weekly Training Hours" : "Khung giờ tập mong muốn trong tuần"}
+      subtitle={
+        isEn
+          ? `Select up to ${MAX_SLOTS_PER_DAY} slots (30-min steps, 05:00–22:00) per day.`
+          : `Chọn tối đa ${MAX_SLOTS_PER_DAY} khung giờ (bước 30 phút, 05:00–22:00) cho từng ngày.`
+      }
+      actions={
+        <StatusBadge tone={serverSynced ? "ok" : "neutral"} dot={false}>
+          {daySlots.length}/{MAX_SLOTS_PER_DAY} {isEn ? "slots" : "khung"}
+          {serverSynced ? (isEn ? " · Synced" : " · Đã đồng bộ") : ""}
+        </StatusBadge>
+      }
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-            {isEn ? "Preferred Weekly Training Hours" : "Khung giờ tập mong muốn trong tuần"}
-          </h2>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-            {isEn
-              ? `Select up to ${MAX_SLOTS_PER_DAY} slots (30-min steps, 05:00–22:00) per day.`
-              : `Chọn tối đa ${MAX_SLOTS_PER_DAY} khung giờ (bước 30 phút, 05:00–22:00) cho từng ngày.`}
-          </p>
-        </div>
-        <span className="gymai-chip tabular-nums" style={{ fontWeight: 500 }}>
-          {daySlots.length}/{MAX_SLOTS_PER_DAY} {isEn ? "slots" : "khung"}{serverSynced ? (isEn ? " · Synced" : " · Đã đồng bộ") : ""}
-        </span>
-      </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }} role="tablist" aria-label={isEn ? "Days of week" : "Ngày trong tuần"}>
         {DAYS_OF_WEEK.map((d) => {
@@ -244,6 +240,6 @@ export function MemberPreferredHoursCard() {
                 : "Chưa chọn khung giờ cho ngày này"}
         </span>
       </div>
-    </section>
+    </SectionCard>
   );
 }

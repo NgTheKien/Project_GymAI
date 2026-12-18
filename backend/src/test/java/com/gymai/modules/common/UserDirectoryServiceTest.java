@@ -1,59 +1,77 @@
 package com.gymai.modules.common;
 
 import com.gymai.modules.auditexplorer.SystemAuditEventRepository;
+import com.gymai.modules.user.Role;
 import com.gymai.modules.user.User;
 import com.gymai.modules.user.UserRepository;
+import com.gymai.modules.user.UserStatus;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class UserDirectoryServiceTest {
 
-    enum SampleRole { MEMBER, TRAINER, ADMIN }
+    @Test
+    void mapperUsesDirectUserGettersAndNormalizesRoleCodes() {
+        User u = new User();
+        u.setId(5L);
+        u.setEmail("  member@gymai.vn ");
+        u.setRole(Role.TRAINER);
+        u.setStatus(UserStatus.LOCKED);
 
-    record FakeRoleObj(String code) {
-        public String getCode() { return code; }
-    }
+        assertEquals("member@gymai.vn", UserDirectoryMapper.extractEmail(u));
+        assertEquals("TRAINER", UserDirectoryMapper.extractRole(u));
+        assertEquals("LOCKED", UserDirectoryMapper.extractStatus(u));
 
-    record FakeUserWithStringRole(String email, String role, String status) {
-        public String getEmail() { return email; }
-        public String getRole() { return role; }
-        public String getStatus() { return status; }
-    }
-
-    record FakeUserWithEnumRole(String email, SampleRole role, boolean active) {
-        public String getEmail() { return email; }
-        public SampleRole getRole() { return role; }
-        public boolean isActive() { return active; }
-    }
-
-    record FakeUserWithNestedRole(String username, FakeRoleObj role) {
-        public String getUsername() { return username; }
-        public FakeRoleObj getRole() { return role; }
+        assertEquals("TRAINER", UserDirectoryMapper.normalizeRoleCode("ROLE_PT"));
+        assertEquals("ADMIN", UserDirectoryMapper.normalizeRoleCode("ROLE_ADMIN"));
+        assertEquals("MEMBER", UserDirectoryMapper.extractRole(null));
+        assertEquals("ACTIVE", UserDirectoryMapper.extractStatus(null));
     }
 
     @Test
-    void mapperHandlesStringEnumAndNestedRoleRepresentations() {
-        assertEquals("TRAINER", UserDirectoryMapper.extractRole(new FakeUserWithStringRole("a@b.vn", "ROLE_PT", "ACTIVE")));
-        assertEquals("a@b.vn", UserDirectoryMapper.extractEmail(new FakeUserWithStringRole("a@b.vn", "ROLE_PT", "ACTIVE")));
-        assertEquals("ACTIVE", UserDirectoryMapper.extractStatus(new FakeUserWithStringRole("a@b.vn", "ROLE_PT", "ACTIVE")));
-
-        assertEquals("ADMIN", UserDirectoryMapper.extractRole(new FakeUserWithEnumRole("adm@b.vn", SampleRole.ADMIN, false)));
-        assertEquals("INACTIVE", UserDirectoryMapper.extractStatus(new FakeUserWithEnumRole("adm@b.vn", SampleRole.ADMIN, false)));
-
-        assertEquals("MEMBER", UserDirectoryMapper.extractRole(new FakeUserWithNestedRole("m@b.vn", new FakeRoleObj("ROLE_MEMBER"))));
-    }
-
-    @Test
-    void adminOverviewCombinesUserAndAuditCounts() {
+    void listMemberOptionsUsesPagedRoleQueryWithNumericIdParsing() {
         UserRepository userRepo = Mockito.mock(UserRepository.class);
         SystemAuditEventRepository auditRepo = Mockito.mock(SystemAuditEventRepository.class);
-        User u1 = Mockito.mock(User.class);
-        when(userRepo.findAll()).thenReturn(List.of(u1));
+
+        User member = new User();
+        member.setId(42L);
+        member.setFullName("Nguyen Van A");
+        member.setEmail("a@gymai.vn");
+        member.setRole(Role.MEMBER);
+        member.setStatus(UserStatus.ACTIVE);
+
+        when(userRepo.searchByRole(eq(Role.MEMBER), eq("42"), eq(42L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(member)));
+
+        UserDirectoryService service = new UserDirectoryService(userRepo, auditRepo);
+        List<UserDirectoryDtos.MemberOption> options = service.listMemberOptions("42");
+
+        assertEquals(1, options.size());
+        assertEquals(42L, options.get(0).id());
+        assertEquals("Nguyen Van A", options.get(0).fullName());
+        assertEquals("a@gymai.vn", options.get(0).email());
+        verify(userRepo, never()).findAll();
+    }
+
+    @Test
+    void adminOverviewUsesAggregateRoleAndStatusQueries() {
+        UserRepository userRepo = Mockito.mock(UserRepository.class);
+        SystemAuditEventRepository auditRepo = Mockito.mock(SystemAuditEventRepository.class);
+
+        when(userRepo.countUsersByRole()).thenReturn(List.of(
+                new Object[]{Role.MEMBER, 10L},
+                new Object[]{Role.TRAINER, 3L},
+                new Object[]{Role.ADMIN, 1L}
+        ));
+        when(userRepo.countByStatus(UserStatus.ACTIVE)).thenReturn(12L);
         when(auditRepo.countBySeverity("INFO")).thenReturn(7L);
         when(auditRepo.countBySeverity("WARN")).thenReturn(2L);
         when(auditRepo.countBySeverity("CRITICAL")).thenReturn(1L);
@@ -61,9 +79,14 @@ class UserDirectoryServiceTest {
         UserDirectoryService service = new UserDirectoryService(userRepo, auditRepo);
         UserDirectoryDtos.AdminOverviewResponse overview = service.getAdminOverview();
 
-        assertEquals(1L, overview.totalUsers());
+        assertEquals(14L, overview.totalUsers());
+        assertEquals(10L, overview.memberCount());
+        assertEquals(3L, overview.trainerCount());
+        assertEquals(1L, overview.adminCount());
+        assertEquals(12L, overview.activeUsers());
         assertEquals(7L, overview.auditInfoCount());
         assertEquals(2L, overview.auditWarnCount());
         assertEquals(1L, overview.auditCriticalCount());
+        verify(userRepo, never()).findAll();
     }
 }

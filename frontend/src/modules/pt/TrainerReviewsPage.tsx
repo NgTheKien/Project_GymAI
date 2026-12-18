@@ -4,15 +4,22 @@ import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
+import { useLocale } from "../../shared/i18n/LocaleContext";
+import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
 import { EXERCISE_LABELS } from "../workout/workoutApi";
 import { ptApi, type PtVideoReviewItem, type VideoReviewStatus } from "./ptApi";
 import { PtSkeletonCanvas } from "./PtSkeletonCanvas";
+
+type ReviewsTab = "QUEUE" | "COMPARE";
 
 function reviewLabel(item: PtVideoReviewItem): string {
   return item.exerciseNameVi ?? EXERCISE_LABELS[item.exercise] ?? item.exercise;
 }
 
 export function TrainerReviewsPage() {
+  const { locale } = useLocale();
+  const isEn = locale === "en";
+  const [pageTab, setPageTab] = useState<ReviewsTab>("QUEUE");
   const [reviews, setReviews] = useState<PtVideoReviewItem[]>([]);
   const [filter, setFilter] = useState<"ALL" | VideoReviewStatus>("ALL");
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -61,8 +68,29 @@ export function TrainerReviewsPage() {
     <AppShell role="TRAINER" title="Duyệt kỹ thuật bài tập" subtitle="Xem lại khung xương 2D từng nhịp tập, đối chiếu kết quả Rule Engine và xác nhận, chỉnh góp ý hoặc từ chối.">
       {toast && <div style={{ marginBottom: 18 }}><Toast variant={toast.variant} message={toast.message} onClose={() => setToast(null)} /></div>}
 
-      <div style={{ marginBottom: 18 }}>
-        <div className="gymai-segmented" role="tablist">
+      <div className="gf-workspace">
+        <SegmentedTabs
+          active={pageTab}
+          onChange={setPageTab}
+          tabs={[
+            {
+              key: "QUEUE",
+              label: isEn ? "Review Queue" : "Hàng chờ duyệt",
+              badge: reviews.filter((r) => r.status === "PENDING_REVIEW").length || undefined,
+            },
+            {
+              key: "COMPARE",
+              label: isEn ? "Compare 2 Sessions" : "So sánh 2 buổi tập",
+            },
+          ]}
+        />
+
+        {pageTab === "COMPARE" ? (
+          <TrainerPoseCompareCard />
+        ) : (
+          <>
+            <div style={{ marginBottom: 4 }}>
+              <div className="gymai-segmented" role="tablist">
           {(["ALL", "PENDING_REVIEW", "APPROVED", "REVISED", "REJECTED"] as const).map((st) => (
             <button
               key={st} type="button" role="tab" aria-selected={filter === st}
@@ -181,7 +209,9 @@ export function TrainerReviewsPage() {
           </section>
         </div>
       )}
-<div style={{ marginTop: 20 }}><TrainerPoseCompareCard /></div>
+          </>
+        )}
+      </div>
     </AppShell>
   );
 }

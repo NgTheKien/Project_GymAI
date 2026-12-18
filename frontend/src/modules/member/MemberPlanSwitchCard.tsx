@@ -1,6 +1,7 @@
 import { memberPreferenceApi } from "./memberPreferenceApi";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "../../shared/i18n/LocaleContext";
+import { SectionCard, StatusBadge } from "../../shared/ui/GymFlowPrimitives";
 import {
   createPlanSwitchHistoryEntry,
   planFutureSessionsToCancel,
@@ -100,25 +101,20 @@ export function MemberPlanSwitchCard() {
   };
 
   return (
-    <section
-      className="gymai-card"
-      style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
+    <SectionCard
+      title={isEn ? "Training Plan Switch & History" : "Đổi giáo án & lịch sử chuyển đổi"}
+      subtitle={
+        isEn
+          ? `Archives current plan, keeps past completed workouts, and clears ${futureCancelCount} future scheduled session(s).`
+          : `Lưu trữ giáo án cũ, giữ nguyên buổi đã tập trong quá khứ và hủy ${futureCancelCount} buổi chưa diễn ra của giáo án cũ.`
+      }
+      actions={
+        <StatusBadge tone={serverSynced ? "accent" : "neutral"} dot={false}>
+          {isEn ? "Active" : "Đang áp dụng"}: {currentPlan}
+          {serverSynced ? (isEn ? " · DB" : " · Đã lưu DB") : ""}
+        </StatusBadge>
+      }
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-            {isEn ? "Training Plan Switch & History" : "Đổi giáo án & lịch sử chuyển đổi"}
-          </h2>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-            {isEn
-              ? `Archives current plan, keeps past completed workouts, and clears ${futureCancelCount} future scheduled session(s).`
-              : `Lưu trữ giáo án cũ, giữ nguyên buổi đã tập trong quá khứ và hủy ${futureCancelCount} buổi chưa diễn ra của giáo án cũ.`}
-          </p>
-        </div>
-        <span className="gymai-chip" style={{ fontWeight: 500 }}>
-          {isEn ? "Active" : "Đang áp dụng"}: {currentPlan}{serverSynced ? (isEn ? " · DB" : " · Đã lưu DB") : ""}
-        </span>
-      </div>
 
       <form onSubmit={handleSwitch} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <select
@@ -176,6 +172,6 @@ export function MemberPlanSwitchCard() {
           </table>
         </div>
       )}
-    </section>
+    </SectionCard>
   );
 }

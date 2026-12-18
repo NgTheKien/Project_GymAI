@@ -1,4 +1,4 @@
-/* GymFlow · Messages Layout & Chat Styles */
+/* GymFlow Â· Messages Layout & Chat Styles */
 
 .messages-shell {
   display: flex;
@@ -135,7 +135,7 @@
   background: var(--primary);
   color: #fff;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   display: grid;
   place-items: center;
 }
@@ -351,7 +351,7 @@
   }
 }
 
-/* ---------- V45: tệp đính kèm, thu hồi, xoá phía tôi ---------- */
+/* ---------- V45: tá»‡p Ä‘Ã­nh kÃ¨m, thu há»“i, xoÃ¡ phÃ­a tÃ´i ---------- */
 .messages-main { position: relative; }
 .messages-main.is-drag .messages-body { filter: blur(1px); }
 .messages-drop {
@@ -364,7 +364,7 @@
   display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 20px;
   background: var(--surface); border-top: 1px solid var(--hairline); color: var(--muted); font-size: 13px;
 }
-.conversation-tag { font-style: normal; font-weight: 700; color: var(--muted); }
+.conversation-tag { font-style: normal; font-weight: 600; color: var(--muted); }
 
 .chat-bubble-line { display: flex; align-items: center; gap: 4px; max-width: 100%; }
 .chat-bubble-row.mine .chat-bubble-line { flex-direction: row-reverse; }
@@ -387,12 +387,12 @@
 @media (hover: none) { .chat-more { opacity: 0.7; } }
 .chat-menu {
   position: absolute; top: 50%; z-index: 20; display: flex; align-items: center; gap: 2px; padding: 4px; white-space: nowrap;
-  border-radius: 999px; background: var(--surface-2); border: 1px solid var(--hairline); box-shadow: var(--shadow-float, 0 12px 30px rgba(0, 0, 0, 0.35));
+  border-radius: 999px; background: var(--surface-2); border: 1px solid var(--hairline); box-shadow: none;
   transform: translateY(-50%); animation: chatMenuIn 0.16s var(--ease-out) both;
 }
 .chat-bubble-row.mine .chat-menu { right: calc(100% + 6px); }
 .chat-bubble-row.theirs .chat-menu { left: calc(100% + 6px); }
-@keyframes chatMenuIn { from { opacity: 0; transform: translateY(-50%) scale(0.96); } }
+@keyframes chatMenuIn { from { opacity: 0; transform: translateY(-50%); } }
 .chat-menu button {
   display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 0; border-radius: 999px;
   background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer;
@@ -416,7 +416,7 @@
 }
 .chat-att-ext {
   display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px;
-  background: color-mix(in srgb, var(--primary) 18%, var(--surface)); color: var(--primary-bright); font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em;
+  background: color-mix(in srgb, var(--primary) 18%, var(--surface)); color: var(--primary-bright); font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em;
 }
 .chat-att-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .chat-att-meta b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -457,14 +457,14 @@
   .chat-menu button { padding: 7px 10px; }
 }
 
-/* ---------- V47: online, t�m ki?m tin nh?n, thu vi?n ?nh/video ---------- */
+/* ---------- V47: online, tìm ki?m tin nh?n, thu vi?n ?nh/video ---------- */
 .avatar-presence { position: relative; display: inline-flex; flex: none; }
 .presence-dot {
   position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border-radius: 50%;
   background: var(--primary-bright, #00d95b); border: 2px solid var(--surface);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent);
 }
-.presence-label.online { color: var(--primary-bright); font-weight: 700; }
+.presence-label.online { color: var(--primary-bright); font-weight: 600; }
 
 .messages-searchbar {
   display: flex; align-items: center; gap: 8px; padding: 10px 16px;

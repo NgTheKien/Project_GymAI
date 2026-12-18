@@ -4,13 +4,19 @@ import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
+import { useLocale } from "../../shared/i18n/LocaleContext";
+import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
 import { EXERCISE_LABELS } from "../workout/workoutApi";
 import { ERROR_TYPE_LABELS, ptApi, type BlindEvalTaskDto, type MyLabelEntry, type VideoErrorTypeCode } from "./ptApi";
 import { PtSkeletonCanvas } from "./PtSkeletonCanvas";
 
 const ERROR_TYPES: VideoErrorTypeCode[] = ["SHALLOW_DEPTH", "KNEE_VALGUS", "BACK_ROUNDING", "ASYMMETRY"];
+type BlindTab = "LABELING" | "CONSENSUS";
 
 export function PtBlindLabelingPage() {
+  const { locale } = useLocale();
+  const isEn = locale === "en";
+  const [pageTab, setPageTab] = useState<BlindTab>("LABELING");
   const [tasks, setTasks] = useState<BlindEvalTaskDto[]>([]);
   const [selectedVideoId, setSelectedVideoId] = useState<number | null>(null);
   const [labelMap, setLabelMap] = useState<Record<string, boolean>>({});
@@ -77,7 +83,26 @@ export function PtBlindLabelingPage() {
   return (
     <AppShell role="TRAINER" title="Gắn nhãn đánh giá ẩn danh" subtitle="Quan sát khung xương 2D và đánh dấu Có lỗi / Không lỗi độc lập. Thông tin hội viên và kết quả AI được ẩn hoàn toàn để đảm bảo khách quan.">
       {toast && <div style={{ marginBottom: 18 }}><Toast variant={toast.variant} message={toast.message} onClose={() => setToast(null)} /></div>}
-      {loading ? (
+      <div className="gf-workspace">
+        <SegmentedTabs
+          active={pageTab}
+          onChange={setPageTab}
+          tabs={[
+            {
+              key: "LABELING",
+              label: isEn ? "Blind Labeling" : "Gắn nhãn ẩn danh",
+              badge: tasks.filter((t) => t.myLabels.length === 0).length || undefined,
+            },
+            {
+              key: "CONSENSUS",
+              label: isEn ? "Trainer Consensus" : "Đồng thuận HLV",
+            },
+          ]}
+        />
+
+        {pageTab === "CONSENSUS" ? (
+          <TrainerConsensusCard />
+        ) : loading ? (
         <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>Đang tải tập mẫu đánh giá...</p>
       ) : !activeTask ? (
         <div className="gymai-card"><div className="gymai-auth-notice">Chưa có video nào được Quản trị viên đưa vào tập mẫu đánh giá.</div></div>
@@ -153,7 +178,7 @@ export function PtBlindLabelingPage() {
           </section>
         </div>
       )}
-<div style={{ marginTop: 20 }}><TrainerConsensusCard /></div>
+      </div>
     </AppShell>
   );
 }

@@ -1,13 +1,21 @@
-import { MemberProgressWorkspace } from "../body/MemberProgressWorkspace";
-import { ProgressExportBar } from "./ProgressExportBar";
-import { AsianBodyMetricsCard } from "./AsianBodyMetricsCard";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
+import { useLocale } from "../../shared/i18n/LocaleContext";
+import {
+  EmptyState,
+  SectionCard,
+  SegmentedTabs,
+  StatTile,
+  StatusBadge,
+  type SemanticTone,
+} from "../../shared/ui/GymFlowPrimitives";
 import { formatViKg } from "../auth/StrengthCalculator";
+import { BodyMetricsTrackerCard } from "../body/BodyMetricsTrackerCard";
+import { DailyReadinessCard } from "../readiness/DailyReadinessCard";
 import { EXERCISE_LABELS, type WorkoutExerciseCode } from "../workout/workoutApi";
 import {
   progressApi,
@@ -15,20 +23,42 @@ import {
   type OneRmProgressResponse,
 } from "./progressApi";
 
+type ProgressTab = "STRENGTH" | "ACTIVITY" | "BODY" | "READINESS";
+
 const EXERCISE_COLORS: Record<WorkoutExerciseCode, string> = {
   SQUAT: "#ff5a1f",
   BENCH_PRESS: "#38bdf8",
   DEADLIFT: "#4ade80",
 };
 
+const EXERCISE_EN_LABELS: Record<WorkoutExerciseCode, string> = {
+  SQUAT: "Squat",
+  BENCH_PRESS: "Bench Press",
+  DEADLIFT: "Deadlift",
+};
+
 const BIG3_ORDER: WorkoutExerciseCode[] = ["SQUAT", "BENCH_PRESS", "DEADLIFT"];
 
+function escapeCsvCell(value: unknown): string {
+  const s = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
 export function ProgressPage() {
+  const { locale } = useLocale();
+  const isEn = locale === "en";
+
+  const [tab, setTab] = useState<ProgressTab>("STRENGTH");
   const [selectedExercise, setSelectedExercise] = useState<"ALL" | WorkoutExerciseCode>("ALL");
   const [data, setData] = useState<OneRmProgressResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [hoveredPoint, setHoveredPoint] = useState<OneRmDataPoint | null>(null);
+  const [exported, setExported] = useState<boolean>(false);
+
+  const labelForExercise = (ex: WorkoutExerciseCode) =>
+    isEn ? EXERCISE_EN_LABELS[ex] : EXERCISE_LABELS[ex];
 
   useEffect(() => {
     let active = true;
@@ -42,7 +72,13 @@ export function ProgressPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof ApiError ? err.message : "Không thể tải dữ liệu tiến độ 1RM.");
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : isEn
+              ? "Could not load 1RM progress data."
+              : "Không thể tải dữ liệu tiến độ 1RM."
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -50,12 +86,11 @@ export function ProgressPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isEn]);
 
-  const fittrackSummary = useMemo(() => {
+  const activitySummary = useMemo(() => {
     const all = data?.series ?? [];
     const totalTonnage = Math.round(all.reduce((sum, p) => sum + p.totalVolumeKg, 0));
-    // 2011 Compendium of Physical Activities (MET = 5.0 Moderate / 6.0 Vigorous Resistance Training, ~45m/buoi, 70kg ref)
     const estimatedMetCalories = Math.round(
       all.reduce((sum, p) => {
         const met = p.avgRpe >= 8 ? 6.0 : 5.0;
@@ -148,8 +183,6 @@ export function ProgressPage() {
       height,
       padLeft,
       padRight,
-      padTop,
-      padBottom,
       uniqueDates,
       xForDate,
       yTicks,
@@ -157,461 +190,410 @@ export function ProgressPage() {
     };
   }, [visibleSeries]);
 
+  const handleExportCsv = () => {
+    const header = isEn
+      ? ["Date", "Exercise", "Top Weight (kg)", "Volume (kg)", "Avg RPE", "Est. 1RM (kg)"]
+      : ["Ngày tập", "Bài tập", "Mức tạ đỉnh (kg)", "Tổng khối lượng (kg)", "RPE TB", "1RM Epley (kg)"];
+    const rows: unknown[][] = [header];
+    for (const r of [...visibleSeries].reverse()) {
+      rows.push([
+        r.date,
+        labelForExercise(r.exercise),
+        r.topWeightKg,
+        r.totalVolumeKg,
+        r.avgRpe,
+        r.estimated1Rm,
+      ]);
+    }
+    const csv = "\uFEFF" + rows.map((row) => row.map(escapeCsvCell).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `gymai-progress-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setExported(true);
+    window.setTimeout(() => setExported(false), 2500);
+  };
+
   return (
     <AppShell
       role="MEMBER"
-      title="Tiến độ sức mạnh 1RM"
-      subtitle="Theo dõi diễn biến mức tạ tối đa ước tính (công thức Epley) qua từng buổi tập cho Squat, Bench Press và Deadlift."
+      title={isEn ? "Strength & Body Progress" : "Tiến độ sức mạnh & Thể trạng"}
+      subtitle={
+        isEn
+          ? "Track Epley 1RM trends for Big-3 lifts, 28-day training consistency, body composition, and daily readiness."
+          : "Theo dõi diễn biến 1RM Epley nhóm Big-3, nhịp độ tập 28 ngày, chỉ số cơ thể và mức độ sẵn sàng hằng ngày."
+      }
       headerActions={
         <Link to="/app/logs">
           <Button variant="primary" size="sm">
-            + Ghi buổi tập mới
+            {isEn ? "+ Log Workout" : "+ Ghi buổi tập mới"}
           </Button>
         </Link>
       }
     >
       {error && (
-        <div style={{ marginBottom: 18 }}>
+        <div style={{ marginBottom: 16 }}>
           <Toast variant="error" message={error} onClose={() => setError(null)} />
         </div>
       )}
 
-      {/* Big-3 Summary Cards */}
-      <div className="gymai-kpi-grid" style={{ marginBottom: 22 }}>
-        {BIG3_ORDER.map((ex) => {
-          const summary = data?.summaryByExercise?.[ex];
-          const hasData = summary && summary.current1Rm !== null;
-          const delta = summary?.deltaKg ?? 0;
-          return (
-            <div
-              key={ex}
-              className="gymai-kpi-card"
-              style={{ borderColor: selectedExercise === ex ? "var(--brand-orange)" : undefined }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 8,
-                  marginBottom: 8,
-                }}
-              >
-                <span className="gymai-kpi-card__label" style={{ marginBottom: 0 }}>
-                  {EXERCISE_LABELS[ex]}
-                </span>
-                <span
-                  style={{
-                    width: 10,
-                    height: 10,
-                    borderRadius: "50%",
-                    background: EXERCISE_COLORS[ex],
-                  }}
-                />
-              </div>
-              <div className="gymai-kpi-card__value tabular-nums">
-                {hasData && summary.current1Rm !== null ? formatViKg(summary.current1Rm) : "—"}
-              </div>
-              <div className="gymai-kpi-card__sub tabular-nums">
-                {hasData ? (
-                  <>
-                    <strong
-                      style={{
-                        color:
-                          delta > 0
-                            ? "var(--status-success)"
-                            : delta < 0
-                              ? "var(--status-danger)"
-                              : "var(--text-secondary)",
-                      }}
-                    >
-                      {delta > 0 ? `+${delta} kg` : `${delta} kg`} (
-                      {summary.deltaPct > 0 ? `+${summary.deltaPct}%` : `${summary.deltaPct}%`})
-                    </strong>{" "}
-                    · {summary.sessionCount} buổi
-                  </>
-                ) : (
-                  "Chưa có dữ liệu nhật ký"
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Interactive SVG 1RM Line Chart Card */}
-      <section className="gymai-card" style={{ marginBottom: 24 }}>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            marginBottom: 18,
-          }}
-        >
-          <div>
-            <div
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                color: "var(--brand-orange)",
-                marginBottom: 4,
-              }}
-            >
-              Biểu đồ chuỗi thời gian · Tổng Big-3:{" "}
-              {data && data.big3Total1Rm > 0 ? formatViKg(data.big3Total1Rm) : "0 kg"}
-            </div>
-            <h2 style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>
-              Diễn biến 1RM Epley theo ngày tập
-            </h2>
-          </div>
-
-          <div className="gymai-segmented" role="tablist" aria-label="Chọn bài tập xem biểu đồ">
-            {(["ALL", ...BIG3_ORDER] as const).map((ex) => (
-              <button
+      <div className="gf-workspace">
+        {/* Unified Top Bento KPI Strip */}
+        <div className="gf-bento-grid">
+          {BIG3_ORDER.map((ex) => {
+            const summary = data?.summaryByExercise?.[ex];
+            const hasData = summary && summary.current1Rm !== null;
+            const delta = summary?.deltaKg ?? 0;
+            const tone: SemanticTone = delta > 0 ? "ok" : delta < 0 ? "danger" : "neutral";
+            return (
+              <StatTile
                 key={ex}
-                type="button"
-                role="tab"
-                aria-selected={selectedExercise === ex}
-                className={`gymai-segmented__btn ${
-                  selectedExercise === ex ? "gymai-segmented__btn--active" : ""
-                }`}
-                onClick={() => {
-                  setSelectedExercise(ex);
-                  setHoveredPoint(null);
-                }}
-              >
-                {ex === "ALL" ? "Tất cả Big-3" : EXERCISE_LABELS[ex]}
-              </button>
-            ))}
-          </div>
+                label={`${labelForExercise(ex)} 1RM`}
+                value={hasData && summary.current1Rm !== null ? formatViKg(summary.current1Rm) : "—"}
+                hint={
+                  hasData
+                    ? `${delta > 0 ? `+${delta}` : delta} kg · ${summary.sessionCount} ${isEn ? "sessions" : "buổi"}`
+                    : isEn
+                      ? "No logs yet"
+                      : "Chưa có nhật ký"
+                }
+                tone={tone}
+              />
+            );
+          })}
+          <StatTile
+            label={isEn ? "Big-3 Total 1RM" : "Tổng Big-3 1RM"}
+            value={data && data.big3Total1Rm > 0 ? formatViKg(data.big3Total1Rm) : "—"}
+            hint={`${activitySummary.activeDaysCount} ${isEn ? "active days" : "ngày tập"}`}
+            tone="accent"
+          />
         </div>
 
-        {loading ? (
-          <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>
-            Đang tải biểu đồ tiến độ...
-          </p>
-        ) : !chartGeometry ? (
-          <div className="gymai-auth-notice" style={{ textAlign: "center", padding: 28 }}>
-            Chưa có dữ liệu buổi tập để vẽ biểu đồ. Hãy ghi lại ít nhất 1 buổi tập tại mục{" "}
-            <Link
-              to="/app/logs"
-              style={{ color: "var(--brand-orange-light)", fontWeight: 600 }}
+        {/* Unified Single-Level Navigation Tabs + Export Actions */}
+        <SegmentedTabs
+          active={tab}
+          onChange={setTab}
+          tabs={[
+            { key: "STRENGTH", label: isEn ? "1RM Trends" : "Biểu đồ 1RM" },
+            { key: "ACTIVITY", label: isEn ? "28-Day Activity & PRs" : "Nhịp độ 28 ngày & PR" },
+            { key: "BODY", label: isEn ? "Body Metrics" : "Chỉ số cơ thể" },
+            { key: "READINESS", label: isEn ? "Readiness & Recovery" : "Sẵn sàng & Phục hồi" },
+          ]}
+          rightSlot={
+            tab === "STRENGTH" ? (
+              <>
+                <button type="button" className="gf-btn gf-btn--sm" onClick={handleExportCsv}>
+                  {exported
+                    ? isEn ? "CSV Downloaded" : "Đã tải CSV"
+                    : isEn ? "Export CSV" : "Xuất CSV"}
+                </button>
+                <button type="button" className="gf-btn gf-btn--sm" onClick={() => window.print()}>
+                  {isEn ? "Print" : "In báo cáo"}
+                </button>
+              </>
+            ) : undefined
+          }
+        />
+
+        {tab === "STRENGTH" && (
+          <div className="gf-workspace">
+            <SectionCard
+              title={isEn ? "Epley 1RM Progression" : "Diễn biến 1RM Epley theo ngày tập"}
+              subtitle={
+                isEn
+                  ? "Filter by lift and hover or click any data point to inspect session load and RPE."
+                  : "Lọc theo bài tập và di chuột hoặc bấm vào điểm tròn để xem chi tiết mức tạ và RPE."
+              }
+              actions={
+                <SegmentedTabs
+                  active={selectedExercise}
+                  onChange={(next) => {
+                    setSelectedExercise(next);
+                    setHoveredPoint(null);
+                  }}
+                  tabs={[
+                    { key: "ALL", label: isEn ? "All Big-3" : "Tất cả Big-3" },
+                    { key: "SQUAT", label: labelForExercise("SQUAT") },
+                    { key: "BENCH_PRESS", label: labelForExercise("BENCH_PRESS") },
+                    { key: "DEADLIFT", label: labelForExercise("DEADLIFT") },
+                  ]}
+                />
+              }
             >
-              Nhật ký tập luyện →
-            </Link>
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {/* Legend + Hover Inspector */}
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 12,
-                padding: "10px 14px",
-                borderRadius: 10,
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border-subtle)",
-                fontSize: 13,
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-                {BIG3_ORDER.map((ex) => (
-                  <span
-                    key={ex}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                      opacity: selectedExercise === "ALL" || selectedExercise === ex ? 1 : 0.4,
-                      fontWeight: 600,
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: 10,
-                        height: 10,
-                        borderRadius: "50%",
-                        background: EXERCISE_COLORS[ex],
-                      }}
-                    />
-                    {EXERCISE_LABELS[ex]}
-                  </span>
-                ))}
-              </div>
+              {loading ? (
+                <p className="gf-card__sub">
+                  {isEn ? "Loading progress chart..." : "Đang tải biểu đồ tiến độ..."}
+                </p>
+              ) : !chartGeometry ? (
+                <EmptyState
+                  title={isEn ? "No workout data yet" : "Chưa có dữ liệu buổi tập"}
+                  description={
+                    isEn
+                      ? "Log at least one Big-3 workout session to plot your 1RM progression."
+                      : "Hãy ghi ít nhất 1 buổi tập Squat, Bench Press hoặc Deadlift trong Nhật ký tập luyện."
+                  }
+                />
+              ) : (
+                <div className="gf-chart-box">
+                  <div className="gf-chart-box__head" style={{ flexWrap: "wrap" }}>
+                    <div className="gf-inline-row">
+                      {BIG3_ORDER.map((ex) => (
+                        <span
+                          key={ex}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            opacity: selectedExercise === "ALL" || selectedExercise === ex ? 1 : 0.4,
+                            fontWeight: 600,
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: 8,
+                              height: 8,
+                              borderRadius: "50%",
+                              background: EXERCISE_COLORS[ex],
+                            }}
+                          />
+                          {labelForExercise(ex)}
+                        </span>
+                      ))}
+                    </div>
 
-              <div className="tabular-nums" style={{ color: "var(--text-secondary)" }}>
-                {hoveredPoint ? (
-                  <span>
-                    <strong style={{ color: "var(--text-primary)" }}>
-                      {EXERCISE_LABELS[hoveredPoint.exercise]} ({hoveredPoint.date}):
-                    </strong>{" "}
-                    1RM <strong style={{ color: "var(--brand-orange-light)" }}>{formatViKg(hoveredPoint.estimated1Rm)}</strong> ·
-                    Tạ đỉnh {formatViKg(hoveredPoint.topWeightKg)} · RPE {hoveredPoint.avgRpe}
-                  </span>
-                ) : (
-                  "Di chuột hoặc bấm vào điểm tròn trên biểu đồ để xem chi tiết"
-                )}
-              </div>
-            </div>
-
-            <div style={{ width: "100%", overflowX: "auto" }}>
-              <svg
-                viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
-                role="img"
-                aria-label="Biểu đồ đường tiến độ 1RM"
-                style={{ width: "100%", minWidth: 520, height: "auto", display: "block" }}
-              >
-                {/* Horizontal gridlines */}
-                {chartGeometry.yTicks.map((tick) => (
-                  <g key={tick.val}>
-                    <line
-                      x1={chartGeometry.padLeft}
-                      y1={tick.y}
-                      x2={chartGeometry.width - chartGeometry.padRight}
-                      y2={tick.y}
-                      stroke="var(--border-subtle)"
-                      strokeDasharray="4 4"
-                    />
-                    <text
-                      x={chartGeometry.padLeft - 10}
-                      y={tick.y + 4}
-                      textAnchor="end"
-                      fill="var(--text-muted)"
-                      fontSize="11"
-                    >
-                      {tick.val}kg
-                    </text>
-                  </g>
-                ))}
-
-                {/* X-axis dates */}
-                {chartGeometry.uniqueDates.map((d) => (
-                  <text
-                    key={d}
-                    x={chartGeometry.xForDate(d)}
-                    y={chartGeometry.height - 12}
-                    textAnchor="middle"
-                    fill="var(--text-muted)"
-                    fontSize="11"
-                  >
-                    {d.slice(5)}
-                  </text>
-                ))}
-
-                {/* Lines & points per exercise */}
-                {BIG3_ORDER.map((ex) => {
-                  const pts = chartGeometry.linesByExercise[ex];
-                  if (pts.length === 0) return null;
-                  const color = EXERCISE_COLORS[ex];
-                  const pathD = pts
-                    .map((item, idx) => `${idx === 0 ? "M" : "L"} ${item.x} ${item.y}`)
-                    .join(" ");
-
-                  return (
-                    <g key={ex}>
-                      {pts.length > 1 && (
-                        <path
-                          d={pathD}
-                          fill="none"
-                          stroke={color}
-                          strokeWidth="2.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
+                    <div className="tabular-nums">
+                      {hoveredPoint ? (
+                        <span>
+                          <strong style={{ color: "var(--text-primary)" }}>
+                            {labelForExercise(hoveredPoint.exercise)} ({hoveredPoint.date}):
+                          </strong>{" "}
+                          1RM <strong>{formatViKg(hoveredPoint.estimated1Rm)}</strong> ·{" "}
+                          {isEn ? "Top" : "Tạ đỉnh"} {formatViKg(hoveredPoint.topWeightKg)} · RPE{" "}
+                          {hoveredPoint.avgRpe}
+                        </span>
+                      ) : isEn ? (
+                        "Select a point to inspect"
+                      ) : (
+                        "Chọn điểm trên biểu đồ để xem chi tiết"
                       )}
-                      {pts.map((item) => {
-                        const isHovered =
-                          hoveredPoint?.date === item.point.date &&
-                          hoveredPoint?.exercise === item.point.exercise;
-                        return (
-                          <g
-                            key={`${ex}-${item.point.date}`}
-                            style={{ cursor: "pointer" }}
-                            onMouseEnter={() => setHoveredPoint(item.point)}
-                            onClick={() => setHoveredPoint(item.point)}
+                    </div>
+                  </div>
+
+                  <div style={{ width: "100%", overflowX: "auto" }}>
+                    <svg
+                      viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
+                      role="img"
+                      aria-label={isEn ? "1RM progression line chart" : "Biểu đồ đường tiến độ 1RM"}
+                      style={{ width: "100%", minWidth: 520, height: "auto", display: "block" }}
+                    >
+                      {chartGeometry.yTicks.map((tick) => (
+                        <g key={tick.val}>
+                          <line
+                            x1={chartGeometry.padLeft}
+                            y1={tick.y}
+                            x2={chartGeometry.width - chartGeometry.padRight}
+                            y2={tick.y}
+                            stroke="var(--border-subtle)"
+                            strokeDasharray="4 4"
+                          />
+                          <text
+                            x={chartGeometry.padLeft - 10}
+                            y={tick.y + 4}
+                            textAnchor="end"
+                            fill="var(--text-muted)"
+                            fontSize="11"
                           >
-                            <circle
-                              cx={item.x}
-                              cy={item.y}
-                              r={isHovered ? 7 : 5}
-                              fill={color}
-                              stroke="var(--bg-card)"
-                              strokeWidth="2"
-                            />
+                            {tick.val}kg
+                          </text>
+                        </g>
+                      ))}
+
+                      {chartGeometry.uniqueDates.map((d) => (
+                        <text
+                          key={d}
+                          x={chartGeometry.xForDate(d)}
+                          y={chartGeometry.height - 12}
+                          textAnchor="middle"
+                          fill="var(--text-muted)"
+                          fontSize="11"
+                        >
+                          {d.slice(5)}
+                        </text>
+                      ))}
+
+                      {BIG3_ORDER.map((ex) => {
+                        const pts = chartGeometry.linesByExercise[ex];
+                        if (pts.length === 0) return null;
+                        const color = EXERCISE_COLORS[ex];
+                        const pathD = pts
+                          .map((item, idx) => `${idx === 0 ? "M" : "L"} ${item.x} ${item.y}`)
+                          .join(" ");
+
+                        return (
+                          <g key={ex}>
+                            {pts.length > 1 && (
+                              <path
+                                d={pathD}
+                                fill="none"
+                                stroke={color}
+                                strokeWidth="2.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            )}
+                            {pts.map((item) => {
+                              const isHovered =
+                                hoveredPoint?.date === item.point.date &&
+                                hoveredPoint?.exercise === item.point.exercise;
+                              return (
+                                <g
+                                  key={`${ex}-${item.point.date}`}
+                                  style={{ cursor: "pointer" }}
+                                  onMouseEnter={() => setHoveredPoint(item.point)}
+                                  onClick={() => setHoveredPoint(item.point)}
+                                >
+                                  <circle
+                                    cx={item.x}
+                                    cy={item.y}
+                                    r={isHovered ? 7 : 5}
+                                    fill={color}
+                                    stroke="var(--bg-surface)"
+                                    strokeWidth="2"
+                                  />
+                                </g>
+                              );
+                            })}
                           </g>
                         );
                       })}
-                    </g>
-                  );
-                })}
-              </svg>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* FitTrack 28-Day Activity Heatmap & Personal Records (PR) */}
-      <section className="gymai-card" style={{ marginBottom: 24 }}>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            marginBottom: 16,
-          }}
-        >
-          <div>
-            <div
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                color: "var(--brand-orange)",
-                marginBottom: 4,
-              }}
-            >
-              FitTrack Activity &amp; PRs · Tổng khối lượng: {formatViKg(fittrackSummary.totalTonnage)}
-            </div>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
-              Nhịp độ tập luyện 28 ngày &amp; Kỷ lục cá nhân (PR)
-            </h2>
-          </div>
-
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <span className="gymai-chip gymai-chip--warning tabular-nums">
-              Calo MET ước tính: {fittrackSummary.estimatedMetCalories.toLocaleString("vi-VN")} kcal
-            </span>
-            <span className="gymai-chip gymai-chip--success tabular-nums">
-              {fittrackSummary.activeDaysCount} ngày có buổi tập
-            </span>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(14, minmax(0, 1fr))",
-            gap: 6,
-            marginBottom: 18,
-          }}
-          aria-label="Lịch nhiệt hoạt động 28 ngày"
-        >
-          {fittrackSummary.days.map((day) => {
-            const active = day.count > 0;
-            return (
-              <div
-                key={day.date}
-                title={`${day.date}: ${active ? `${day.count} bài · ${day.volume} kg` : "Nghỉ ngơi"}`}
-                style={{
-                  height: 28,
-                  borderRadius: 6,
-                  background: active ? "var(--brand-orange)" : "var(--bg-elevated)",
-                  opacity: active ? (day.volume >= 1500 ? 1 : 0.72) : 0.55,
-                  border: "1px solid var(--border-subtle)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 10,
-                  fontWeight: 600,
-                  color: active ? "#ffffff" : "var(--text-muted)",
-                }}
-              >
-                {day.date.slice(8)}
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="gymai-kpi-grid">
-          {BIG3_ORDER.map((ex) => {
-            const s = data?.summaryByExercise?.[ex];
-            return (
-              <div
-                key={ex}
-                style={{
-                  padding: 14,
-                  borderRadius: 12,
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border-subtle)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
-                    Kỷ lục tạ đỉnh · {EXERCISE_LABELS[ex]}
-                  </div>
-                  <div className="tabular-nums" style={{ fontSize: 18, fontWeight: 600, marginTop: 2 }}>
-                    {s?.bestWeightKg ? formatViKg(s.bestWeightKg) : "—"}
+                    </svg>
                   </div>
                 </div>
-                <span className="gymai-chip gymai-chip--warning tabular-nums">
-                  PR 1RM: {s?.current1Rm ? formatViKg(s.current1Rm) : "—"}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+              )}
+            </SectionCard>
 
-      {/* Detailed Milestones Table */}
-      {visibleSeries.length > 0 && (
-        <section className="gymai-card">
-          <h2 style={{ margin: "0 0 14px", fontSize: 18, fontWeight: 600 }}>
-            Chi tiết các mốc 1RM theo buổi
-          </h2>
-          <div className="gymai-table-wrap">
-            <table className="gymai-table">
-              <thead>
-                <tr>
-                  <th>Ngày tập</th>
-                  <th>Bài tập</th>
-                  <th>Mức tạ đỉnh</th>
-                  <th>Tổng khối lượng</th>
-                  <th>RPE TB</th>
-                  <th>1RM Epley</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...visibleSeries].reverse().map((row) => (
-                  <tr key={`${row.date}-${row.exercise}`}>
-                    <td className="tabular-nums">{row.date}</td>
-                    <td style={{ fontWeight: 600 }}>{EXERCISE_LABELS[row.exercise]}</td>
-                    <td className="tabular-nums">{formatViKg(row.topWeightKg)}</td>
-                    <td className="tabular-nums">{formatViKg(row.totalVolumeKg)}</td>
-                    <td className="tabular-nums">RPE {row.avgRpe}/10</td>
-                    <td
-                      className="tabular-nums"
-                      style={{ fontWeight: 600, color: "var(--brand-orange-light)" }}
-                    >
-                      {formatViKg(row.estimated1Rm)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {visibleSeries.length > 0 && (
+              <SectionCard
+                title={isEn ? "1RM Session Milestones" : "Chi tiết các mốc 1RM theo buổi"}
+              >
+                <div className="gymai-table-wrap">
+                  <table className="gymai-table">
+                    <thead>
+                      <tr>
+                        <th>{isEn ? "Date" : "Ngày tập"}</th>
+                        <th>{isEn ? "Exercise" : "Bài tập"}</th>
+                        <th>{isEn ? "Top Weight" : "Mức tạ đỉnh"}</th>
+                        <th>{isEn ? "Total Volume" : "Tổng khối lượng"}</th>
+                        <th>{isEn ? "Avg RPE" : "RPE TB"}</th>
+                        <th>{isEn ? "Epley 1RM" : "1RM Epley"}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...visibleSeries].reverse().map((row) => (
+                        <tr key={`${row.date}-${row.exercise}`}>
+                          <td className="tabular-nums">{row.date}</td>
+                          <td style={{ fontWeight: 600 }}>{labelForExercise(row.exercise)}</td>
+                          <td className="tabular-nums">{formatViKg(row.topWeightKg)}</td>
+                          <td className="tabular-nums">{formatViKg(row.totalVolumeKg)}</td>
+                          <td className="tabular-nums">RPE {row.avgRpe}/10</td>
+                          <td className="tabular-nums" style={{ fontWeight: 600, color: "var(--gf-accent)" }}>
+                            {formatViKg(row.estimated1Rm)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </SectionCard>
+            )}
           </div>
-        </section>
-      )}
-    
-      <div style={{ marginTop: 20 }}><AsianBodyMetricsCard /></div>
-    
-      <div style={{ marginTop: 20 }}><ProgressExportBar /></div>
+        )}
 
-      <div style={{ marginTop: 20 }}><MemberProgressWorkspace /></div>
+        {tab === "ACTIVITY" && (
+          <SectionCard
+            title={isEn ? "28-Day Training Consistency & PRs" : "Nhịp độ tập luyện 28 ngày & Kỷ lục cá nhân (PR)"}
+            subtitle={
+              isEn
+                ? `Total logged tonnage: ${formatViKg(activitySummary.totalTonnage)}`
+                : `Tổng khối lượng đã ghi nhận: ${formatViKg(activitySummary.totalTonnage)}`
+            }
+            actions={
+              <div className="gf-inline-row">
+                <StatusBadge tone="warn" dot={false}>
+                  {isEn ? "Est. MET" : "Calo MET"}:{" "}
+                  {activitySummary.estimatedMetCalories.toLocaleString(isEn ? "en-US" : "vi-VN")} kcal
+                </StatusBadge>
+                <StatusBadge tone="ok" dot={false}>
+                  {activitySummary.activeDaysCount} {isEn ? "active days" : "ngày có buổi tập"}
+                </StatusBadge>
+              </div>
+            }
+          >
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(14, minmax(0, 1fr))",
+                gap: 6,
+              }}
+              aria-label={isEn ? "28-day activity heatmap" : "Lịch nhiệt hoạt động 28 ngày"}
+            >
+              {activitySummary.days.map((day) => {
+                const active = day.count > 0;
+                return (
+                  <div
+                    key={day.date}
+                    title={`${day.date}: ${
+                      active
+                        ? `${day.count} ${isEn ? "lifts" : "bài"} · ${day.volume} kg`
+                        : isEn ? "Rest day" : "Nghỉ ngơi"
+                    }`}
+                    style={{
+                      height: 28,
+                      borderRadius: 6,
+                      background: active ? "var(--gf-accent-solid)" : "var(--bg-canvas)",
+                      opacity: active ? (day.volume >= 1500 ? 1 : 0.72) : 0.65,
+                      border: "1px solid var(--border-subtle)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 10,
+                      fontWeight: 600,
+                      color: active ? "#ffffff" : "var(--text-muted)",
+                    }}
+                  >
+                    {day.date.slice(8)}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="gf-bento-grid">
+              {BIG3_ORDER.map((ex) => {
+                const s = data?.summaryByExercise?.[ex];
+                return (
+                  <StatTile
+                    key={ex}
+                    label={`${isEn ? "Best Top Weight" : "Kỷ lục tạ đỉnh"} · ${labelForExercise(ex)}`}
+                    value={s?.bestWeightKg ? formatViKg(s.bestWeightKg) : "—"}
+                    hint={s?.current1Rm ? `PR 1RM ${formatViKg(s.current1Rm)}` : undefined}
+                    tone="accent"
+                  />
+                );
+              })}
+            </div>
+          </SectionCard>
+        )}
+
+        {tab === "BODY" && <BodyMetricsTrackerCard />}
+
+        {tab === "READINESS" && <DailyReadinessCard />}
+      </div>
     </AppShell>
   );
 }

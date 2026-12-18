@@ -1,16 +1,20 @@
 package com.gymai.modules.common;
 
 import com.gymai.modules.auditexplorer.SystemAuditEventRepository;
+import com.gymai.modules.user.Role;
 import com.gymai.modules.user.User;
 import com.gymai.modules.user.UserRepository;
+import com.gymai.modules.user.UserStatus;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
 import java.util.List;
 
 @Service
 public class UserDirectoryService {
+
+    private static final int MAX_MEMBER_OPTIONS = 200;
 
     private final UserRepository userRepository;
     private final SystemAuditEventRepository auditRepository;
@@ -25,41 +29,38 @@ public class UserDirectoryService {
 
     @Transactional(readOnly = true)
     public List<UserDirectoryDtos.MemberOption> listMemberOptions(String query) {
-        String q = query == null ? "" : query.trim().toLowerCase();
-        return userRepository.findAll()
+        String q = query == null ? "" : query.trim();
+        Long numericId = parseLongOrNull(q);
+        return userRepository
+                .searchByRole(Role.MEMBER, q, numericId, PageRequest.of(0, MAX_MEMBER_OPTIONS))
+                .getContent()
                 .stream()
-                .filter(u -> "MEMBER".equals(UserDirectoryMapper.extractRole(u)))
                 .map(this::toMemberOption)
-                .filter(opt -> q.isEmpty()
-                        || opt.fullName().toLowerCase().contains(q)
-                        || opt.email().toLowerCase().contains(q)
-                        || String.valueOf(opt.id()).equals(q))
-                .sorted(Comparator.comparing(UserDirectoryDtos.MemberOption::fullName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public UserDirectoryDtos.AdminOverviewResponse getAdminOverview() {
-        List<User> users = userRepository.findAll();
         long members = 0;
         long trainers = 0;
         long admins = 0;
-        long active = 0;
 
-        for (User u : users) {
-            String role = UserDirectoryMapper.extractRole(u);
-            if ("ADMIN".equals(role)) admins++;
-            else if ("TRAINER".equals(role)) trainers++;
-            else members++;
-
-            String status = UserDirectoryMapper.extractStatus(u);
-            if ("ACTIVE".equals(status)) {
-                active++;
+        for (Object[] row : userRepository.countUsersByRole()) {
+            if (row == null || row.length < 2 || row[0] == null || row[1] == null) {
+                continue;
             }
+            Role role = row[0] instanceof Role r ? r : Role.valueOf(String.valueOf(row[0]));
+            long count = ((Number) row[1]).longValue();
+            if (role == Role.ADMIN) admins += count;
+            else if (role == Role.TRAINER) trainers += count;
+            else members += count;
         }
 
+        long totalUsers = members + trainers + admins;
+        long active = userRepository.countByStatus(UserStatus.ACTIVE);
+
         return new UserDirectoryDtos.AdminOverviewResponse(
-                users.size(),
+                totalUsers,
                 members,
                 trainers,
                 admins,
@@ -80,5 +81,16 @@ public class UserDirectoryService {
                 UserDirectoryMapper.extractEmail(u),
                 UserDirectoryMapper.extractStatus(u)
         );
+    }
+
+    private static Long parseLongOrNull(String value) {
+        if (value == null || value.isEmpty()) {
+            return null;
+        }
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 }

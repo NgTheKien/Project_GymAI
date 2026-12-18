@@ -1,52 +1,30 @@
 package com.gymai.modules.common;
 
-import java.lang.reflect.Method;
-import java.util.Collection;
+import com.gymai.modules.user.User;
 
-/**
- * Normalizes role, status, and email values from User entities regardless of
- * whether the backing fields are Strings, Enums, or nested Role objects.
- */
 public final class UserDirectoryMapper {
 
     private UserDirectoryMapper() {}
 
-    public static String extractEmail(Object user) {
-        Object val = invokeFirstAvailable(user, "getEmail", "getUsername");
-        return val == null ? "" : String.valueOf(val).trim();
+    public static String extractEmail(User user) {
+        if (user == null || user.getEmail() == null) {
+            return "";
+        }
+        return user.getEmail().trim();
     }
 
-    public static String extractRole(Object user) {
-        Object raw = invokeFirstAvailable(user, "getRole", "getRoleCode", "getRoleName", "getRoles");
-        if (raw == null) {
+    public static String extractRole(User user) {
+        if (user == null || user.getRole() == null) {
             return "MEMBER";
         }
-        if (raw instanceof Collection<?> col) {
-            for (Object item : col) {
-                String normalized = normalizeRoleValue(item);
-                if (!normalized.isBlank()) {
-                    return normalized;
-                }
-            }
-            return "MEMBER";
-        }
-        String normalized = normalizeRoleValue(raw);
-        return normalized.isBlank() ? "MEMBER" : normalized;
+        return user.getRole().name();
     }
 
-    public static String extractStatus(Object user) {
-        Object raw = invokeFirstAvailable(user, "getStatus", "getAccountStatus");
-        if (raw != null) {
-            String s = extractEnumOrString(raw).toUpperCase();
-            if (!s.isBlank()) {
-                return s;
-            }
+    public static String extractStatus(User user) {
+        if (user == null || user.getStatus() == null) {
+            return "ACTIVE";
         }
-        Object active = invokeFirstAvailable(user, "isActive", "getActive", "isEnabled");
-        if (active instanceof Boolean b) {
-            return b ? "ACTIVE" : "INACTIVE";
-        }
-        return "ACTIVE";
+        return user.getStatus().name();
     }
 
     public static String normalizeRoleCode(String rawRole) {
@@ -61,38 +39,5 @@ public final class UserDirectoryMapper {
             return "TRAINER";
         }
         return upper;
-    }
-
-    private static String normalizeRoleValue(Object raw) {
-        if (raw == null) return "";
-        if (raw instanceof CharSequence || raw instanceof Enum<?>) {
-            return normalizeRoleCode(extractEnumOrString(raw));
-        }
-        Object nested = invokeFirstAvailable(raw, "getCode", "getName", "getAuthority", "getRole");
-        if (nested != null) {
-            return normalizeRoleCode(extractEnumOrString(nested));
-        }
-        return normalizeRoleCode(String.valueOf(raw));
-    }
-
-    private static String extractEnumOrString(Object raw) {
-        if (raw instanceof Enum<?> e) {
-            return e.name();
-        }
-        return String.valueOf(raw).trim();
-    }
-
-    private static Object invokeFirstAvailable(Object target, String... methodNames) {
-        if (target == null) return null;
-        Class<?> clazz = target.getClass();
-        for (String name : methodNames) {
-            try {
-                Method m = clazz.getMethod(name);
-                return m.invoke(target);
-            } catch (Exception ignored) {
-                // Try next candidate getter
-            }
-        }
-        return null;
     }
 }

@@ -113,4 +113,16 @@ public class KbExercise {
     public String getTechniqueSourceCode() { return techniqueSourceCode; }
     public String getThresholdSourceCode() { return thresholdSourceCode; }
     public boolean isActive() { return active; }
+
+    public void updateThresholds(Double targetAngleDeg, Double minRomDeg, Double torsoLeanMaxDeg) {
+        if (targetAngleDeg != null && targetAngleDeg >= 10.0 && targetAngleDeg <= 180.0) {
+            this.targetAngleDeg = targetAngleDeg;
+        }
+        if (minRomDeg != null && minRomDeg >= 5.0 && minRomDeg <= 180.0) {
+            this.minRomDeg = minRomDeg;
+        }
+        if (torsoLeanMaxDeg != null && torsoLeanMaxDeg >= 5.0 && torsoLeanMaxDeg <= 90.0) {
+            this.torsoLeanMaxDeg = torsoLeanMaxDeg;
+        }
+    }
 }

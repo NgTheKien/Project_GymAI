@@ -8,6 +8,8 @@ import com.gymai.modules.ai.GymAiOrchestrator;
 import com.gymai.modules.auth.AuthenticatedUser;
 import com.gymai.modules.kb.KbDtos.KbRuleBundle;
 import com.gymai.modules.kb.KbService;
+import com.gymai.modules.review.PoseReviewDtos;
+import com.gymai.modules.review.PoseReviewService;
 import com.gymai.modules.user.MemberProfile;
 import com.gymai.modules.user.MemberProfileRepository;
 import com.gymai.modules.user.Role;
@@ -41,6 +43,12 @@ public class VideoService {
     private final RepResultRepository repResultRepository;
     private final MemberProfileRepository memberProfileRepository;
     private final ObjectMapper objectMapper;
+    private PoseReviewService poseReviewService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPoseReviewService(PoseReviewService poseReviewService) {
+        this.poseReviewService = poseReviewService;
+    }
 
     public record AnalyzeVideoOutcome(VideoAnalysisResponse response, String message) {
     }
@@ -128,6 +136,7 @@ public class VideoService {
         repResultRepository.saveAll(repEntities);
 
         long flagged = repDtos.stream().filter(RepResultDto::aiFlagged).count();
+        recordPoseSessionMetric(memberId, saved.getExerciseNameVi() != null ? saved.getExerciseNameVi() : saved.getExercise().name(), repDtos, (int) flagged);
         log.info("video_analysis id={} memberId={} exerciseCode={} replay={} reps={} flagged={} status={}",
                 saved.getId(), memberId, exerciseCode, replayProfile, repDtos.size(), flagged, status);
 
@@ -200,6 +209,33 @@ public class VideoService {
                         a.getExerciseNameVi()
                 ))
                 .toList();
+    }
+
+    private void recordPoseSessionMetric(Long memberId, String exerciseLabel, List<RepResultDto> repDtos, int faultyReps) {
+        if (poseReviewService == null || repDtos == null || repDtos.isEmpty()) return;
+        try {
+            int reps = repDtos.size();
+            int score = Math.max(0, Math.min(100, (int) Math.round(((reps - faultyReps) * 100.0) / reps)));
+            String faultCodes = repDtos.stream()
+                    .filter(r -> r.faults() != null)
+                    .flatMap(r -> r.faults().stream().map(f -> f.errorType()))
+                    .distinct()
+                    .limit(6)
+                    .collect(java.util.stream.Collectors.joining(","));
+            poseReviewService.createSession(new PoseReviewDtos.CreatePoseSessionRequest(
+                    memberId,
+                    exerciseLabel,
+                    java.time.LocalDate.now(),
+                    75.0,
+                    165.0,
+                    reps,
+                    faultyReps,
+                    faultCodes.isEmpty() ? null : faultCodes,
+                    score
+            ));
+        } catch (Exception ex) {
+            log.warn("pose_session_metric_sync_failed memberId={} error={}", memberId, ex.getMessage());
+        }
     }
 
     private String toJson(Object value) {

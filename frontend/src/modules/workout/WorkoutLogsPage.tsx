@@ -1,11 +1,13 @@
 import { MemberTrainingWorkspace } from "./MemberTrainingWorkspace";
-import { MetCalorieCalculatorCard } from "./MetCalorieCalculatorCard";
+import type { WorkoutTemplateItem } from "../template/workoutTemplateApi";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
+import { useLocale } from "../../shared/i18n/LocaleContext";
+import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
 import { formatViKg } from "../auth/StrengthCalculator";
 import {
   computeEpley1Rm,
@@ -16,6 +18,8 @@ import {
   type WorkoutSessionRecord,
   type WorkoutSessionStatus,
 } from "./workoutApi";
+
+type WorkoutLogsTab = "LOGS" | "WORKSPACE";
 
 interface EditableSetRow {
   key: string;
@@ -192,6 +196,9 @@ function RestTimerCard() {
 }
 
 export function WorkoutLogsPage() {
+  const { locale } = useLocale();
+  const isEn = locale === "en";
+  const [pageTab, setPageTab] = useState<WorkoutLogsTab>("LOGS");
   const [searchParams, setSearchParams] = useSearchParams();
   const [sessionDate, setSessionDate] = useState<string>(todayIsoDate);
   const [rawText, setRawText] = useState<string>(SAMPLE_PROMPTS[0]);
@@ -480,6 +487,42 @@ export function WorkoutLogsPage() {
     return sessions.filter((s) => s.sets.some((set) => set.exercise === filterExercise));
   }, [sessions, filterExercise]);
 
+  const handleApplyTemplate = (template: WorkoutTemplateItem) => {
+    const mapExercise = (rawName: string): WorkoutExerciseCode => {
+      const lower = rawName.toLowerCase();
+      if (lower.includes("bench") || lower.includes("đẩy ngực") || lower.includes("press")) return "BENCH_PRESS";
+      if (lower.includes("deadlift") || lower.includes("kéo lưng")) return "DEADLIFT";
+      return "SQUAT";
+    };
+    const nextRows: EditableSetRow[] = [];
+    for (const ex of template.exercises) {
+      const code = mapExercise(ex.exerciseName);
+      const count = Math.max(1, Math.min(8, ex.targetSets));
+      for (let i = 0; i < count; i++) {
+        nextRows.push(
+          makeRow(
+            code,
+            String(ex.targetWeightKg),
+            String(ex.targetReps),
+            String(ex.targetRpe ?? 8)
+          )
+        );
+      }
+    }
+    if (nextRows.length > 0) {
+      setRows(nextRows);
+      setEditingSessionId(null);
+      setManualOpen(true);
+      setPageTab("LOGS");
+      setToast({
+        variant: "success",
+        message: isEn
+          ? `Applied template "${template.name}" (${nextRows.length} sets) to today's workout.`
+          : `Đã áp dụng giáo án "${template.name}" (${nextRows.length} hiệp) vào buổi tập hôm nay.`,
+      });
+    }
+  };
+
   return (
     <AppShell
       role="MEMBER"
@@ -496,6 +539,27 @@ export function WorkoutLogsPage() {
         </div>
       )}
 
+      <div className="gf-workspace">
+        <SegmentedTabs
+          active={pageTab}
+          onChange={setPageTab}
+          tabs={[
+            {
+              key: "LOGS",
+              label: isEn ? "Workout Journal" : "Nhật ký buổi tập",
+              badge: stats.totalSessions || undefined,
+            },
+            {
+              key: "WORKSPACE",
+              label: isEn ? "Templates, Timer & PT Notes" : "Giáo án mẫu, Nghỉ & Ghi chú HLV",
+            },
+          ]}
+        />
+
+        {pageTab === "WORKSPACE" ? (
+          <MemberTrainingWorkspace onApplyTemplate={handleApplyTemplate} />
+        ) : (
+        <>
       {/* Top KPI Summary */}
       <div className="gymai-kpi-grid" style={{ marginBottom: 22 }}>
         <div className="gymai-kpi-card">
@@ -1079,10 +1143,9 @@ export function WorkoutLogsPage() {
           </div>
         </div>
       )}
-    
-      <div style={{ marginTop: 20 }}><MetCalorieCalculatorCard /></div>
-
-      <div style={{ marginTop: 20 }}><MemberTrainingWorkspace /></div>
+        </>
+        )}
+      </div>
     </AppShell>
   );
 }

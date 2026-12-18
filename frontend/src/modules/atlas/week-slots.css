@@ -16,12 +16,12 @@
 .ws-slot .select.select-sm { height: 30px; padding: 0 24px 0 8px; background-position: right 8px center; font-variant-numeric: tabular-nums; }
 .ws-len { min-width: 34px; text-align: right; }
 .ws-extra { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
-@keyframes wsIn { from { opacity: 0; transform: scale(0.94); } }
+@keyframes wsIn { from { opacity: 0; transform: none; } }
 
 /* Giờ hội viên muốn tập, hiện dưới mỗi ngày ở màn ca HLV */
 .pref-chip {
   display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px;
-  font-size: 12px; font-weight: 700; border: 1px dashed var(--c, var(--line-strong)); color: var(--c, var(--muted));
+  font-size: 12px; font-weight: 600; border: 1px dashed var(--c, var(--line-strong)); color: var(--c, var(--muted));
   background: color-mix(in srgb, var(--c, transparent) 10%, transparent);
 }
 .pref-chip.ok { --c: var(--primary-bright); border-style: solid; }

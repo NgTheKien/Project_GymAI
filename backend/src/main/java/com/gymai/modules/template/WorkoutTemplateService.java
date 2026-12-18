@@ -54,6 +54,35 @@ public class WorkoutTemplateService {
             Long memberId,
             WorkoutTemplateDtos.CreateTemplateRequest req
     ) {
+        ValidatedTemplate validated = validateTemplate(req);
+        WorkoutTemplate saved = templateRepository.save(
+                new WorkoutTemplate(memberId, validated.name(), validated.splitType(), validated.description())
+        );
+        List<WorkoutTemplateExercise> savedExercises = replaceExercises(saved.getId(), req.exercises(), false);
+        return toTemplateItem(saved, savedExercises);
+    }
+
+    @Transactional
+    public Optional<WorkoutTemplateDtos.TemplateItem> updateOwned(
+            Long memberId,
+            Long templateId,
+            WorkoutTemplateDtos.CreateTemplateRequest req
+    ) {
+        ValidatedTemplate validated = validateTemplate(req);
+        Optional<WorkoutTemplate> existingOpt = templateRepository.findByIdAndMemberId(templateId, memberId);
+        if (existingOpt.isEmpty()) {
+            return Optional.empty();
+        }
+        WorkoutTemplate existing = existingOpt.get();
+        existing.updateMetadata(validated.name(), validated.splitType(), validated.description());
+        WorkoutTemplate saved = templateRepository.save(existing);
+        List<WorkoutTemplateExercise> savedExercises = replaceExercises(saved.getId(), req.exercises(), true);
+        return Optional.of(toTemplateItem(saved, savedExercises));
+    }
+
+    private record ValidatedTemplate(String name, String splitType, String description) {}
+
+    private ValidatedTemplate validateTemplate(WorkoutTemplateDtos.CreateTemplateRequest req) {
         if (req == null || req.name() == null || req.name().isBlank()) {
             throw new IllegalArgumentException("Template name is required");
         }
@@ -61,22 +90,28 @@ public class WorkoutTemplateService {
         if (cleanName.length() > 120) {
             throw new IllegalArgumentException("Template name max length is 120");
         }
-
         String split = req.splitType() == null ? "FULL_BODY" : req.splitType().trim().toUpperCase();
         if (!VALID_SPLITS.contains(split)) {
             throw new IllegalArgumentException("Invalid splitType: " + split);
         }
-
         String desc = req.description() == null || req.description().isBlank()
                 ? null
                 : req.description().trim().substring(0, Math.min(255, req.description().trim().length()));
+        return new ValidatedTemplate(cleanName, split, desc);
+    }
 
-        WorkoutTemplate saved = templateRepository.save(new WorkoutTemplate(memberId, cleanName, split, desc));
-
+    private List<WorkoutTemplateExercise> replaceExercises(
+            Long templateId,
+            List<WorkoutTemplateDtos.ExerciseInput> exercises,
+            boolean clearExisting
+    ) {
+        if (clearExisting) {
+            exerciseRepository.deleteByTemplateId(templateId);
+        }
         List<WorkoutTemplateExercise> toSave = new ArrayList<>();
-        if (req.exercises() != null) {
+        if (exercises != null) {
             int order = 0;
-            for (WorkoutTemplateDtos.ExerciseInput ex : req.exercises()) {
+            for (WorkoutTemplateDtos.ExerciseInput ex : exercises) {
                 if (ex == null || ex.exerciseName() == null || ex.exerciseName().isBlank()) continue;
                 int sets = Math.max(1, Math.min(20, ex.targetSets()));
                 int reps = Math.max(1, Math.min(100, ex.targetReps()));
@@ -87,7 +122,7 @@ public class WorkoutTemplateService {
                         : null;
 
                 toSave.add(new WorkoutTemplateExercise(
-                        saved.getId(),
+                        templateId,
                         ex.exerciseName().trim(),
                         sets,
                         reps,
@@ -98,10 +133,7 @@ public class WorkoutTemplateService {
                 ));
             }
         }
-        List<WorkoutTemplateExercise> savedExercises = toSave.isEmpty()
-                ? List.of()
-                : exerciseRepository.saveAll(toSave);
-        return toTemplateItem(saved, savedExercises);
+        return toSave.isEmpty() ? List.of() : exerciseRepository.saveAll(toSave);
     }
 
     @Transactional

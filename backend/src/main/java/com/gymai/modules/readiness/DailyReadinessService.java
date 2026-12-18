@@ -1,15 +1,18 @@
 package com.gymai.modules.readiness;
 
-import com.gymai.modules.coaching.CoachingNote;
 import com.gymai.modules.coaching.CoachingNoteRepository;
+import com.gymai.modules.user.MemberProfile;
+import com.gymai.modules.user.MemberProfileRepository;
 import com.gymai.modules.user.User;
 import com.gymai.modules.user.UserRepository;
+import com.gymai.modules.workout.WorkoutSessionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 @Service
@@ -18,15 +21,21 @@ public class DailyReadinessService {
     private final DailyReadinessRepository readinessRepository;
     private final CoachingNoteRepository coachingNoteRepository;
     private final UserRepository userRepository;
+    private final MemberProfileRepository memberProfileRepository;
+    private final WorkoutSessionRepository workoutSessionRepository;
 
     public DailyReadinessService(
             DailyReadinessRepository readinessRepository,
             CoachingNoteRepository coachingNoteRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            MemberProfileRepository memberProfileRepository,
+            WorkoutSessionRepository workoutSessionRepository
     ) {
         this.readinessRepository = readinessRepository;
         this.coachingNoteRepository = coachingNoteRepository;
         this.userRepository = userRepository;
+        this.memberProfileRepository = memberProfileRepository;
+        this.workoutSessionRepository = workoutSessionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -109,14 +118,11 @@ public class DailyReadinessService {
 
     @Transactional(readOnly = true)
     public DailyReadinessDtos.TrainerRadarResponse getTrainerRadar(Long trainerId) {
-        Map<Long, DailyReadiness> latestByMember = new LinkedHashMap<>();
-        for (DailyReadiness row : readinessRepository.findTop50ByOrderByCheckDateDescIdDesc()) {
-            latestByMember.putIfAbsent(row.getMemberId(), row);
-        }
-
-        Set<Long> memberIds = new LinkedHashSet<>(latestByMember.keySet());
-        for (CoachingNote note : coachingNoteRepository.findTop30ByTrainerIdOrderByCreatedAtDescIdDesc(trainerId)) {
-            memberIds.add(note.getMemberId());
+        Set<Long> memberIds = new LinkedHashSet<>();
+        for (MemberProfile profile : memberProfileRepository.findByTrainerId(trainerId)) {
+            if (profile != null && profile.getUserId() != null) {
+                memberIds.add(profile.getUserId());
+            }
         }
 
         if (memberIds.isEmpty()) {
@@ -126,15 +132,25 @@ public class DailyReadinessService {
             );
         }
 
-        // Batch-load unread coaching note counts (eliminates N+1)
+        Map<Long, DailyReadiness> latestByMember = new LinkedHashMap<>();
+        for (DailyReadiness row : readinessRepository.findByMemberIdInOrderByCheckDateDescIdDesc(memberIds)) {
+            latestByMember.putIfAbsent(row.getMemberId(), row);
+        }
+
         Map<Long, Integer> unreadByMember = new HashMap<>();
-        for (CoachingNote note : coachingNoteRepository.findByMemberIdIn(memberIds)) {
-            if (note.getAcknowledgedAt() == null) {
-                unreadByMember.merge(note.getMemberId(), 1, Integer::sum);
+        for (Object[] row : coachingNoteRepository.countUnreadByMemberIds(memberIds)) {
+            if (row != null && row.length >= 2 && row[0] != null && row[1] != null) {
+                unreadByMember.put(((Number) row[0]).longValue(), ((Number) row[1]).intValue());
             }
         }
 
-        // Batch-load member display names (eliminates N+1)
+        Map<Long, LocalDate> lastWorkoutByMember = new HashMap<>();
+        for (Object[] row : workoutSessionRepository.findLastSessionDateByMemberIds(memberIds)) {
+            if (row != null && row.length >= 2 && row[0] != null && row[1] instanceof LocalDate date) {
+                lastWorkoutByMember.put(((Number) row[0]).longValue(), date);
+            }
+        }
+
         Map<Long, String> memberNames = new HashMap<>();
         for (User u : userRepository.findAllById(memberIds)) {
             if (u != null && u.getId() != null && u.getFullName() != null && !u.getFullName().isBlank()) {
@@ -142,13 +158,17 @@ public class DailyReadinessService {
             }
         }
 
-        LocalDate staleCutoff = LocalDate.now().minusDays(4);
+        LocalDate today = LocalDate.now();
+        LocalDate staleCutoff = today.minusDays(4);
+        LocalDate missedWorkoutCutoff = today.minusDays(7);
         List<DailyReadinessDtos.MemberRadarItem> radarItems = new ArrayList<>();
 
         for (Long memberId : memberIds) {
             DailyReadiness latest = latestByMember.get(memberId);
             Integer score = latest != null ? latest.getReadinessScore() : null;
             LocalDate lastDate = latest != null ? latest.getCheckDate() : null;
+            LocalDate lastWorkout = lastWorkoutByMember.get(memberId);
+            long daysSinceWorkout = lastWorkout != null ? ChronoUnit.DAYS.between(lastWorkout, today) : -1;
             int unreadNotes = unreadByMember.getOrDefault(memberId, 0);
 
             String risk;
@@ -165,14 +185,19 @@ public class DailyReadinessService {
                         : unreadNotes + " unacknowledged coaching notes pending.";
             } else if ((score != null && score < 75)
                     || unreadNotes >= 1
-                    || (lastDate != null && lastDate.isBefore(staleCutoff))) {
+                    || (lastDate != null && lastDate.isBefore(staleCutoff))
+                    || (lastWorkout != null && lastWorkout.isBefore(missedWorkoutCutoff))) {
                 risk = "WATCH";
-                reasonVi = unreadNotes >= 1
-                        ? "Còn " + unreadNotes + " ghi chú HLV chưa xác nhận áp dụng."
-                        : "Phục hồi trung bình hoặc chưa cập nhật check-in gần đây.";
-                reasonEn = unreadNotes >= 1
-                        ? unreadNotes + " coaching note(s) awaiting acknowledgement."
-                        : "Moderate readiness or check-in older than 4 days.";
+                if (lastWorkout != null && lastWorkout.isBefore(missedWorkoutCutoff)) {
+                    reasonVi = "Đã " + daysSinceWorkout + " ngày chưa ghi nhật ký buổi tập mới.";
+                    reasonEn = "No workout logged for " + daysSinceWorkout + " days.";
+                } else if (unreadNotes >= 1) {
+                    reasonVi = "Còn " + unreadNotes + " ghi chú HLV chưa xác nhận áp dụng.";
+                    reasonEn = unreadNotes + " coaching note(s) awaiting acknowledgement.";
+                } else {
+                    reasonVi = "Phục hồi trung bình hoặc chưa cập nhật check-in gần đây.";
+                    reasonEn = "Moderate readiness or check-in older than 4 days.";
+                }
             } else {
                 risk = "STABLE";
                 reasonVi = "Trạng thái phục hồi ổn định, duy trì giáo án hiện tại.";

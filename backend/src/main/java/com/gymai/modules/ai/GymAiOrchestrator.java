@@ -105,6 +105,12 @@ public class GymAiOrchestrator {
     private final String apiKey;
     private final String model;
     private final List<String> models;
+    private AiCallLogRepository aiCallLogRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAiCallLogRepository(AiCallLogRepository aiCallLogRepository) {
+        this.aiCallLogRepository = aiCallLogRepository;
+    }
 
     public GymAiOrchestrator(
             RestClient.Builder restClientBuilder,
@@ -620,8 +626,12 @@ public class GymAiOrchestrator {
      * thì thử model kế tiếp. Lỗi khóa (400, 401, 403) thì dừng luôn vì đổi model không giúp được.
      */
     private String generateText(Map<String, Object> requestBody, String traceId) throws Exception {
+        long startNs = System.nanoTime();
+        String feature = traceId != null && traceId.contains("-") ? traceId.substring(0, traceId.indexOf('-')) : "ai";
         Exception last = null;
+        String lastModel = model;
         for (String candidate : models) {
+            lastModel = candidate;
             try {
                 String rawResponse = restClient.post()
                         .uri(GEMINI_URL_TEMPLATE, candidate)
@@ -632,9 +642,11 @@ public class GymAiOrchestrator {
                         .body(String.class);
                 String text = extractGeminiText(rawResponse);
                 if (text != null && !text.isBlank()) {
-                    if (!candidate.equals(model)) {
+                    boolean usedFallback = !candidate.equals(model);
+                    if (usedFallback) {
                         log.info("ai_model_fallback traceId={} model={}", traceId, candidate);
                     }
+                    recordTelemetry(feature, candidate, elapsedMs(startNs), "SUCCESS", usedFallback);
                     return text;
                 }
                 last = new IllegalStateException("Gemini model " + candidate + " trả về nội dung rỗng");
@@ -651,7 +663,23 @@ public class GymAiOrchestrator {
                 log.warn("ai_model_error traceId={} model={} error={}", traceId, candidate, ex.getClass().getSimpleName());
             }
         }
+        recordTelemetry(feature, lastModel, elapsedMs(startNs), "FALLBACK", true);
         throw last != null ? last : new IllegalStateException("Không có model Gemini nào được cấu hình");
+    }
+
+    private void recordTelemetry(String feature, String modelUsed, long latencyMs, String status, boolean fallbackUsed) {
+        if (aiCallLogRepository == null) return;
+        try {
+            aiCallLogRepository.save(new AiCallLog(
+                    feature,
+                    modelUsed,
+                    (int) Math.min(Integer.MAX_VALUE, Math.max(0L, latencyMs)),
+                    status,
+                    fallbackUsed
+            ));
+        } catch (Exception ex) {
+            log.warn("ai_telemetry_save_failed feature={} error={}", feature, ex.getMessage());
+        }
     }
 
     private String buildVideoUserPrompt(ExerciseType exercise, List<RepResultDto> reps) {

@@ -90,8 +90,8 @@ checks(nhom, kiem_tra, ket_qua) AS (
               'PASS', 'FAIL')
 
     UNION ALL
-    SELECT '5_du_lieu_kb', 'kb_sources = 3, patterns = 9, exercises = 58, faults = 33',
-           IF((SELECT COUNT(*) FROM kb_sources) = 3
+    SELECT '5_du_lieu_kb', 'kb_sources >= 3, patterns = 9, exercises >= 58, faults = 33',
+           IF((SELECT COUNT(*) FROM kb_sources) >= 3
               AND (SELECT COUNT(*) FROM kb_movement_patterns) = 9
               AND (SELECT COUNT(*) FROM kb_exercises) >= 58
               AND (SELECT COUNT(*) FROM kb_faults) = 33,

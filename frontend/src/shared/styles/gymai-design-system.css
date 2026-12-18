@@ -1,13 +1,22 @@
 /* GymAI Unified Design System (GymFlow Minimal Precision Aesthetic) */
 :root {
-  --gf-accent: #0f766e;
-  --gf-ok: #0f766e;
-  --gf-warn: #b45309;
-  --gf-danger: #dc2626;
+  --gf-accent: #14b8a6;
+  --gf-accent-solid: #0f766e;
+  --gf-ok: var(--status-success, #4ade80);
+  --gf-warn: var(--status-warning, #fbbf24);
+  --gf-danger: var(--status-danger, #f87171);
   --gf-radius-card: 12px;
   --gf-radius-ctrl: 8px;
   --gf-radius-pill: 999px;
   --gf-ease: 180ms ease-out;
+}
+
+:root[data-theme="light"] {
+  --gf-accent: #0f766e;
+  --gf-accent-solid: #0f766e;
+  --gf-ok: #0f766e;
+  --gf-warn: var(--status-warning, #b45309);
+  --gf-danger: var(--status-danger, #b91c1c);
 }
 
 .gf-workspace {
@@ -24,8 +33,8 @@
 
 /* Section Card */
 .gf-card {
-  background: var(--bg-surface, #ffffff);
-  border: 1px solid var(--border-subtle, #e5e7eb);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--gf-radius-card);
   padding: 20px;
   display: flex;
@@ -47,7 +56,7 @@
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.01em;
-  color: var(--text-primary, #111827);
+  color: var(--text-primary);
 }
 
 .gf-card__sub {
@@ -55,7 +64,7 @@
   font-size: 13px;
   font-weight: 400;
   line-height: 1.45;
-  color: var(--text-secondary, #4b5563);
+  color: var(--text-secondary);
 }
 
 .gf-card__actions {
@@ -75,8 +84,8 @@
 .gf-stat {
   padding: 14px 16px;
   border-radius: 10px;
-  border: 1px solid var(--border-subtle, #e5e7eb);
-  background: var(--bg-canvas, #f6f8fa);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -86,7 +95,7 @@
 .gf-stat__label {
   font-size: 12px;
   font-weight: 500;
-  color: var(--text-muted, #6b7280);
+  color: var(--text-muted);
 }
 
 .gf-stat__row {
@@ -100,14 +109,14 @@
   font-size: 20px;
   font-weight: 600;
   line-height: 1.2;
-  color: var(--text-primary, #111827);
+  color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
 .gf-stat__hint {
   font-size: 12px;
   font-weight: 400;
-  color: var(--text-secondary, #4b5563);
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -131,8 +140,8 @@
   gap: 4px;
   padding: 4px;
   border-radius: 10px;
-  border: 1px solid var(--border-subtle, #e5e7eb);
-  background: var(--bg-canvas, #f6f8fa);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
   max-width: 100%;
   overflow-x: auto;
 }
@@ -146,7 +155,7 @@
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
-  color: var(--text-secondary, #4b5563);
+  color: var(--text-secondary);
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
@@ -155,14 +164,14 @@
 }
 
 .gf-tab:hover {
-  color: var(--text-primary, #111827);
+  color: var(--text-primary);
 }
 
 .gf-tab.is-active {
-  background: var(--bg-surface, #ffffff);
-  color: var(--text-primary, #111827);
+  background: var(--bg-surface);
+  color: var(--text-primary);
   font-weight: 600;
-  border-color: var(--border-subtle, #e5e7eb);
+  border-color: var(--border-subtle);
 }
 
 .gf-tab__badge {
@@ -190,9 +199,9 @@
   font-size: 12px;
   font-weight: 500;
   line-height: 1.35;
-  border: 1px solid var(--border-subtle, #e5e7eb);
-  color: var(--text-secondary, #4b5563);
-  background: var(--bg-canvas, #f6f8fa);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  background: var(--bg-canvas);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -238,9 +247,9 @@
   min-height: 36px;
   padding: 0 14px;
   border-radius: var(--gf-radius-ctrl);
-  border: 1px solid var(--border-subtle, #e5e7eb);
-  background: var(--bg-surface, #ffffff);
-  color: var(--text-primary, #111827);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -248,7 +257,7 @@
 }
 
 .gf-btn:hover:not(:disabled) {
-  background: var(--bg-canvas, #f6f8fa);
+  background: var(--bg-canvas);
 }
 
 .gf-btn:disabled {
@@ -257,13 +266,13 @@
 }
 
 .gf-btn--primary {
-  background: var(--gf-accent);
-  border-color: var(--gf-accent);
+  background: var(--gf-accent-solid);
+  border-color: var(--gf-accent-solid);
   color: #ffffff;
 }
 
 .gf-btn--primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--gf-accent) 88%, #000000);
+  background: color-mix(in srgb, var(--gf-accent-solid) 86%, #000000);
 }
 
 .gf-btn--sm {
@@ -295,7 +304,7 @@
 .gf-field__label {
   font-size: 12px;
   font-weight: 500;
-  color: var(--text-muted, #6b7280);
+  color: var(--text-muted);
 }
 
 .gf-inline-row {
@@ -305,18 +314,30 @@
   flex-wrap: wrap;
 }
 
+.gf-inline-row--between {
+  justify-content: space-between;
+}
+
+.gf-inline-row--end {
+  justify-content: flex-end;
+}
+
+.gf-card .gymai-table td {
+  font-variant-numeric: tabular-nums;
+}
+
 .gf-callout {
   padding: 12px 14px;
   border-radius: 10px;
-  border: 1px solid var(--border-subtle, #e5e7eb);
-  background: var(--bg-canvas, #f6f8fa);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
   font-size: 13px;
   line-height: 1.5;
-  color: var(--text-secondary, #4b5563);
+  color: var(--text-secondary);
 }
 
 .gf-callout strong {
-  color: var(--text-primary, #111827);
+  color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -331,7 +352,7 @@
 .gf-empty {
   padding: 20px 16px;
   border-radius: 10px;
-  border: 1px dashed var(--border-subtle, #d1d5db);
+  border: 1px dashed var(--border-subtle);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -342,21 +363,21 @@
   margin: 0;
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-primary, #111827);
+  color: var(--text-primary);
 }
 
 .gf-empty__desc {
   margin: 0;
   font-size: 13px;
-  color: var(--text-muted, #6b7280);
+  color: var(--text-muted);
 }
 
 /* Chart Box & Dual Compare */
 .gf-chart-box {
   padding: 14px 16px;
   border-radius: 10px;
-  border: 1px solid var(--border-subtle, #e5e7eb);
-  background: var(--bg-canvas, #f6f8fa);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -369,7 +390,7 @@
   gap: 8px;
   font-size: 12px;
   font-weight: 500;
-  color: var(--text-muted, #6b7280);
+  color: var(--text-muted);
 }
 
 .gf-compare-grid {
@@ -381,8 +402,8 @@
 .gf-compare-col {
   padding: 16px;
   border-radius: 10px;
-  border: 1px solid var(--border-subtle, #e5e7eb);
-  background: var(--bg-canvas, #f6f8fa);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -392,7 +413,7 @@
   width: 100%;
   height: 6px;
   border-radius: var(--gf-radius-pill);
-  background: var(--border-subtle, #e5e7eb);
+  background: var(--border-subtle);
   overflow: hidden;
 }
 
@@ -407,8 +428,8 @@
 .gf-note-card {
   padding: 14px 16px;
   border-radius: 10px;
-  border: 1px solid var(--border-subtle, #e5e7eb);
-  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -426,13 +447,13 @@
   align-items: center;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid var(--border-subtle, #e5e7eb);
-  background: var(--bg-canvas, #f6f8fa);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
 }
 
 .gf-divider-top {
   padding-top: 16px;
-  border-top: 1px solid var(--border-subtle, #e5e7eb);
+  border-top: 1px solid var(--border-subtle);
 }
 
 /* Sticky Rest Timer Pill (Bottom-left to never overlap Bottom-right AI Assistant) */
@@ -444,8 +465,8 @@
   min-width: 248px;
   padding: 10px 14px;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--gf-accent) 40%, var(--border-subtle, #e5e7eb));
-  background: var(--bg-surface, #ffffff);
+  border: 1px solid color-mix(in srgb, var(--gf-accent) 40%, var(--border-subtle));
+  background: var(--bg-surface);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -465,9 +486,66 @@
   font-variant-numeric: tabular-nums;
 }
 
+.gf-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* Legacy compact metric & pill helpers (consolidated from member-complete-ux.css) */
+.gf-role-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.gf-role-metric {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+
+.gf-role-metric__label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.gf-role-metric__val {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gf-pill-btn {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--gf-ease), border-color var(--gf-ease), color var(--gf-ease);
+}
+
+.gf-pill-btn.is-selected {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--gf-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--gf-accent) 40%, transparent);
+  color: var(--gf-accent);
+}
+
 @media (max-width: 768px) {
   .gf-card {
     padding: 16px;
+  }
+  .gf-two-col {
+    grid-template-columns: 1fr;
   }
   .gf-ex-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));

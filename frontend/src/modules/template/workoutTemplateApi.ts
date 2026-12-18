@@ -59,6 +59,29 @@ export const workoutTemplateApi = {
     return res.data ?? null;
   },
 
+  async update(
+    id: number,
+    payload: {
+      name: string;
+      splitType: SplitType;
+      description?: string;
+      exercises: Array<{
+        exerciseName: string;
+        targetSets: number;
+        targetReps: number;
+        targetWeightKg: number;
+        targetRpe?: number | null;
+        restSeconds: number;
+      }>;
+    }
+  ): Promise<WorkoutTemplateItem | null> {
+    const res = await apiRequest<WorkoutTemplateItem>(`/api/v1/member/workout-templates/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    return res.data ?? null;
+  },
+
   async remove(id: number): Promise<boolean> {
     try {
       await apiRequest(`/api/v1/member/workout-templates/${id}`, { method: "DELETE" });
