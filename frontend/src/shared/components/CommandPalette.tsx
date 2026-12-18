@@ -53,6 +53,7 @@ export function buildCommandItems({
 }: BuildCommandItemsParams): CommandItem[] {
   const isEn = locale === "en";
   const gNav = isEn ? "Navigation" : "Điều hướng";
+  const gEx = isEn ? "Exercises (Atlas)" : "Bài tập (Atlas)";
   const gTheme = isEn ? "Appearance" : "Giao diện";
   const gAccount = isEn ? "Account" : "Tài khoản";
 
@@ -65,10 +66,74 @@ export function buildCommandItems({
       shortcut: "/",
       action: () => onNavigate("/"),
     },
+    {
+      id: "nav-atlas",
+      label: isEn ? "Exercise Atlas" : "Kho bài tập Atlas",
+      keywords: "atlas bai tap exercises equipment /atlas",
+      group: gNav,
+      shortcut: "/atlas",
+      action: () => onNavigate("/atlas"),
+    },
+    {
+      id: "ex-squat",
+      label: "Squat — Back Squat",
+      keywords: "squat dui mong legs",
+      group: gEx,
+      shortcut: "Big-3",
+      action: () => onNavigate("/atlas?tab=EXERCISES"),
+    },
+    {
+      id: "ex-bench",
+      label: "Bench Press",
+      keywords: "bench press day nguc chest",
+      group: gEx,
+      shortcut: "Big-3",
+      action: () => onNavigate("/atlas?tab=EXERCISES"),
+    },
+    {
+      id: "ex-deadlift",
+      label: "Deadlift",
+      keywords: "deadlift keo ta lung sau back",
+      group: gEx,
+      shortcut: "Big-3",
+      action: () => onNavigate("/atlas?tab=EXERCISES"),
+    },
   ];
 
   if (role === "MEMBER") {
     items.push(
+      {
+        id: "nav-member-logs",
+        label: isEn ? "Workout Logs" : "Nhật ký tập luyện",
+        keywords: "nhat ky tap workout logs 1rm /app/logs",
+        group: gNav,
+        shortcut: "/app/logs",
+        action: () => onNavigate("/app/logs"),
+      },
+      {
+        id: "nav-member-progress",
+        label: isEn ? "1RM Progress & Readiness" : "Tiến độ 1RM & Phục hồi",
+        keywords: "tien do progress 1rm readiness /app/progress",
+        group: gNav,
+        shortcut: "/app/progress",
+        action: () => onNavigate("/app/progress"),
+      },
+      {
+        id: "nav-member-alerts",
+        label: isEn ? "Training Alerts" : "Cảnh báo tập luyện",
+        keywords: "canh bao alerts /app/alerts",
+        group: gNav,
+        shortcut: "/app/alerts",
+        action: () => onNavigate("/app/alerts"),
+      },
+      {
+        id: "nav-member-community",
+        label: isEn ? "Community" : "Cộng đồng",
+        keywords: "cong dong community /app/community",
+        group: gNav,
+        shortcut: "/app/community",
+        action: () => onNavigate("/app/community"),
+      },
       {
         id: "nav-member-profile",
         label: isEn ? "My Profile" : "Hồ sơ & Trung tâm",
@@ -104,8 +169,53 @@ export function buildCommandItems({
     );
   }
 
+  if (role === "TRAINER") {
+    items.push(
+      {
+        id: "nav-pt-dashboard",
+        label: isEn ? "Trainer Overview" : "Tổng quan HLV",
+        keywords: "pt trainer dashboard /pt/dashboard",
+        group: gNav,
+        shortcut: "/pt/dashboard",
+        action: () => onNavigate("/pt/dashboard"),
+      },
+      {
+        id: "nav-pt-members",
+        label: isEn ? "Assigned Members" : "Hội viên phụ trách",
+        keywords: "members hoi vien pt /pt/members",
+        group: gNav,
+        shortcut: "/pt/members",
+        action: () => onNavigate("/pt/members"),
+      },
+      {
+        id: "nav-pt-reviews",
+        label: isEn ? "Technique Reviews" : "Duyệt kỹ thuật",
+        keywords: "reviews duyet ky thuat /pt/reviews",
+        group: gNav,
+        shortcut: "/pt/reviews",
+        action: () => onNavigate("/pt/reviews"),
+      },
+      {
+        id: "nav-pt-labels",
+        label: isEn ? "Blind Labeling" : "Gắn nhãn ẩn danh",
+        keywords: "labels gan nhan /pt/labels",
+        group: gNav,
+        shortcut: "/pt/labels",
+        action: () => onNavigate("/pt/labels"),
+      }
+    );
+  }
+
   if (role === "ADMIN") {
     items.push(
+      {
+        id: "nav-admin-dashboard",
+        label: isEn ? "System Overview" : "Tổng quan hệ thống",
+        keywords: "admin overview dashboard /admin/dashboard",
+        group: gNav,
+        shortcut: "/admin/dashboard",
+        action: () => onNavigate("/admin/dashboard"),
+      },
       {
         id: "nav-admin-users",
         label: isEn ? "User Management" : "Quản lý tài khoản",
@@ -113,6 +223,14 @@ export function buildCommandItems({
         group: gNav,
         shortcut: "/admin/users",
         action: () => onNavigate("/admin/users"),
+      },
+      {
+        id: "nav-admin-assignments",
+        label: isEn ? "PT Assignments" : "Phân công PT",
+        keywords: "assign phan cong pt /admin/assignments",
+        group: gNav,
+        shortcut: "/admin/assignments",
+        action: () => onNavigate("/admin/assignments"),
       },
       {
         id: "nav-admin-kb",

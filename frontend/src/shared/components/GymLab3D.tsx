@@ -188,11 +188,11 @@ function TrackedBarbell({ lWrist, rWrist }: { lWrist: Vec3; rWrist: Vec3 }) {
         <group key={offsetY} position={[0, offsetY, 0]}>
           <mesh castShadow receiveShadow>
             <cylinderGeometry args={[0.215, 0.215, 0.048, 28]} />
-            <meshStandardMaterial color="#18191D" roughness={0.86} metalness={0.08} />
+            <meshStandardMaterial color="#23262E" roughness={0.82} metalness={0.1} />
           </mesh>
           <mesh position={[0, offsetY > 0 ? 0.055 : -0.055, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[0.185, 0.185, 0.036, 24]} />
-            <meshStandardMaterial color="#23262C" roughness={0.82} metalness={0.1} />
+            <meshStandardMaterial color="#2E323C" roughness={0.78} metalness={0.12} />
           </mesh>
           {/* Steel collar */}
           <mesh position={[0, offsetY > 0 ? 0.095 : -0.095, 0]}>
@@ -209,19 +209,19 @@ function TrackedBarbell({ lWrist, rWrist }: { lWrist: Vec3; rWrist: Vec3 }) {
 function GymStudioEnvironment({ exercise }: { exercise: StudioExercise }) {
   return (
     <group>
-      {/* Matte rubber gym floor */}
+      {/* Matte rubber gym floor (Graphite #181A1F for clear silhouette separation) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[14, 14]} />
-        <meshStandardMaterial color="#101114" roughness={0.94} metalness={0.04} />
+        <meshStandardMaterial color="#181A1F" roughness={0.92} metalness={0.05} />
       </mesh>
 
       {/* Subtle calibration distance grid */}
-      <gridHelper args={[10, 20, "#262930", "#181A1F"]} position={[0, 0.002, 0]} />
+      <gridHelper args={[10, 20, "#343945", "#232730"]} position={[0, 0.002, 0]} />
 
       {/* Lifting platform mat */}
       <mesh position={[0, 0.008, 0]} receiveShadow>
         <boxGeometry args={[2.5, 0.016, 2.0]} />
-        <meshStandardMaterial color="#15171B" roughness={0.9} metalness={0.05} />
+        <meshStandardMaterial color="#22252D" roughness={0.88} metalness={0.06} />
       </mesh>
 
       {/* Matte steel Squat Rack (for Squat & Bench) */}
@@ -236,23 +236,23 @@ function GymStudioEnvironment({ exercise }: { exercise: StudioExercise }) {
           ].map((pos, idx) => (
             <mesh key={idx} position={pos as Vec3} castShadow receiveShadow>
               <boxGeometry args={[0.065, 2.24, 0.065]} />
-              <meshStandardMaterial color="#1F2228" metalness={0.55} roughness={0.58} />
+              <meshStandardMaterial color="#323742" metalness={0.52} roughness={0.46} />
             </mesh>
           ))}
           {/* Top crossbars */}
           <mesh position={[0, 2.21, -0.45]} castShadow>
             <boxGeometry args={[1.34, 0.06, 0.06]} />
-            <meshStandardMaterial color="#1F2228" metalness={0.55} roughness={0.58} />
+            <meshStandardMaterial color="#323742" metalness={0.52} roughness={0.46} />
           </mesh>
           <mesh position={[0, 2.21, 0.25]} castShadow>
             <boxGeometry args={[1.34, 0.06, 0.06]} />
-            <meshStandardMaterial color="#1F2228" metalness={0.55} roughness={0.58} />
+            <meshStandardMaterial color="#323742" metalness={0.52} roughness={0.46} />
           </mesh>
           {/* Safety spotter arms */}
           {[-0.64, 0.64].map((x) => (
             <mesh key={x} position={[x, 0.68, -0.1]} castShadow>
               <boxGeometry args={[0.05, 0.05, 0.72]} />
-              <meshStandardMaterial color="#2A2E36" metalness={0.6} roughness={0.52} />
+              <meshStandardMaterial color="#3B414E" metalness={0.55} roughness={0.44} />
             </mesh>
           ))}
         </group>
@@ -380,10 +380,10 @@ function AnatomicalLifter({
 
   const skinColor = "#C89B7B";
   const hairColor = "#1A1B1E";
-  const topColor = "#3A3D42";
-  const shortsColor = "#16181D";
-  const shoeColor = "#1C1E22";
-  const soleColor = "#2D3138";
+  const topColor = "#4B515C";
+  const shortsColor = "#252A34";
+  const shoeColor = "#2C313B";
+  const soleColor = "#3D434E";
 
   const lSleeveEnd = useMemo(() => lerpVec3(pose.lShoulder, pose.lElbow, 0.42), [pose.lShoulder, pose.lElbow]);
   const rSleeveEnd = useMemo(() => lerpVec3(pose.rShoulder, pose.rElbow, 0.42), [pose.rShoulder, pose.rElbow]);
@@ -654,11 +654,12 @@ function GymLab3DScene(props: GymLab3DProps) {
       <color attach="background" args={["#0A0A0A"]} />
       <fog attach="fog" args={["#0A0A0A", 6.5, 13]} />
 
-      {/* 3-Point Soft Studio Lighting */}
-      <ambientLight intensity={0.42} />
+      {/* 3-Point Soft Studio Lighting + Hemisphere + Boosted Rim for Silhouette Separation */}
+      <ambientLight intensity={0.48} />
+      <hemisphereLight args={["#E2E8F0", "#1E2026", 0.4]} />
       <directionalLight
         position={[3.5, 5.2, 3.8]}
-        intensity={1.55}
+        intensity={1.65}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -671,9 +672,9 @@ function GymLab3DScene(props: GymLab3DProps) {
         shadow-bias={-0.0005}
       />
       {/* Cool Fill Light */}
-      <directionalLight position={[-3.2, 2.8, 2.2]} intensity={0.55} color="#CBD5E1" />
-      {/* Subtle Rim Light separating silhouette from #0A0A0A */}
-      <directionalLight position={[0, 3.2, -3.6]} intensity={0.85} color="#E2E8F0" />
+      <directionalLight position={[-3.2, 2.8, 2.2]} intensity={0.72} color="#CBD5E1" />
+      {/* Boosted Rim Light separating silhouette from #0A0A0A */}
+      <directionalLight position={[0, 3.4, -3.6]} intensity={1.55} color="#F1F5F9" />
 
       <GymStudioEnvironment exercise={props.exercise} />
       <AnatomicalLifter

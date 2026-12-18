@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import type { UserRole } from "../../modules/auth/authApi";
 import { useAuth } from "../../modules/auth/AuthContext";
 import { LanguageToggle, useLocale, type Locale } from "../i18n/LocaleContext";
@@ -192,13 +193,66 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
+const SIDEBAR_STORAGE_KEY = "sidebar_state";
+
+function readInitialSidebarCollapsed(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const stored = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    if (stored === "collapsed") return true;
+    if (stored === "expanded") return false;
+    if (typeof document !== "undefined" && document.cookie.includes("sidebar_state=collapsed")) {
+      return true;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return false;
+}
+
+function persistSidebarCollapsed(collapsed: boolean): void {
+  const val = collapsed ? "collapsed" : "expanded";
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, val);
+    } catch {
+      // ignore storage errors
+    }
+  }
+  if (typeof document !== "undefined") {
+    document.cookie = `sidebar_state=${val}; path=/; max-age=31536000; SameSite=Lax`;
+  }
+}
+
 export function AppShell({ role, title, subtitle, headerActions, children }: AppShellProps) {
   const { user, logout } = useAuth();
   const { locale } = useLocale();
   const location = useLocation();
   const navigate = useNavigate();
+  const reduced = useReducedMotion();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [cmdkOpen, setCmdkOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialSidebarCollapsed);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      persistSidebarCollapsed(next);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const onShortcut = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        toggleSidebarCollapsed();
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
 
   const groups = ROLE_NAV_GROUPS[role];
   const flatItems = groups.flatMap((g) => g.items);
@@ -249,17 +303,42 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
 
       <div className="gymai-shell">
         <aside
-          className={`gymai-sidebar gf-sidebar ${drawerOpen ? "gymai-sidebar--open" : ""}`}
+          className={`gymai-sidebar gf-sidebar ${sidebarCollapsed && !drawerOpen ? "gf-sidebar--collapsed" : ""} ${drawerOpen ? "gymai-sidebar--open" : ""}`}
           aria-label={locale === "en" ? "Main navigation" : "Điều hướng chính"}
         >
           <div className="gf-sidebar__top">
             <div className="gf-sidebar__brand">
-              <Link to="/" onClick={() => setDrawerOpen(false)}>
-                <LogoWordmark size="sm" />
+              <Link to="/" onClick={() => setDrawerOpen(false)} aria-label="GymAI Home">
+                {sidebarCollapsed && !drawerOpen ? (
+                  <span
+                    className="inline-flex items-center justify-center rounded-lg border text-sm font-semibold"
+                    style={{
+                      width: 34,
+                      height: 34,
+                      background: "var(--btn-primary)",
+                      borderColor: "var(--btn-primary)",
+                      color: "var(--btn-primary-ink)",
+                    }}
+                  >
+                    G
+                  </span>
+                ) : (
+                  <LogoWordmark size="sm" />
+                )}
               </Link>
               <div className="gf-sidebar__tools">
                 <ThemeToggle />
                 <LanguageToggle />
+                <button
+                  type="button"
+                  onClick={toggleSidebarCollapsed}
+                  className="gymai-theme-icon-btn hidden md:inline-flex"
+                  title={locale === "en" ? "Collapse sidebar (Cmd/Ctrl+B)" : "Thu gọn thanh bên (Cmd/Ctrl+B)"}
+                  aria-label={locale === "en" ? "Toggle sidebar rail" : "Thu gọn hoặc mở rộng thanh bên"}
+                  aria-pressed={sidebarCollapsed}
+                >
+                  {sidebarCollapsed ? "→" : "←"}
+                </button>
                 {drawerOpen && (
                   <button
                     type="button"
@@ -273,6 +352,18 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
               </div>
             </div>
 
+            {sidebarCollapsed && !drawerOpen && (
+              <button
+                type="button"
+                onClick={toggleSidebarCollapsed}
+                className="gymai-theme-icon-btn hidden md:inline-flex mx-auto"
+                title={locale === "en" ? "Expand sidebar (Cmd/Ctrl+B)" : "Mở rộng thanh bên (Cmd/Ctrl+B)"}
+                aria-label={locale === "en" ? "Expand sidebar" : "Mở rộng thanh bên"}
+              >
+                →
+              </button>
+            )}
+
             <button
               type="button"
               className="gymai-sidebar__cmdk-btn gf-sidebar__cmdk"
@@ -282,41 +373,83 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
               }}
               aria-label={locale === "en" ? "Quick Search" : "Tìm nhanh"}
             >
-              <span>{locale === "en" ? "Quick Search" : "Tìm nhanh"}</span>
+              <span className="gf-sidebar__cmdk-text">{locale === "en" ? "Quick Search" : "Tìm nhanh"}</span>
               <kbd className="gymai-sidebar__cmdk-kbd">⌘K</kbd>
             </button>
 
             <nav className="gf-sidebar__nav">
-              {groups.map((group) => (
-                <div key={group.groupEn} className="gf-nav-group">
-                  <div className="gf-nav-group__label">
-                    {locale === "en" ? group.groupEn : group.groupVi}
+              {groups.map((group) => {
+                const isGroupCollapsed = Boolean(collapsedGroups[group.groupEn]);
+                return (
+                  <div key={group.groupEn} className="gf-nav-group">
+                    <button
+                      type="button"
+                      className="gf-nav-group__label w-full text-left flex items-center justify-between cursor-pointer"
+                      style={{ background: "transparent", border: "none", padding: 0 }}
+                      onClick={() =>
+                        setCollapsedGroups((prev) => ({
+                          ...prev,
+                          [group.groupEn]: !prev[group.groupEn],
+                        }))
+                      }
+                      aria-expanded={!isGroupCollapsed}
+                    >
+                      <span>{locale === "en" ? group.groupEn : group.groupVi}</span>
+                      <span aria-hidden="true" style={{ fontSize: 10 }}>
+                        {isGroupCollapsed ? "+" : "−"}
+                      </span>
+                    </button>
+                    {!isGroupCollapsed && (
+                      <div className="gf-nav-group__list">
+                        {group.items.map((item, itemIdx) => {
+                          const active = location.pathname === item.to;
+                          const text = locale === "en" ? item.labelEn : item.labelVi;
+                          return (
+                            <motion.div
+                              key={item.to}
+                              initial={reduced ? false : { opacity: 0, x: 8, filter: "blur(4px)" }}
+                              animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+                              transition={{
+                                duration: 0.22,
+                                delay: reduced ? 0 : itemIdx * 0.033,
+                                ease: [0.22, 1, 0.36, 1],
+                              }}
+                            >
+                              <Link
+                                to={item.to}
+                                title={sidebarCollapsed ? text : undefined}
+                                onClick={() => setDrawerOpen(false)}
+                                className={`gf-nav-item ${active ? "is-active" : ""}`}
+                                aria-current={active ? "page" : undefined}
+                              >
+                                {active && (
+                                  <motion.span
+                                    layoutId="gymai-sidebar-active"
+                                    className="gf-nav-item__pill"
+                                    transition={
+                                      reduced
+                                        ? { duration: 0 }
+                                        : { type: "spring", stiffness: 500, damping: 40 }
+                                    }
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                <NavIcon name={item.icon} />
+                                <span className="gf-sidebar__label">{text}</span>
+                              </Link>
+                            </motion.div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                  <div className="gf-nav-group__list">
-                    {group.items.map((item) => {
-                      const active = location.pathname === item.to;
-                      const text = locale === "en" ? item.labelEn : item.labelVi;
-                      return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          onClick={() => setDrawerOpen(false)}
-                          className={`gf-nav-item ${active ? "is-active" : ""}`}
-                          aria-current={active ? "page" : undefined}
-                        >
-                          <NavIcon name={item.icon} />
-                          <span>{text}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </nav>
           </div>
 
           <div className="gymai-profile-box gf-sidebar__footer">
-            <div>
+            <div className="gf-sidebar__footer-meta">
               <div className="gymai-profile-box__name">
                 {user?.fullName ?? (locale === "en" ? "GymAI Account" : "Tài khoản GymAI")}
               </div>
@@ -325,7 +458,8 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
               </div>
             </div>
             <Button variant="ghost" size="sm" fullWidth onClick={handleLogout}>
-              {locale === "en" ? "Log out" : "Đăng xuất"}
+              <span className="gf-sidebar__label">{locale === "en" ? "Log out" : "Đăng xuất"}</span>
+              {sidebarCollapsed && !drawerOpen && <span aria-hidden="true">↪</span>}
             </Button>
           </div>
         </aside>

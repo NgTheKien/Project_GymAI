@@ -13,6 +13,7 @@ import {
   StatusBadge,
   type SemanticTone,
 } from "../../shared/ui/GymFlowPrimitives";
+import { SegmentedMeter } from "../../shared/ui/MotionPrimitives";
 import { formatViKg } from "../auth/StrengthCalculator";
 import { BodyMetricsTrackerCard } from "../body/BodyMetricsTrackerCard";
 import { DailyReadinessCard } from "../readiness/DailyReadinessCard";
@@ -473,6 +474,79 @@ export function ProgressPage() {
                         );
                       })}
                     </svg>
+                  </div>
+                </div>
+              )}
+
+              {activitySummary.days.length > 0 && (
+                <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 16 }}>
+                  <SegmentedMeter
+                    label={isEn ? "1RM / Deload Load Zone" : "Ngưỡng tải 1RM / Deload"}
+                    valueText={
+                      data && data.big3Total1Rm > 0
+                        ? formatViKg(data.big3Total1Rm, locale)
+                        : "—"
+                    }
+                    percent={Math.min(92, Math.max(18, activitySummary.activeDaysCount * 5))}
+                    zones={[
+                      { label: isEn ? "Deload" : "Hồi phục", tone: "ok", widthPct: 40 },
+                      { label: isEn ? "Optimal" : "Tối ưu", tone: "warn", widthPct: 35 },
+                      { label: isEn ? "Peak Load" : "Quá tải", tone: "fault", widthPct: 25 },
+                    ]}
+                  />
+
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 500,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.05em",
+                        color: "var(--ink-muted)",
+                        marginBottom: 10,
+                      }}
+                    >
+                      {isEn ? "Weekly Volume Trend (4 Weeks)" : "Khối lượng tập theo tuần (4 tuần)"}
+                    </div>
+                    <div
+                      className="grid grid-cols-4 gap-3 items-end"
+                      style={{ height: 96 }}
+                    >
+                      {[0, 1, 2, 3].map((wkIdx) => {
+                        const slice = activitySummary.days.slice(wkIdx * 7, (wkIdx + 1) * 7);
+                        const wkVol = slice.reduce((s, d) => s + d.volume, 0);
+                        const maxVol = Math.max(
+                          1,
+                          ...[0, 1, 2, 3].map((i) =>
+                            activitySummary.days
+                              .slice(i * 7, (i + 1) * 7)
+                              .reduce((s, d) => s + d.volume, 0)
+                          )
+                        );
+                        const hPct = wkVol > 0 ? Math.max(18, Math.round((wkVol / maxVol) * 100)) : 12;
+                        const monoShades = ["#E5E5E5", "#C4C2BD", "#71717A", "var(--brand-primary)"];
+                        return (
+                          <div key={wkIdx} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                            <span className="tabular-nums text-[11px]" style={{ color: "var(--ink-muted)" }}>
+                              {wkVol > 0 ? `${Math.round(wkVol)}kg` : "0"}
+                            </span>
+                            <div
+                              style={{
+                                width: "100%",
+                                maxWidth: 44,
+                                height: `${hPct}%`,
+                                borderRadius: 4,
+                                background: monoShades[wkIdx],
+                                transition: "height 240ms ease",
+                              }}
+                            />
+                            <span className="tabular-nums text-[11px]" style={{ color: "var(--ink-secondary)" }}>
+                              {isEn ? `W${wkIdx + 1}` : `Tuần ${wkIdx + 1}`}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               )}

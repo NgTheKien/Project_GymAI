@@ -7,6 +7,7 @@ import type {
 } from "../../modules/video/videoApi";
 import type { CameraPresetId } from "./GymLab3D";
 import type { StudioExercise } from "./gymLab3dKinematics";
+import { SegmentedMeter } from "../ui/MotionPrimitives";
 
 const GymLab3D = lazy(() => import("./GymLab3D"));
 
@@ -756,6 +757,24 @@ export function SkeletonReplay({
           className="gymai-skeleton-replay__scrubber"
           aria-label="Thanh tua từng khung hình khung xương"
         />
+
+        <div style={{ paddingTop: 6 }}>
+          <SegmentedMeter
+            darkSurface
+            label={`Ngưỡng ${metrics.primaryLabel}`}
+            valueText={metrics.primaryValue}
+            percent={
+              selectedRep && (selectedRep.kneeValgus || selectedRep.backRounding || !selectedRep.depthOk)
+                ? 84
+                : 34
+            }
+            zones={[
+              { label: "Đạt chuẩn", tone: "ok", widthPct: 48 },
+              { label: "Cảnh báo", tone: "warn", widthPct: 26 },
+              { label: "Lỗi kỹ thuật", tone: "fault", widthPct: 26 },
+            ]}
+          />
+        </div>
       </div>
     </div>
   );

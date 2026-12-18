@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { LanguageToggle, useLocale, type Locale } from "../../shared/i18n/LocaleContext";
+import { BlurReveal } from "../../shared/ui/MotionPrimitives";
 import { InlineLogChips } from "../workout/InlineLogChips";
 import { useAuth } from "./AuthContext";
 import { EquipmentAtlasSection } from "./EquipmentAtlasSection";
@@ -131,6 +132,7 @@ export function LandingPage() {
             <LanguageToggle />
             <Link
               to={workspaceRoute}
+              data-volt-btn="true"
               className="hidden sm:inline-flex items-center justify-center text-sm font-medium rounded-md px-3.5"
               style={{
                 height: 36,
@@ -184,6 +186,7 @@ export function LandingPage() {
             ))}
             <Link
               to={workspaceRoute}
+              data-volt-btn="true"
               onClick={() => setMobileMenuOpen(false)}
               className="inline-flex items-center justify-center text-sm font-medium rounded-md px-4 py-2.5 mt-1"
               style={{
@@ -198,74 +201,113 @@ export function LandingPage() {
       </header>
 
       <main>
-        {/* Beat 1B — Pentagram Editorial Hero on Warm Bone (#F6F5F3) */}
+        {/* Beat 1B — Full-Bleed Architectural Studio Hero + Frosted Bottom-Left Card */}
         <section
           id="tong-quan"
-          className="w-full mx-auto px-6 pt-16 pb-12 md:pt-24 md:pb-16"
-          style={{ maxWidth: 1280 }}
+          className="relative w-full overflow-hidden flex items-end min-h-[78vh] mb-12 md:mb-16"
+          style={{
+            background: "var(--bg-canvas)",
+            borderBottom: "1px solid var(--border-hairline)",
+          }}
         >
-          <div style={{ maxWidth: 780 }}>
-            <h1
+          <img
+            src="/images/hero-studio-warm.jpg"
+            alt={t("Phòng tập GymAI ánh sáng tự nhiên tối giản", "Minimalist natural-light GymAI strength studio")}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(105deg, rgba(16,16,15,0.68) 0%, rgba(16,16,15,0.34) 55%, rgba(16,16,15,0.12) 100%)",
+            }}
+          />
+
+          <div className="relative z-10 w-full mx-auto px-4 sm:px-6 pt-24 pb-8 md:pb-12" style={{ maxWidth: 1280 }}>
+            <div
+              className="rounded-3xl border p-6 sm:p-8 md:p-10 backdrop-blur-md"
               style={{
-                margin: "0 0 20px",
-                fontSize: "clamp(36px, 5.2vw, 56px)",
-                fontWeight: 600,
-                lineHeight: 1.05,
-                letterSpacing: "-0.025em",
-                color: "var(--ink-primary)",
+                maxWidth: 660,
+                background: "color-mix(in srgb, var(--bg-surface) 84%, transparent)",
+                borderColor: "var(--border-strong)",
               }}
             >
-              {t(
-                "Phân tích kỹ thuật tập gym chính xác đến từng khớp.",
-                "Precision gym biomechanics down to every joint."
-              )}
-            </h1>
-
-            <p
-              style={{
-                margin: "0 0 28px",
-                fontSize: "clamp(16px, 1.5vw, 18px)",
-                lineHeight: 1.55,
-                fontWeight: 400,
-                color: "var(--ink-secondary)",
-                maxWidth: 620,
-              }}
-            >
-              {t(
-                "Chấm lỗi từng nhịp Squat, Bench Press và Deadlift ngay trên trình duyệt không tải video gốc, kết hợp nhật ký 1RM và xác nhận từ huấn luyện viên.",
-                "Score every Squat, Bench Press, and Deadlift rep locally in your browser without uploading raw video, paired with Epley 1RM tracking and coach verification."
-              )}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                to={user ? workspaceRoute : "/register"}
-                className="inline-flex items-center justify-center text-sm font-medium rounded-xl px-5"
+              <BlurReveal
+                as="h1"
+                text={t(
+                  "Phân tích kỹ thuật tập gym chính xác đến từng khớp.",
+                  "Precision gym biomechanics down to every joint."
+                )}
                 style={{
-                  height: 44,
-                  background: "var(--btn-primary)",
-                  color: "var(--btn-primary-ink)",
-                  transition: "background-color var(--ease-ui)",
-                }}
-              >
-                {user
-                  ? t("Vào không gian tập →", "Open workspace →")
-                  : t("Bắt đầu miễn phí →", "Start free →")}
-              </Link>
-
-              <a
-                href="#lab"
-                className="inline-flex items-center justify-center text-sm font-medium rounded-xl px-5 border"
-                style={{
-                  height: 44,
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-strong)",
+                  margin: "0 0 16px",
+                  fontSize: "clamp(30px, 4.4vw, 50px)",
+                  fontWeight: 600,
+                  lineHeight: 1.06,
+                  letterSpacing: "-0.025em",
                   color: "var(--ink-primary)",
-                  transition: "background-color var(--ease-ui), border-color var(--ease-ui)",
+                }}
+              />
+
+              <p
+                style={{
+                  margin: "0 0 24px",
+                  fontSize: "clamp(15px, 1.4vw, 17px)",
+                  lineHeight: 1.55,
+                  fontWeight: 400,
+                  color: "var(--ink-secondary)",
+                  maxWidth: 560,
                 }}
               >
-                {t("Xem phòng Lab 3D", "Explore 3D Lab")}
-              </a>
+                {t(
+                  "Chấm lỗi từng nhịp Squat, Bench Press và Deadlift ngay trên trình duyệt không tải video gốc, kết hợp nhật ký 1RM và xác nhận từ huấn luyện viên.",
+                  "Score every Squat, Bench Press, and Deadlift rep locally in your browser without uploading raw video, paired with Epley 1RM tracking and coach verification."
+                )}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  to={user ? workspaceRoute : "/register"}
+                  data-volt-btn="true"
+                  className="inline-flex items-center justify-center text-sm font-medium rounded-xl px-5"
+                  style={{
+                    height: 44,
+                    background: "var(--btn-primary)",
+                    color: "var(--btn-primary-ink)",
+                    transition: "background-color var(--ease-ui)",
+                  }}
+                >
+                  {user
+                    ? t("Vào không gian tập →", "Open workspace →")
+                    : t("Bắt đầu miễn phí →", "Start free →")}
+                </Link>
+
+                <a
+                  href="#lab"
+                  className="group inline-flex items-center justify-center gap-2.5 text-sm font-medium rounded-xl pl-4 pr-2.5 border"
+                  style={{
+                    height: 44,
+                    background: "var(--bg-surface)",
+                    borderColor: "var(--border-strong)",
+                    color: "var(--ink-primary)",
+                    transition: "background-color var(--ease-ui), border-color var(--ease-ui)",
+                  }}
+                >
+                  <span>{t("Xem phòng Lab 3D", "Explore 3D Lab")}</span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex items-center justify-center rounded-full border transition-transform duration-200 group-hover:translate-x-1"
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderColor: "var(--border-strong)",
+                      fontSize: 13,
+                    }}
+                  >
+                    →
+                  </span>
+                </a>
+              </div>
             </div>
           </div>
         </section>
@@ -356,7 +398,7 @@ export function LandingPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Step 1: 10s Camera Setup (Flat 2D SVG) */}
             <article
               onClick={() => selectJourneyStep(0)}
@@ -485,7 +527,7 @@ export function LandingPage() {
             {/* Step 3: Notion Live Interactive Vietnamese Log & Inline Editable Chips */}
             <article
               onClick={() => selectJourneyStep(2)}
-              className="rounded-lg border p-5 flex flex-col gap-4 cursor-pointer"
+              className="rounded-lg border p-5 flex flex-col gap-4 cursor-pointer min-w-0"
               style={{
                 background: "var(--bg-surface)",
                 borderColor: activeStep === 2 ? "var(--brand-pine)" : "var(--border-hairline)",
@@ -493,7 +535,7 @@ export function LandingPage() {
               }}
             >
               <div
-                className="rounded-md border p-3.5 flex flex-col justify-between gap-2.5"
+                className="rounded-md border p-3.5 flex flex-col justify-between gap-2.5 min-w-0"
                 style={{
                   minHeight: 140,
                   background: "var(--bg-canvas)",
@@ -509,7 +551,7 @@ export function LandingPage() {
                     selectJourneyStep(2);
                   }}
                   aria-label={t("Thử nhập câu nhật ký tập luyện", "Try typing a workout log sentence")}
-                  className="w-full rounded-md border px-2.5 py-1.5 text-xs"
+                  className="w-full min-w-0 rounded-md border px-2.5 py-1.5 text-xs"
                   style={{
                     background: "var(--bg-surface)",
                     borderColor: "var(--border-strong)",

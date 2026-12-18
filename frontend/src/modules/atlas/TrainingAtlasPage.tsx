@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
+import { CommandPalette } from "../../shared/components/CommandPalette";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { Toast } from "../../shared/components/Toast";
@@ -108,6 +109,7 @@ export function TrainingAtlasPage() {
   const [schedule, setSchedule] = useState<BrowserScheduleState>(loadSchedule);
   const [activeDay, setActiveDay] = useState<"A" | "B">("A");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [cmdkOpen, setCmdkOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const tabParam = searchParams.get("tab") as AtlasTab | null;
@@ -1350,6 +1352,16 @@ export function TrainingAtlasPage() {
             </button>
           </nav>
           <div className="gymai-landing-actions">
+            <button
+              type="button"
+              onClick={() => setCmdkOpen(true)}
+              className="gymai-btn gymai-btn--secondary gymai-btn--sm"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              aria-label="Tìm nhanh bài tập (Cmd/Ctrl+K)"
+            >
+              <span>Tìm nhanh</span>
+              <kbd className="gymai-sidebar__cmdk-kbd">⌘K</kbd>
+            </button>
             <ThemeToggle />
             <Link to="/login">
               <Button variant="primary" size="sm">
@@ -1362,6 +1374,16 @@ export function TrainingAtlasPage() {
       <main style={{ flex: 1, maxWidth: 1200, width: "100%", margin: "0 auto", padding: "32px 24px 64px" }}>
         {mainContent}
       </main>
+      <CommandPalette
+        open={cmdkOpen}
+        onOpenChange={setCmdkOpen}
+        role={user?.role ?? "MEMBER"}
+        onNavigate={(path) => {
+          setCmdkOpen(false);
+          navigate(path);
+        }}
+        onLogout={() => navigate("/login")}
+      />
     </div>
   );
 }

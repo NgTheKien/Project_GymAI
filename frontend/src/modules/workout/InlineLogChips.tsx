@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useLocale } from "../../shared/i18n/LocaleContext";
+import { SlidingNumber } from "../../shared/ui/MotionPrimitives";
 import { calculateEpley1RM, formatViKg } from "../auth/StrengthCalculator";
 import type { WorkoutExerciseCode } from "./workoutApi";
 
@@ -65,6 +66,7 @@ export function InlineLogChips({ text, onChangeText, onApplyParsed }: InlineLogC
   const reduced = useReducedMotion();
   const parsed = parseQuickWorkoutSentence(text);
   const [editingField, setEditingField] = useState<"weight" | "sets" | "reps" | null>(null);
+  const [draftValue, setDraftValue] = useState<string>("");
 
   if (!parsed) return null;
 
@@ -81,16 +83,13 @@ export function InlineLogChips({ text, onChangeText, onApplyParsed }: InlineLogC
   };
 
   return (
-    <AnimatePresence mode="popLayout">
-      <motion.div
-        key="inline-chips"
-        initial={reduced ? false : { opacity: 0, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={reduced ? undefined : { opacity: 0, y: -4 }}
-        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        className="flex flex-wrap items-center gap-2"
-        aria-label={t("Thẻ dữ liệu tách tự động (bấm để sửa nhanh)", "Auto-parsed inline chips (click to edit)")}
-      >
+    <motion.div
+      initial={reduced ? false : { opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className="flex flex-wrap items-center gap-2"
+      aria-label={t("Thẻ dữ liệu tách tự động (bấm để sửa nhanh)", "Auto-parsed inline chips (click to edit)")}
+    >
         {/* Exercise chip */}
         <span
           className="inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-medium"
@@ -111,10 +110,12 @@ export function InlineLogChips({ text, onChangeText, onApplyParsed }: InlineLogC
             max={400}
             step={2.5}
             autoFocus
-            defaultValue={parsed.weightKg}
+            value={draftValue}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => setDraftValue(e.target.value)}
             aria-label={t("Sửa mức tạ (kg)", "Edit weight (kg)")}
-            onBlur={(e) => {
-              const v = Number(e.target.value);
+            onBlur={() => {
+              const v = Number(draftValue);
               if (Number.isFinite(v) && v > 0) commitChange({ weightKg: v });
               setEditingField(null);
             }}
@@ -134,7 +135,11 @@ export function InlineLogChips({ text, onChangeText, onApplyParsed }: InlineLogC
         ) : (
           <button
             type="button"
-            onClick={() => setEditingField("weight")}
+            onClick={(e) => {
+              e.stopPropagation();
+              setDraftValue(String(parsed.weightKg));
+              setEditingField("weight");
+            }}
             title={t("Bấm để sửa mức tạ", "Click to edit weight")}
             className="tabular-nums inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer"
             style={{
@@ -156,10 +161,12 @@ export function InlineLogChips({ text, onChangeText, onApplyParsed }: InlineLogC
             max={30}
             step={1}
             autoFocus
-            defaultValue={parsed.reps}
+            value={draftValue}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => setDraftValue(e.target.value)}
             aria-label={t("Sửa số rep", "Edit reps")}
-            onBlur={(e) => {
-              const v = Number(e.target.value);
+            onBlur={() => {
+              const v = Number(draftValue);
               if (Number.isFinite(v) && v >= 1) commitChange({ reps: Math.round(v) });
               setEditingField(null);
             }}
@@ -179,7 +186,11 @@ export function InlineLogChips({ text, onChangeText, onApplyParsed }: InlineLogC
         ) : (
           <button
             type="button"
-            onClick={() => setEditingField("reps")}
+            onClick={(e) => {
+              e.stopPropagation();
+              setDraftValue(String(parsed.reps));
+              setEditingField("reps");
+            }}
             title={t("Bấm để sửa số rep", "Click to edit reps")}
             className="tabular-nums inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer"
             style={{
@@ -195,15 +206,20 @@ export function InlineLogChips({ text, onChangeText, onApplyParsed }: InlineLogC
 
         {/* Live Epley 1RM pill */}
         <span
-          className="tabular-nums inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"
+          className="tabular-nums inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
           style={{
             background: "var(--brand-pine-soft)",
             color: "var(--brand-pine)",
           }}
         >
-          1RM {formatViKg(est1Rm, locale)}
+          <span>1RM</span>
+          <SlidingNumber
+            value={est1Rm}
+            decimals={1}
+            decimalSeparator={locale === "en" ? "." : ","}
+            unit=" kg"
+          />
         </span>
       </motion.div>
-    </AnimatePresence>
   );
 }

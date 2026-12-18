@@ -8,6 +8,12 @@ import {
 } from "framer-motion";
 import type { CameraPresetId } from "../../shared/components/GymLab3D";
 import { useLocale, type Locale } from "../../shared/i18n/LocaleContext";
+import {
+  GlidePillTabs,
+  MonotoneShineBorder,
+  SegmentedMeter,
+  SlidingNumber,
+} from "../../shared/ui/MotionPrimitives";
 
 const GymLab3D = lazy(() => import("../../shared/components/GymLab3D"));
 
@@ -317,6 +323,14 @@ function AnimatedNumber({
   const currentRef = useRef<number>(target);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    EXERCISE_ORDER.forEach((id) => {
+      const img = new window.Image();
+      img.src = LAB_EXERCISES[id].image;
+    });
+  }, []);
+
+  useEffect(() => {
     if (reduced || typeof window === "undefined" || typeof requestAnimationFrame === "undefined") {
       currentRef.current = target;
       setDisplay(target);
@@ -397,6 +411,14 @@ export function InteractiveBiomechanicsLab({
   const scrollOpacity = useTransform(scrollYProgress, [0, 1], [0.85, 1]);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    EXERCISE_ORDER.forEach((id) => {
+      const img = new window.Image();
+      img.src = LAB_EXERCISES[id].image;
+    });
+  }, []);
+
+  useEffect(() => {
     if (!playing || reduced || typeof window === "undefined") return;
     let rafId = 0;
     let last = performance.now();
@@ -453,79 +475,41 @@ export function InteractiveBiomechanicsLab({
       data-active-exercise={current.id}
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setPointer((prev) => ({ ...prev, active: false }))}
-      className="relative rounded-xl p-[1px]"
+      className="relative rounded-xl"
       style={{
         scale: reduced ? 1 : scrollScale,
         opacity: reduced ? 1 : scrollOpacity,
-        background: pointer.active
-          ? `radial-gradient(360px circle at ${pointer.x}px ${pointer.y}px, rgba(0, 153, 255, 0.36), rgba(255, 255, 255, 0.12) 60%)`
-          : "var(--lab-border)",
-        transition: "background 180ms ease",
+        boxShadow: pointer.active
+          ? `0 0 0 1px rgba(0, 153, 255, 0.25)`
+          : "none",
       }}
     >
-      <div
-        className="rounded-[11px] overflow-hidden"
-        style={{
-          background: "var(--lab-void)",
-          color: "var(--lab-ink)",
-        }}
-      >
-        {/* Minimal top bar: Apple layoutId sliding underline tabs + AI toggle switch */}
+      <MonotoneShineBorder borderRadius={12}>
         <div
-          className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 border-b"
+          className="rounded-[11px] overflow-hidden"
           style={{
-            background: "var(--lab-surface)",
-            borderColor: "var(--lab-border)",
+            background: "var(--lab-void)",
+            color: "var(--lab-ink)",
           }}
         >
+          {/* Minimal top bar: 2-layer GlidePillTabs + AI toggle switch */}
           <div
-            className="flex items-center gap-6"
-            role="tablist"
-            aria-label={t("Chọn bài tập phân tích", "Select exercise to analyze")}
+            className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 border-b"
+            style={{
+              background: "var(--lab-surface)",
+              borderColor: "var(--lab-border)",
+            }}
           >
-            {EXERCISE_ORDER.map((id) => {
-              const preset = exercises[id];
-              const isActive = id === activeId;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => handleExerciseChange(id)}
-                  className="relative cursor-pointer"
-                  style={{
-                    minHeight: 36,
-                    padding: "4px 0 6px",
-                    background: "transparent",
-                    border: "none",
-                    color: isActive ? "var(--lab-ink)" : "#A1A1AA",
-                    fontSize: 14,
-                    fontWeight: isActive ? 600 : 500,
-                    transition: "color var(--ease-ui)",
-                  }}
-                >
-                  {preset.name}
-                  {isActive && (
-                    <motion.span
-                      layoutId="lab-active-tab"
-                      aria-hidden="true"
-                      style={{
-                        position: "absolute",
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        height: 2,
-                        background: "var(--brand-volt)",
-                        borderRadius: 2,
-                      }}
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+            <GlidePillTabs
+              ariaLabel={t("Chọn bài tập phân tích", "Select exercise to analyze")}
+              active={activeId}
+              onChange={handleExerciseChange}
+              darkSurface
+              options={EXERCISE_ORDER.map((id) => ({
+                id,
+                label: exercises[id].name,
+              }))}
+            />
 
           <button
             type="button"
@@ -590,34 +574,17 @@ export function InteractiveBiomechanicsLab({
         >
           <div className="inline-flex flex-wrap items-center gap-1.5">
             {viewMode === "3d" && (
-              <>
-                {(
-                  [
-                    { id: "front", vi: "Chính diện", en: "Front" },
-                    { id: "side", vi: "Nghiêng 90°", en: "Side 90°" },
-                    { id: "threeQuarter", vi: "Góc 3/4", en: "3/4 View" },
-                  ] as const
-                ).map((cam) => {
-                  const active = cameraPreset === cam.id;
-                  return (
-                    <button
-                      key={cam.id}
-                      type="button"
-                      onClick={() => selectCameraPreset(cam.id)}
-                      className="rounded-md border px-2.5 text-xs font-medium cursor-pointer"
-                      style={{
-                        height: 28,
-                        minHeight: 28,
-                        background: active ? "rgba(184, 242, 44, 0.16)" : "rgba(18, 18, 18, 0.86)",
-                        borderColor: active ? "var(--brand-volt)" : "rgba(255, 255, 255, 0.14)",
-                        color: active ? "var(--brand-volt)" : "#E5E5E5",
-                      }}
-                    >
-                      {isEn ? cam.en : cam.vi}
-                    </button>
-                  );
-                })}
-              </>
+              <GlidePillTabs
+                ariaLabel={t("Chọn góc camera 3D", "Select 3D camera angle")}
+                active={cameraPreset}
+                onChange={selectCameraPreset}
+                darkSurface
+                options={[
+                  { id: "front", label: isEn ? "Front" : "Chính diện" },
+                  { id: "side", label: isEn ? "Side 90°" : "Nghiêng 90°" },
+                  { id: "threeQuarter", label: isEn ? "3/4 View" : "Góc 3/4" },
+                ]}
+              />
             )}
           </div>
 
@@ -712,7 +679,8 @@ export function InteractiveBiomechanicsLab({
                     viewBox="0 0 600 360"
                     preserveAspectRatio="xMidYMid slice"
                     aria-hidden="true"
-                    className="absolute inset-0 w-full h-full pointer-events-none"
+                    className="absolute inset-0 w-full h-full pointer-events-none select-none"
+                    style={{ userSelect: "none", WebkitUserSelect: "none" }}
                   >
                     <line
                       x1={livePoints[0].cx}
@@ -799,6 +767,7 @@ export function InteractiveBiomechanicsLab({
                             fontSize="11.5"
                             fontWeight="600"
                             fontFamily="Inter, system-ui, sans-serif"
+                            style={{ userSelect: "none", WebkitUserSelect: "none" }}
                           >
                             {labelText}
                           </text>
@@ -913,11 +882,11 @@ export function InteractiveBiomechanicsLab({
                           : "var(--brand-volt)",
                     }}
                   >
-                    <AnimatedNumber
-                      target={metric.liveNum}
-                      decimals={metric.decimals}
+                    <SlidingNumber
+                      value={metric.liveNum}
+                      decimals={metric.decimals ?? 0}
+                      decimalSeparator={isEn ? "." : ","}
                       unit={metric.unit}
-                      isEn={isEn}
                     />
                   </span>
                   <span
@@ -933,6 +902,25 @@ export function InteractiveBiomechanicsLab({
               );
             })}
           </div>
+
+          <SegmentedMeter
+            darkSurface
+            label={t(
+              `Ngưỡng kỹ thuật · ${activeMetric.label}`,
+              `Technique threshold · ${activeMetric.label}`
+            )}
+            valueText={formatLiveValue(activeMetric, depthFactor, isEn)}
+            percent={
+              activeMetric.alert
+                ? Math.min(96, 18 + depthFactor * 74)
+                : Math.min(82, 16 + depthFactor * 48)
+            }
+            zones={[
+              { label: t("Đạt chuẩn", "Optimal"), tone: "ok", widthPct: 48 },
+              { label: t("Cảnh báo", "Caution"), tone: "warn", widthPct: 26 },
+              { label: t("Lỗi kỹ thuật", "Fault"), tone: "fault", widthPct: 26 },
+            ]}
+          />
 
           <p
             aria-live="polite"
@@ -952,7 +940,8 @@ export function InteractiveBiomechanicsLab({
                 )}
           </p>
         </div>
-      </div>
+        </div>
+      </MonotoneShineBorder>
     </motion.div>
   );
 }
