@@ -486,10 +486,12 @@ export function InteractiveBiomechanicsLab({
     >
       <MonotoneShineBorder borderRadius={12}>
         <div
-          className="rounded-[11px] overflow-hidden"
+          className="rounded-[11px] overflow-hidden select-none"
           style={{
             background: "var(--lab-void)",
             color: "var(--lab-ink)",
+            userSelect: "none",
+            WebkitUserSelect: "none",
           }}
         >
           {/* Minimal top bar: 2-layer GlidePillTabs + AI toggle switch */}

@@ -889,6 +889,8 @@
 
 /* Round 3: Dark mode Volt Lime (#B8F22C) ink contrast guarantee */
 :root[data-theme="dark"] .gymai-lang-toggle__btn--active,
+:root[data-theme="dark"] .gymai-segmented__btn.gymai-segmented__btn--active,
+:root[data-theme="dark"] .gymai-segmented__btn.gymai-segmented__btn--active:hover:not(:disabled),
 :root[data-theme="dark"] .gymai-btn--primary,
 :root[data-theme="dark"] .gf-btn--primary,
 :root[data-theme="dark"] [data-volt-btn="true"],

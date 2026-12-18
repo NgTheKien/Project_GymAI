@@ -45,7 +45,7 @@ export interface GymLab3DProps {
 
 const CAMERA_PRESETS: Record<CameraPresetId, { pos: Vec3; target: Vec3 }> = {
   front: { pos: [0, 1.32, 3.45], target: [0, 0.92, 0] },
-  side: { pos: [3.45, 1.28, 0.08], target: [0, 0.9, 0] },
+  side: { pos: [4.35, 1.38, 0.1], target: [0, 1.0, -0.04] },
   threeQuarter: { pos: [2.45, 1.52, 2.55], target: [0, 0.92, 0] },
 };
 
@@ -206,7 +206,14 @@ function TrackedBarbell({ lWrist, rWrist }: { lWrist: Vec3; rWrist: Vec3 }) {
 }
 
 /** Minimal matte #0A0A0A Studio Gym environment: rubber floor, subtle grid, Squat Rack & Bench */
-function GymStudioEnvironment({ exercise }: { exercise: StudioExercise }) {
+function GymStudioEnvironment({
+  exercise,
+  cameraPreset,
+}: {
+  exercise: StudioExercise;
+  cameraPreset: CameraPresetId;
+}) {
+  const fadeNearSideRack = cameraPreset === "side";
   return (
     <group>
       {/* Matte rubber gym floor (Graphite #181A1F for clear silhouette separation) */}
@@ -227,18 +234,21 @@ function GymStudioEnvironment({ exercise }: { exercise: StudioExercise }) {
       {/* Matte steel Squat Rack (for Squat & Bench) */}
       {(exercise === "squat" || exercise === "bench") && (
         <group position={[0, 0, exercise === "bench" ? -0.35 : -0.22]}>
-          {/* 4 uprights */}
+          {/* 4 uprights (hide near-side +X uprights in 90° Side View so hip/torso stay 100% unobstructed) */}
           {[
             [-0.64, 1.12, -0.45],
             [0.64, 1.12, -0.45],
             [-0.64, 1.12, 0.25],
             [0.64, 1.12, 0.25],
-          ].map((pos, idx) => (
-            <mesh key={idx} position={pos as Vec3} castShadow receiveShadow>
-              <boxGeometry args={[0.065, 2.24, 0.065]} />
-              <meshStandardMaterial color="#323742" metalness={0.52} roughness={0.46} />
-            </mesh>
-          ))}
+          ].map((pos, idx) => {
+            if (fadeNearSideRack && pos[0] > 0) return null;
+            return (
+              <mesh key={idx} position={pos as Vec3} castShadow receiveShadow>
+                <boxGeometry args={[0.065, 2.24, 0.065]} />
+                <meshStandardMaterial color="#323742" metalness={0.52} roughness={0.46} />
+              </mesh>
+            );
+          })}
           {/* Top crossbars */}
           <mesh position={[0, 2.21, -0.45]} castShadow>
             <boxGeometry args={[1.34, 0.06, 0.06]} />
@@ -249,12 +259,15 @@ function GymStudioEnvironment({ exercise }: { exercise: StudioExercise }) {
             <meshStandardMaterial color="#323742" metalness={0.52} roughness={0.46} />
           </mesh>
           {/* Safety spotter arms */}
-          {[-0.64, 0.64].map((x) => (
-            <mesh key={x} position={[x, 0.68, -0.1]} castShadow>
-              <boxGeometry args={[0.05, 0.05, 0.72]} />
-              <meshStandardMaterial color="#3B414E" metalness={0.55} roughness={0.44} />
-            </mesh>
-          ))}
+          {[-0.64, 0.64].map((x) => {
+            if (fadeNearSideRack && x > 0) return null;
+            return (
+              <mesh key={x} position={[x, 0.68, -0.1]} castShadow>
+                <boxGeometry args={[0.05, 0.05, 0.72]} />
+                <meshStandardMaterial color="#3B414E" metalness={0.55} roughness={0.44} />
+              </mesh>
+            );
+          })}
         </group>
       )}
 
@@ -676,7 +689,7 @@ function GymLab3DScene(props: GymLab3DProps) {
       {/* Boosted Rim Light separating silhouette from #0A0A0A */}
       <directionalLight position={[0, 3.4, -3.6]} intensity={1.55} color="#F1F5F9" />
 
-      <GymStudioEnvironment exercise={props.exercise} />
+      <GymStudioEnvironment exercise={props.exercise} cameraPreset={props.cameraPreset} />
       <AnatomicalLifter
         pose={pose}
         aiEnabled={props.aiEnabled}

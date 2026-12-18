@@ -1328,10 +1328,11 @@ textarea {
   color: var(--text-primary);
 }
 
-.gymai-segmented__btn--active {
-  background: rgba(255, 90, 31, 0.16);
-  color: var(--text-primary);
-  border-color: var(--border-accent);
+.gymai-segmented__btn.gymai-segmented__btn--active,
+.gymai-segmented__btn.gymai-segmented__btn--active:hover:not(:disabled) {
+  background: var(--btn-primary);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary);
 }
 
 .gymai-posture-actions {

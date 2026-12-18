@@ -169,9 +169,8 @@ export function EquipmentAtlasSection() {
           }}
         >
           <div
-            className="relative w-full overflow-hidden border-b flex items-center justify-center"
+            className="relative w-full aspect-[16/10] overflow-hidden border-b"
             style={{
-              aspectRatio: "16 / 10",
               background: "var(--bg-subtle)",
               borderColor: "var(--border-hairline)",
             }}
@@ -189,7 +188,7 @@ export function EquipmentAtlasSection() {
                 animate={{ clipPath: "inset(0 0 0% 0)", scale: 1, opacity: 1 }}
                 exit={reduced ? undefined : { opacity: 0 }}
                 transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full h-full object-cover block"
+                className="absolute inset-0 w-full h-full object-cover block"
               />
             </AnimatePresence>
           </div>
