@@ -15,17 +15,21 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes("node_modules/react") || id.includes("node_modules/react-dom") || id.includes("node_modules/react-router")) {
+          if (
+            id.includes("node_modules/react") ||
+            id.includes("node_modules/react-dom") ||
+            id.includes("node_modules/react-router") ||
+            id.includes("node_modules/scheduler") ||
+            id.includes("node_modules/framer-motion") ||
+            id.includes("node_modules/motion-")
+          ) {
             return "react-vendor";
           }
           if (id.includes("gymflowFullCatalog") || id.includes("gymflowImportedLibrary")) {
             return "atlas-data";
           }
-          if (id.includes("languageSync") || id.includes("LocaleContext")) {
+          if (id.includes("LocaleContext")) {
             return "i18n-dict";
-          }
-          if (id.includes("node_modules")) {
-            return "vendor";
           }
         },
       },
