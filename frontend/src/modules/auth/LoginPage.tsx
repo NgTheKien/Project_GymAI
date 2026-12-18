@@ -15,11 +15,10 @@ interface LoginLocationState {
   registeredEmail?: string;
 }
 
-const DEMO_QUICK_LOGIN_ENABLED = import.meta.env.VITE_DEMO_QUICK_LOGIN === "true";
-const DEMO_EMAILS = [
-  { role: "Hội viên", email: "khang@gymai.vn" },
-  { role: "PT", email: "pt.quan@gymai.vn" },
-  { role: "Quản trị", email: "admin@gymai.vn" },
+const DEMO_ACCOUNTS = [
+  { role: "Hội viên", badge: "MEMBER", email: "khang@gymai.vn", password: "Password123" },
+  { role: "Huấn luyện viên", badge: "TRAINER", email: "pt.quan@gymai.vn", password: "Password123" },
+  { role: "Quản trị", badge: "ADMIN", email: "admin@gymai.vn", password: "Password123" },
 ] as const;
 
 export function LoginPage() {
@@ -286,32 +285,35 @@ export function LoginPage() {
             </div>
           </form>
 
-          {DEMO_QUICK_LOGIN_ENABLED && (
-            <div className="gymai-demo-box">
-              <p className="gymai-demo-box__title">
-                Điền nhanh email môi trường thử nghiệm (nhập mật khẩu từ cấu hình nội bộ)
-              </p>
-              <div className="gymai-demo-grid">
-                {DEMO_EMAILS.map((acc) => (
+          <div className="gf-demo-panel" aria-label="Tài khoản mẫu dùng thử">
+            <div className="gf-demo-panel__head">
+              <span className="gf-demo-panel__title">Tài khoản mẫu kiểm thử nhanh</span>
+              <span className="gf-demo-panel__hint">Bấm để điền sẵn email &amp; mật khẩu</span>
+            </div>
+            <div className="gf-demo-grid">
+              {DEMO_ACCOUNTS.map((acc) => {
+                const isSelected = email.trim().toLowerCase() === acc.email;
+                return (
                   <button
                     key={acc.email}
                     type="button"
-                    className="gymai-demo-btn"
+                    className={`gf-demo-card ${isSelected ? "is-selected" : ""}`}
                     onClick={() => {
                       setEmail(acc.email);
+                      setPassword(acc.password);
                       setEmailError(undefined);
+                      setPasswordError(undefined);
                       setErrorCode(undefined);
                       setErrorMessage(undefined);
-                      passwordRef.current?.focus();
                     }}
                   >
-                    <span className="gymai-demo-btn__role">{acc.role}</span>
-                    <span className="gymai-demo-btn__email">{acc.email}</span>
+                    <span className="gf-demo-card__role">{acc.role}</span>
+                    <span className="gf-demo-card__email">{acc.email}</span>
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
-          )}
+          </div>
 
           <p
             style={{

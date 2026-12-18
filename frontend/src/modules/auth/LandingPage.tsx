@@ -6,14 +6,13 @@ import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ScrollProgressNav } from "../../shared/components/ScrollProgressNav";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { LanguageToggle, useLocale, type Locale } from "../../shared/i18n/LocaleContext";
-import { apiRequest } from "../../shared/api/httpClient";
 import { useAuth } from "./AuthContext";
 import { BeforeAfterSlider } from "./BeforeAfterSlider";
 import { EquipmentAtlasSection } from "./EquipmentAtlasSection";
+import { GymFlowSystemShowcase } from "./GymFlowSystemShowcase";
 import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
 import { getHomeRouteForRole } from "./roleRoutes";
 import { StickyScrollytelling } from "./StickyScrollytelling";
-import { StrengthCalculator } from "./StrengthCalculator";
 
 const COPY: Record<
   Locale,
@@ -52,7 +51,7 @@ const COPY: Record<
     nav: {
       demo: "Xem thử",
       compare: "So sánh",
-      oneRm: "Tính 1RM",
+      oneRm: "Hệ thống",
       steps: "Quy trình",
       faq: "Hỏi đáp",
     },
@@ -94,7 +93,7 @@ const COPY: Record<
     nav: {
       demo: "Live Lab",
       compare: "Compare",
-      oneRm: "1RM Calc",
+      oneRm: "System",
       steps: "Workflow",
       faq: "FAQ",
     },
@@ -139,27 +138,6 @@ const TRUST_STATS = [
   { target: 3, suffix: " bài tập cốt lõi", label: "Squat, Bench Press & Deadlift" },
   { target: 2, suffix: " lớp kiểm tra", label: "Rule Engine chấm & PT thật duyệt lại" },
   { target: 33, suffix: " điểm khớp 2D", label: "Chỉ lưu tọa độ nhẹ, bảo mật video gốc" },
-];
-
-const HERO_AI_PROMPTS = [
-  {
-    id: "start",
-    prompt: "Tôi chưa biết gì về gym, bắt đầu sao?",
-    answer:
-      "Bắt đầu với 3 buổi toàn thân mỗi tuần, chọn tạ nhẹ để làm quen nhịp thở và quay 1 video Squat ngắn — GymAI sẽ đo góc khớp và chỉ bạn chỉnh từng bước an toàn.",
-  },
-  {
-    id: "schedule",
-    prompt: "Lên lịch 3 buổi/tuần cho người mới",
-    answer:
-      "Thứ 2 – Thứ 4 – Thứ 6 (45 phút/buổi): xen kẽ Squat, Bench Press và Deadlift ở mức 50–65% 1RM, nghỉ 90 giây giữa hiệp để cơ thể thích nghi vững chắc.",
-  },
-  {
-    id: "squat-knee",
-    prompt: "Tập Squat sao để không đau gối?",
-    answer:
-      "Mở nhẹ mũi chân 10°, dồn lực đều giữa lòng bàn chân và đẩy hai gối đi theo trục mũi chân. Rule Engine cảnh báo ngay khi góc đổ gối vượt ngưỡng 8°.",
-  },
 ];
 
 const WHY_GYMAI = [
@@ -218,34 +196,9 @@ export function LandingPage() {
   const t = COPY[locale];
 
   const [openFaq, setOpenFaq] = useState<number>(0);
-  const [activePromptId, setActivePromptId] = useState<string>(HERO_AI_PROMPTS[0].id);
-  const [showAiCard, setShowAiCard] = useState<boolean>(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
-  const [groundedQuestion, setGroundedQuestion] = useState<string>("");
-  const [groundedAnswer, setGroundedAnswer] = useState<string | null>(null);
-  const [askingGrounded, setAskingGrounded] = useState<boolean>(false);
-
-  const askPersonalAssistant = async (questionText: string) => {
-    if (!questionText.trim()) return;
-    setAskingGrounded(true);
-    try {
-      const res = await apiRequest<{ answer: string; grounded: boolean }>("/api/v1/assistant/ask", {
-        method: "POST",
-        body: JSON.stringify({ question: questionText.trim() }),
-      });
-      if (res.data?.answer) {
-        setGroundedAnswer(res.data.answer);
-      }
-    } catch {
-      setGroundedAnswer("Không thể kết nối Trợ lý cá nhân hóa lúc này. Hãy vào Trang của tôi để xem chi tiết.");
-    } finally {
-      setAskingGrounded(false);
-    }
-  };
 
   const userHome = user ? getHomeRouteForRole(user.role) : null;
-  const activePrompt =
-    HERO_AI_PROMPTS.find((item) => item.id === activePromptId) ?? HERO_AI_PROMPTS[0];
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -390,7 +343,7 @@ export function LandingPage() {
           <div className="gymai-hero-cinematic__inner">
             <div
               className={`gymai-hero-cinematic__layout ${
-                showAiCard ? "" : "gymai-hero-cinematic__layout--wide"
+                "gymai-hero-cinematic__layout--wide"
               }`.trim()}
             >
               <div className="gymai-hero-cinematic__copy">
@@ -416,131 +369,8 @@ export function LandingPage() {
                       {t.hero.ctaSecondary}
                     </Button>
                   </a>
-                  {!showAiCard && (
-                    <button
-                      type="button"
-                      className="gymai-ai-reopen-btn"
-                      onClick={() => setShowAiCard(true)}
-                    >
-                      <span className="gymai-pulse-dot" aria-hidden="true" />
-                      <span>{t.hero.aiShow}</span>
-                    </button>
-                  )}
                 </div>
               </div>
-
-              {/* Toggleable Floating AI Coach Card */}
-              {showAiCard && (
-                <aside
-                  className="gymai-hero-ai-card"
-                  aria-label="Trợ lý GymAI dành cho người mới bắt đầu"
-                >
-                  <div className="gymai-hero-ai-card__head gymai-hero-ai-card__head--between">
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span className="gymai-pulse-dot" aria-hidden="true" />
-                      <span className="gymai-hero-ai-card__title">{t.hero.aiTitle}</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="gymai-hero-ai-card__hide-btn"
-                      onClick={() => setShowAiCard(false)}
-                      aria-label="Ẩn hộp Trợ lý GymAI"
-                    >
-                      {t.hero.aiHide} ✕
-                    </button>
-                  </div>
-
-                  <div
-                    className="gymai-hero-ai-card__chips"
-                    role="tablist"
-                    aria-label="Câu hỏi gợi ý"
-                  >
-                    {HERO_AI_PROMPTS.map((item) => {
-                      const isSelected = item.id === activePrompt.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={isSelected}
-                          className={`gymai-hero-ai-card__chip ${
-                            isSelected ? "gymai-hero-ai-card__chip--active" : ""
-                          }`}
-                          onClick={() => setActivePromptId(item.id)}
-                        >
-                          {item.prompt}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="gymai-hero-ai-card__answer" aria-live="polite">
-                    <div className="gymai-hero-ai-card__answer-label">
-                      {user?.role === "MEMBER"
-                        ? askingGrounded
-                          ? "Đang truy xuất dữ liệu thật..."
-                          : "Dữ liệu thật từ GymAI"
-                        : t.hero.aiAnswerLabel}
-                    </div>
-                    <p className="gymai-hero-ai-card__answer-text">
-                      {user?.role === "MEMBER"
-                        ? groundedAnswer ??
-                          "Bấm hỏi nhanh bên dưới để Trợ lý phân tích trực tiếp 1RM Epley, lịch sử rep lỗi và cảnh báo của bạn."
-                        : activePrompt.answer}
-                    </p>
-                  </div>
-
-                  {user?.role === "MEMBER" && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                      <div className="gymai-hero-ai-card__chips">
-                        {[
-                          "Tuần này tôi tập thế nào?",
-                          "Lỗi Squat gần nhất của tôi là gì?",
-                          "Chỉ số 1RM Epley và cảnh báo hiện tại?",
-                        ].map((qText) => (
-                          <button
-                            key={qText}
-                            type="button"
-                            className="gymai-hero-ai-card__chip"
-                            onClick={() => {
-                              setGroundedQuestion(qText);
-                              void askPersonalAssistant(qText);
-                            }}
-                          >
-                            {qText}
-                          </button>
-                        ))}
-                      </div>
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void askPersonalAssistant(groundedQuestion);
-                        }}
-                        style={{ display: "flex", gap: 6 }}
-                      >
-                        <input
-                          type="text"
-                          className="gymai-input"
-                          placeholder="Hỏi về 1RM, lỗi rep, cảnh báo..."
-                          value={groundedQuestion}
-                          onChange={(e) => setGroundedQuestion(e.target.value)}
-                          style={{ padding: "8px 10px", fontSize: 12 }}
-                        />
-                        <Button type="submit" variant="primary" size="sm" loading={askingGrounded}>
-                          Hỏi
-                        </Button>
-                      </form>
-                    </div>
-                  )}
-
-                  <div className="gymai-hero-ai-card__footer">
-                    <span className="gymai-hero-ai-card__meta">{t.hero.aiMeta}</span>
-                    <Link to={userHome ?? "/register"} className="gymai-hero-ai-card__cta">
-                      {userHome ? t.auth.mySpace : t.hero.aiCta}
-                    </Link>
-                  </div>
-                </aside>
-              )}
             </div>
 
             {/* Modern Animated 4-Column Trust Strip (100% real system facts) */}
@@ -627,17 +457,12 @@ export function LandingPage() {
         {/* Section 3a: GymATLAS-style Equipment & Setup Directory (3 Core Exercises) */}
         <EquipmentAtlasSection />
 
-        {/* Section 3b: Apple Fitness / Tonal-style 1RM Calculator */}
+        {/* Section 3b: GymFlow 3-Role System & Biomechanics Showcase */}
         <section
           id="tinh-1rm"
-          style={{
-            maxWidth: 1200,
-            width: "100%",
-            margin: "0 auto",
-            padding: "24px 24px 64px",
-          }}
+          className="gf-landing-section"
         >
-          <StrengthCalculator />
+          <GymFlowSystemShowcase />
         </section>
 
         {/* Section 4: Inverted Gallery Editorial Band (01–04) */}

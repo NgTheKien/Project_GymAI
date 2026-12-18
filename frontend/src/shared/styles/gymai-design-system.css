@@ -540,11 +540,254 @@
   color: var(--gf-accent);
 }
 
+/* GymFlow Sidebar, Page Header, Login Demo Cards & Landing Showcase */
+.gf-sidebar {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gf-sidebar__top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.gf-sidebar__brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.gf-sidebar__tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.gf-sidebar__cmdk {
+  margin: 0;
+}
+
+.gf-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.gf-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gf-nav-group__label {
+  padding: 0 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.gf-nav-group__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gf-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--gf-ease), color var(--gf-ease), border-color var(--gf-ease);
+}
+
+.gf-nav-item:hover {
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+}
+
+.gf-nav-item.is-active {
+  color: var(--text-primary);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--brand-orange) 12%, var(--bg-surface));
+  border-color: color-mix(in srgb, var(--brand-orange) 34%, transparent);
+}
+
+.gf-nav-item.is-active .gf-nav-icon {
+  color: var(--brand-orange);
+}
+
+.gf-nav-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: color var(--gf-ease);
+}
+
+.gf-nav-item:hover .gf-nav-icon {
+  color: var(--text-primary);
+}
+
+.gf-sidebar__footer {
+  margin-top: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+}
+
+.gf-page-header {
+  margin-bottom: 24px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.gf-page-header__title {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.gf-page-header__sub {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 68ch;
+}
+
+/* Login 3 Demo Account Cards */
+.gf-demo-panel {
+  margin-top: 20px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gf-demo-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gf-demo-panel__title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.gf-demo-panel__hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.gf-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gf-demo-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--gf-ease), background-color var(--gf-ease);
+}
+
+.gf-demo-card:hover {
+  border-color: var(--brand-orange);
+}
+
+.gf-demo-card.is-selected {
+  border-color: var(--brand-orange);
+  background: color-mix(in srgb, var(--brand-orange) 10%, var(--bg-surface));
+}
+
+.gf-demo-card__role {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-orange-light);
+}
+
+.gf-demo-card__email {
+  font-size: 11px;
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+
+/* Landing GymFlow Showcase Section */
+.gf-landing-section {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+}
+
+.gf-showcase-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.gf-showcase-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
 @media (max-width: 768px) {
   .gf-card {
     padding: 16px;
   }
   .gf-two-col {
+    grid-template-columns: 1fr;
+  }
+  .gf-demo-grid {
     grid-template-columns: 1fr;
   }
   .gf-ex-row {

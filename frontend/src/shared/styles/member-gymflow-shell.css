@@ -52,16 +52,9 @@
 .gf-member-panel {
   padding: 16px;
   border-radius: 12px;
-  background: var(--bg-surface, var(--surface-2));
-  border: 1px solid var(--border-subtle, var(--hairline));
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-/* Keep floating assistant collapsed to corner launcher button */
-[class*="assistant-drawer"],
-[class*="assistant-panel"],
-[class*="chat-window"] {
-  display: none !important;
 }
