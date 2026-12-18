@@ -5,6 +5,8 @@ import { ApiError, apiRequest } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
+import { useLocale } from "../../shared/i18n/LocaleContext";
+import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
 import { useAuth } from "./AuthContext";
 
 interface MemberProfileData {
@@ -26,6 +28,8 @@ interface MemberProfileData {
 type ProfileTab = "INFO" | "BODY" | "SCHEDULE" | "SECURITY";
 
 export function ProfilePage() {
+  const { locale } = useLocale();
+  const isEn = locale === "en";
   const { user, refreshMe } = useAuth();
   const [tab, setTab] = useState<ProfileTab>("INFO");
   const [member, setMember] = useState<MemberProfileData | null>(null);
@@ -226,47 +230,24 @@ export function ProfilePage() {
         </div>
       </section>
 
-      <div className="gymai-segmented" role="tablist" style={{ marginBottom: 20 }}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "INFO"}
-          className={`gymai-segmented__btn ${tab === "INFO" ? "gymai-segmented__btn--active" : ""}`}
-          onClick={() => setTab("INFO")}
-        >
-          Thông tin cá nhân
-        </button>
-        {user?.role === "MEMBER" && (
-          <>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "BODY"}
-              className={`gymai-segmented__btn ${tab === "BODY" ? "gymai-segmented__btn--active" : ""}`}
-              onClick={() => setTab("BODY")}
-            >
-              Thể trạng &amp; Mục tiêu
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "SCHEDULE"}
-              className={`gymai-segmented__btn ${tab === "SCHEDULE" ? "gymai-segmented__btn--active" : ""}`}
-              onClick={() => setTab("SCHEDULE")}
-            >
-              Lịch tập &amp; Giáo án
-            </button>
-          </>
-        )}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "SECURITY"}
-          className={`gymai-segmented__btn ${tab === "SECURITY" ? "gymai-segmented__btn--active" : ""}`}
-          onClick={() => setTab("SECURITY")}
-        >
-          Bảo mật
-        </button>
+      <div style={{ marginBottom: 20 }}>
+        <SegmentedTabs
+          active={tab}
+          onChange={setTab}
+          tabs={
+            user?.role === "MEMBER"
+              ? [
+                  { key: "INFO", label: isEn ? "Personal Info" : "Thông tin cá nhân" },
+                  { key: "BODY", label: isEn ? "Body & Goals" : "Thể trạng & Mục tiêu" },
+                  { key: "SCHEDULE", label: isEn ? "Schedule & Plan" : "Lịch tập & Giáo án" },
+                  { key: "SECURITY", label: isEn ? "Security" : "Bảo mật" },
+                ]
+              : [
+                  { key: "INFO", label: isEn ? "Personal Info" : "Thông tin cá nhân" },
+                  { key: "SECURITY", label: isEn ? "Security" : "Bảo mật" },
+                ]
+          }
+        />
       </div>
 
       {loading ? (

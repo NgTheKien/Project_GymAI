@@ -6,7 +6,7 @@ import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
 import { useLocale } from "../../shared/i18n/LocaleContext";
-import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
+import { SectionCard, SegmentedTabs, StatTile } from "../../shared/ui/GymFlowPrimitives";
 import { EXERCISE_LABELS } from "../workout/workoutApi";
 import { ptApi, type AssignedMemberSummary, type PtVideoReviewItem } from "./ptApi";
 
@@ -46,12 +46,16 @@ export function TrainerDashboardPage() {
   return (
     <AppShell
       role="TRAINER"
-      title="Báo cáo tổng quan Huấn luyện viên"
-      subtitle="Theo dõi hội viên phụ trách, hàng chờ duyệt kỹ thuật và nhiệm vụ gắn nhãn đánh giá AI."
+      title={isEn ? "Trainer Overview" : "Báo cáo tổng quan Huấn luyện viên"}
+      subtitle={
+        isEn
+          ? "Track assigned members, video technique review queue, and blind AI labeling tasks."
+          : "Theo dõi hội viên phụ trách, hàng chờ duyệt kỹ thuật và nhiệm vụ gắn nhãn đánh giá AI."
+      }
       headerActions={
         <Link to="/pt/reviews">
           <Button variant="primary" size="sm">
-            Mở hàng chờ duyệt ({pendingReviews.length})
+            {isEn ? `Open Review Queue (${pendingReviews.length})` : `Mở hàng chờ duyệt (${pendingReviews.length})`}
           </Button>
         </Link>
       }
@@ -62,35 +66,35 @@ export function TrainerDashboardPage() {
         </div>
       )}
 
-      <div className="gymai-kpi-grid" style={{ marginBottom: 24 }}>
-        <div className="gymai-kpi-card">
-          <div className="gymai-kpi-card__label">Hội viên phụ trách</div>
-          <div className="gymai-kpi-card__value tabular-nums">{members.length}</div>
-          <div className="gymai-kpi-card__sub">
-            <Link to="/pt/members" style={{ color: "var(--brand-orange-light)", fontWeight: 600 }}>
-              Xem danh sách hội viên
-            </Link>
-          </div>
-        </div>
-
-        <div className="gymai-kpi-card">
-          <div className="gymai-kpi-card__label">Bài tập chờ PT duyệt</div>
-          <div className="gymai-kpi-card__value tabular-nums">{pendingReviews.length}</div>
-          <div className="gymai-kpi-card__sub">Tổng cộng {reviews.length} phiên đã ghi nhận</div>
-        </div>
-
-        <div className="gymai-kpi-card">
-          <div className="gymai-kpi-card__label">Video gắn nhãn ẩn danh</div>
-          <div className="gymai-kpi-card__value tabular-nums">{blindTasksCount}</div>
-          <div className="gymai-kpi-card__sub">
-            <Link to="/pt/labels" style={{ color: "var(--brand-orange-light)", fontWeight: 600 }}>
-              Gắn nhãn chuẩn AI
-            </Link>
-          </div>
-        </div>
-      </div>
-
       <div className="gf-workspace">
+        <div className="gf-bento-grid">
+          <StatTile
+            label={isEn ? "Assigned Members" : "Hội viên phụ trách"}
+            value={members.length}
+            hint={
+              <Link to="/pt/members" style={{ color: "var(--gf-accent)", fontWeight: 600 }}>
+                {isEn ? "View roster" : "Xem danh sách"}
+              </Link>
+            }
+            tone="accent"
+          />
+          <StatTile
+            label={isEn ? "Pending Video Reviews" : "Bài tập chờ PT duyệt"}
+            value={pendingReviews.length}
+            hint={isEn ? `${reviews.length} total sessions` : `Tổng ${reviews.length} phiên`}
+            tone={pendingReviews.length > 0 ? "warn" : "ok"}
+          />
+          <StatTile
+            label={isEn ? "Blind Eval Videos" : "Video gắn nhãn ẩn danh"}
+            value={blindTasksCount}
+            hint={
+              <Link to="/pt/labels" style={{ color: "var(--gf-accent)", fontWeight: 600 }}>
+                {isEn ? "Open labeling" : "Gắn nhãn AI"}
+              </Link>
+            }
+          />
+        </div>
+
         <SegmentedTabs
           active={tab}
           onChange={setTab}
@@ -108,26 +112,32 @@ export function TrainerDashboardPage() {
         />
 
         {tab === "REVIEWS" ? (
-          <section className="gymai-card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
-              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Phiên phân tích mới nhất từ hội viên</h2>
-              <Link to="/pt/reviews"><Button variant="secondary" size="sm">Xem tất cả bài duyệt</Button></Link>
-            </div>
-
+          <SectionCard
+            title={isEn ? "Latest Member Video Analyses" : "Phiên phân tích mới nhất từ hội viên"}
+            actions={
+              <Link to="/pt/reviews">
+                <Button variant="secondary" size="sm">
+                  {isEn ? "View all reviews" : "Xem tất cả bài duyệt"}
+                </Button>
+              </Link>
+            }
+          >
             {loading ? (
-              <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>Đang tải dữ liệu...</p>
+              <p className="gf-card__sub">{isEn ? "Loading data..." : "Đang tải dữ liệu..."}</p>
             ) : reviews.length === 0 ? (
-              <div className="gymai-auth-notice">Chưa có phiên phân tích video nào từ hội viên phụ trách.</div>
+              <div className="gymai-auth-notice">
+                {isEn ? "No video analyses submitted by assigned members yet." : "Chưa có phiên phân tích video nào từ hội viên phụ trách."}
+              </div>
             ) : (
               <div className="gymai-table-wrap">
                 <table className="gymai-table">
                   <thead>
                     <tr>
-                      <th>Hội viên</th>
-                      <th>Bài tập</th>
-                      <th>Số rep</th>
-                      <th>Trạng thái</th>
-                      <th>Ngày gửi</th>
+                      <th>{isEn ? "Member" : "Hội viên"}</th>
+                      <th>{isEn ? "Exercise" : "Bài tập"}</th>
+                      <th>{isEn ? "Reps" : "Số rep"}</th>
+                      <th>{isEn ? "Status" : "Trạng thái"}</th>
+                      <th>{isEn ? "Date" : "Ngày gửi"}</th>
                       <th></th>
                     </tr>
                   </thead>
@@ -142,15 +152,15 @@ export function TrainerDashboardPage() {
                             {item.status}
                           </span>
                         </td>
-                        <td className="tabular-nums">{new Date(item.createdAt).toLocaleDateString("vi-VN")}</td>
-                        <td><Link to="/pt/reviews"><Button variant="ghost" size="sm">Kiểm tra</Button></Link></td>
+                        <td className="tabular-nums">{new Date(item.createdAt).toLocaleDateString(isEn ? "en-US" : "vi-VN")}</td>
+                        <td><Link to="/pt/reviews"><Button variant="ghost" size="sm">{isEn ? "Inspect" : "Kiểm tra"}</Button></Link></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
-          </section>
+          </SectionCard>
         ) : (
           <TrainerMemberRadarCard />
         )}

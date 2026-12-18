@@ -8,7 +8,7 @@ import { Button } from "../../shared/components/Button";
 import { StatusChip, type StatusType } from "../../shared/components/StatusChip";
 import { Toast } from "../../shared/components/Toast";
 import { useLocale } from "../../shared/i18n/LocaleContext";
-import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
+import { SectionCard, SegmentedTabs, StatTile } from "../../shared/ui/GymFlowPrimitives";
 import { EXERCISE_LABELS, type WorkoutExerciseCode } from "../workout/workoutApi";
 
 type AdminDashTab = "OVERVIEW" | "EVAL_SET" | "AUDIT";
@@ -90,7 +90,15 @@ export function AdminDashboardPage() {
   };
 
   return (
-    <AppShell role="ADMIN" title="Báo cáo hệ thống & Độ chính xác AI" subtitle="Theo dõi chỉ số Precision / Recall dựa trên nhãn chuẩn đa số từ đội ngũ Huấn luyện viên và quản lý tập mẫu đánh giá.">
+    <AppShell
+      role="ADMIN"
+      title={isEn ? "System Overview & AI Accuracy" : "Báo cáo hệ thống & Độ chính xác AI"}
+      subtitle={
+        isEn
+          ? "Monitor Precision / Recall from trainer blind consensus, AI telemetry, and system audit logs."
+          : "Theo dõi chỉ số Precision / Recall từ nhãn chuẩn đa số của HLV, hiệu năng AI và nhật ký kiểm toán."
+      }
+    >
       {toast && <div style={{ marginBottom: 18 }}><Toast variant={toast.variant} message={toast.message} onClose={() => setToast(null)} /></div>}
       <div className="gf-workspace">
         <SegmentedTabs
@@ -110,42 +118,47 @@ export function AdminDashboardPage() {
         {pageTab === "AUDIT" ? (
           <AdminAuditFilterCard />
         ) : loading || !data ? (
-          <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>Đang tải báo cáo...</p>
+          <p className="gf-card__sub">{isEn ? "Loading report..." : "Đang tải báo cáo..."}</p>
         ) : pageTab === "OVERVIEW" ? (
           <div className="gf-workspace">
-            <div className="gymai-kpi-grid">
-              <div className="gymai-kpi-card">
-                <div className="gymai-kpi-card__label">Tài khoản hoạt động</div>
-                <div className="gymai-kpi-card__value tabular-nums">{data.totalUsers}</div>
-                <div className="gymai-kpi-card__sub">{data.activeMembers} Hội viên · {data.activeTrainers} PT</div>
-              </div>
-              <div className="gymai-kpi-card">
-                <div className="gymai-kpi-card__label">Phiên phân tích Video</div>
-                <div className="gymai-kpi-card__value tabular-nums">{data.totalVideoAnalyses}</div>
-                <div className="gymai-kpi-card__sub">{data.evalSetVideoCount} video trong tập mẫu đánh giá</div>
-              </div>
-              <div className="gymai-kpi-card">
-                <div className="gymai-kpi-card__label">Nhật ký tập luyện</div>
-                <div className="gymai-kpi-card__value tabular-nums">{data.totalWorkoutSessions}</div>
-                <div className="gymai-kpi-card__sub">Tổng buổi tập đã lưu toàn hệ thống</div>
-              </div>
+            <div className="gf-bento-grid">
+              <StatTile
+                label={isEn ? "Active Accounts" : "Tài khoản hoạt động"}
+                value={data.totalUsers}
+                hint={`${data.activeMembers} ${isEn ? "Members" : "Hội viên"} · ${data.activeTrainers} PT`}
+                tone="accent"
+              />
+              <StatTile
+                label={isEn ? "Video Analyses" : "Phiên phân tích Video"}
+                value={data.totalVideoAnalyses}
+                hint={`${data.evalSetVideoCount} ${isEn ? "in Eval Set" : "trong Eval Set"}`}
+              />
+              <StatTile
+                label={isEn ? "Workout Sessions" : "Nhật ký tập luyện"}
+                value={data.totalWorkoutSessions}
+                hint={isEn ? "Total logged sessions" : "Tổng buổi tập toàn hệ thống"}
+                tone="ok"
+              />
             </div>
 
             <AdminWorkspaceEnhancer />
 
             <AdminAiTelemetryCard />
 
-            <section className="gymai-card">
-              <h2 style={{ margin: "0 0 6px", fontSize: 19, fontWeight: 600 }}>Độ chính xác Rule Engine theo từng loại lỗi (Precision / Recall)</h2>
-              <p style={{ margin: "0 0 16px", fontSize: 13, color: "var(--text-secondary)" }}>
-                Nhãn chuẩn được tổng hợp theo nguyên tắc đa số từ các Huấn luyện viên gắn nhãn ẩn danh.
-              </p>
+            <SectionCard
+              title={isEn ? "Rule Engine Accuracy (Precision / Recall)" : "Độ chính xác Rule Engine theo từng loại lỗi (Precision / Recall)"}
+              subtitle={
+                isEn
+                  ? "Ground truth is aggregated by majority vote from blind trainer labeling."
+                  : "Nhãn chuẩn được tổng hợp theo nguyên tắc đa số từ các Huấn luyện viên gắn nhãn ẩn danh."
+              }
+            >
               <div className="gymai-table-wrap">
                 <table className="gymai-table">
                   <thead>
                     <tr>
-                      <th>Loại lỗi kỹ thuật</th>
-                      <th>Số mẫu đã gắn nhãn</th>
+                      <th>{isEn ? "Fault Type" : "Loại lỗi kỹ thuật"}</th>
+                      <th>{isEn ? "Labeled Samples" : "Số mẫu đã gắn nhãn"}</th>
                       <th>TP / FP / FN</th>
                       <th>Precision</th>
                       <th>Recall</th>
@@ -158,19 +171,18 @@ export function AdminDashboardPage() {
                         <td style={{ fontWeight: 600 }}>{m.labelVi}</td>
                         <td className="tabular-nums">{m.evaluatedSamples}</td>
                         <td className="tabular-nums">{m.truePositives} / {m.falsePositives} / {m.falseNegatives}</td>
-                        <td className="tabular-nums" style={{ fontWeight: 600, color: "var(--status-success)" }}>{m.precisionPct}%</td>
+                        <td className="tabular-nums" style={{ fontWeight: 600, color: "var(--gf-ok)" }}>{m.precisionPct}%</td>
                         <td className="tabular-nums" style={{ fontWeight: 600, color: "var(--status-info)" }}>{m.recallPct}%</td>
-                        <td className="tabular-nums" style={{ fontWeight: 600, color: "var(--brand-orange-light)" }}>{m.f1Pct}%</td>
+                        <td className="tabular-nums" style={{ fontWeight: 600, color: "var(--gf-accent)" }}>{m.f1Pct}%</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </section>
+            </SectionCard>
           </div>
         ) : (
-          <section className="gymai-card">
-            <h2 style={{ margin: "0 0 14px", fontSize: 19, fontWeight: 600 }}>Quản lý tập video đánh giá AI</h2>
+          <SectionCard title={isEn ? "AI Evaluation Video Set" : "Quản lý tập video đánh giá AI"}>
             {data.videos.length === 0 ? (
               <div className="gymai-auth-notice">Chưa có video nào trong hệ thống.</div>
             ) : (
@@ -211,7 +223,7 @@ export function AdminDashboardPage() {
                 </table>
               </div>
             )}
-          </section>
+          </SectionCard>
         )}
       </div>
     </AppShell>
