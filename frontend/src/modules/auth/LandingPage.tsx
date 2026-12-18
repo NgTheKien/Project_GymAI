@@ -1,751 +1,551 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "../../shared/components/Button";
-import { CountUpOnView } from "../../shared/components/CountUpOnView";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
-import { ScrollProgressNav } from "../../shared/components/ScrollProgressNav";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { LanguageToggle, useLocale, type Locale } from "../../shared/i18n/LocaleContext";
 import { useAuth } from "./AuthContext";
-import { BeforeAfterSlider } from "./BeforeAfterSlider";
 import { EquipmentAtlasSection } from "./EquipmentAtlasSection";
-import { GymFlowSystemShowcase } from "./GymFlowSystemShowcase";
 import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
 import { getHomeRouteForRole } from "./roleRoutes";
-import { StickyScrollytelling } from "./StickyScrollytelling";
 
-const COPY: Record<
-  Locale,
-  {
-    nav: { demo: string; compare: string; oneRm: string; steps: string; faq: string };
-    auth: { login: string; register: string; mySpace: string };
-    hero: {
-      eyebrow: string;
-      line1: string;
-      line2: string;
-      sub: string;
-      ctaPrimary: string;
-      ctaSecondary: string;
-      aiTitle: string;
-      aiHide: string;
-      aiShow: string;
-      aiAnswerLabel: string;
-      aiMeta: string;
-      aiCta: string;
-    };
-    sections: {
-      labEyebrow: string;
-      labTitle: string;
-      labSub: string;
-      whyEyebrow: string;
-      whyTitle: string;
-      faqEyebrow: string;
-      faqTitle: string;
-      ctaTitle: string;
-      ctaSub: string;
-      backToTop: string;
-    };
-  }
-> = {
-  vi: {
-    nav: {
-      demo: "Xem thử",
-      compare: "So sánh",
-      oneRm: "Hệ thống",
-      steps: "Quy trình",
-      faq: "Hỏi đáp",
-    },
-    auth: {
-      login: "Đăng nhập",
-      register: "Bắt đầu miễn phí",
-      mySpace: "Vào trang của tôi →",
-    },
-    hero: {
-      eyebrow: "TRỢ LÝ KỸ THUẬT TẬP GYM & HUẤN LUYỆN VIÊN",
-      line1: "Tập đúng từng nhịp.",
-      line2: "An toàn mỗi lần nâng tạ.",
-      sub: "Phân tích 33 điểm khớp trực tiếp trên trình duyệt cho Squat, Bench Press và Deadlift, theo dõi 1RM và nhận duyệt kết quả từ PT thật.",
-      ctaPrimary: "Bắt đầu miễn phí",
-      ctaSecondary: "Xem thử phân tích",
-      aiTitle: "Trợ lý GymAI · Gợi ý nhanh",
-      aiHide: "Ẩn",
-      aiShow: "Trợ lý GymAI",
-      aiAnswerLabel: "Gợi ý từ GymAI",
-      aiMeta: "Không cần cài app · Miễn phí",
-      aiCta: "Bắt đầu miễn phí →",
-    },
-    sections: {
-      labEyebrow: "Trải nghiệm trực tiếp · Studio Motion",
-      labTitle: "Chấm lỗi chuẩn xác từng nhịp",
-      labSub:
-        "Chuyển giữa Squat, Bench Press và Deadlift để xem GymAI quét mượt từng khớp, đo góc theo ngưỡng an toàn và hướng dẫn chỉnh form rõ ràng.",
-      whyEyebrow: "Cam kết hệ thống",
-      whyTitle: "Thiết kế cho người tập nghiêm túc và huấn luyện viên",
-      faqEyebrow: "Câu hỏi thường gặp",
-      faqTitle: "Giải đáp nhanh trước khi bắt đầu",
-      ctaTitle: "Sẵn sàng tập chuẩn hơn từ buổi hôm nay?",
-      ctaSub:
-        "Tạo tài khoản hội viên để kiểm tra tư thế ngay trên trình duyệt, chấm lỗi từng nhịp tập và nhận góp ý trực tiếp từ huấn luyện viên.",
-      backToTop: "Lên đầu trang ↑",
-    },
-  },
-  en: {
-    nav: {
-      demo: "Live Lab",
-      compare: "Compare",
-      oneRm: "System",
-      steps: "Workflow",
-      faq: "FAQ",
-    },
-    auth: {
-      login: "Sign in",
-      register: "Start free",
-      mySpace: "Go to my workspace →",
-    },
-    hero: {
-      eyebrow: "AI GYM BIOMECHANICS & REAL PT REVIEW",
-      line1: "Own every rep.",
-      line2: "Lift safely with clarity.",
-      sub: "Client-side 33-joint pose analysis for Squat, Bench Press and Deadlift, Epley 1RM tracking, and real Personal Trainer review.",
-      ctaPrimary: "Start free",
-      ctaSecondary: "Try live analysis",
-      aiTitle: "GymAI Coach · Quick Guide",
-      aiHide: "Hide",
-      aiShow: "GymAI Coach",
-      aiAnswerLabel: "GymAI Suggestion",
-      aiMeta: "Browser-only · Free",
-      aiCta: "Start free →",
-    },
-    sections: {
-      labEyebrow: "Interactive Preview · Studio Motion",
-      labTitle: "Joint-by-joint form diagnostics",
-      labSub:
-        "Switch between Squat, Bench Press and Deadlift to inspect smooth joint sweeps, biomechanical thresholds and actionable coaching cues.",
-      whyEyebrow: "Built on real rules",
-      whyTitle: "Engineered for dedicated lifters and real coaches",
-      faqEyebrow: "Frequently asked questions",
-      faqTitle: "Quick answers before you start",
-      ctaTitle: "Ready to lift cleaner from today's session?",
-      ctaSub:
-        "Create a free member account to analyze posture in your browser, score every rep and track weekly strength progression.",
-      backToTop: "Back to top ↑",
-    },
-  },
-};
-
-const TRUST_STATS_BY_LOCALE: Record<Locale, Array<{ target: number; suffix: string; label: string }>> = {
-  vi: [
-    { target: 0, suffix: " video rời máy", label: "MediaPipe Pose chạy ngay trên trình duyệt" },
-    { target: 3, suffix: " bài tập cốt lõi", label: "Squat, Bench Press & Deadlift" },
-    { target: 2, suffix: " lớp kiểm tra", label: "Rule Engine chấm & PT thật duyệt lại" },
-    { target: 33, suffix: " điểm khớp 2D", label: "Chỉ lưu tọa độ nhẹ, bảo mật video gốc" },
-  ],
-  en: [
-    { target: 0, suffix: " raw uploads", label: "MediaPipe Pose runs in your browser" },
-    { target: 3, suffix: " core lifts", label: "Squat, Bench Press & Deadlift" },
-    { target: 2, suffix: " review layers", label: "Rule Engine scoring & real PT review" },
-    { target: 33, suffix: " 2D joints", label: "Lightweight coordinates only, raw video private" },
-  ],
-};
-
-const WHY_GYMAI_BY_LOCALE: Record<Locale, Array<{ num: string; title: string; description: string }>> = {
+const FAQ_ITEMS_BY_LOCALE: Record<Locale, Array<{ q: string; a: string }>> = {
   vi: [
     {
-      num: "01",
-      title: "Riêng tư tuyệt đối trên thiết bị",
-      description:
-        "Nhận diện 33 điểm khớp diễn ra trực tiếp trên trình duyệt. Video và ảnh tập luyện gốc không bao giờ rời khỏi máy hay bị tải lên máy chủ.",
+      q: "Video và ảnh tập luyện của tôi có bị tải lên máy chủ không?",
+      a: "Không. MediaPipe Pose trích xuất 33 điểm khớp trực tiếp trên trình duyệt của bạn. Máy chủ chỉ lưu tọa độ khung xương 2D gọn nhẹ để chấm kỹ thuật và cho PT xem lại.",
     },
     {
-      num: "02",
-      title: "Đo góc khớp minh bạch bằng Rule Engine",
-      description:
-        "Thay vì chấm điểm cảm tính, hệ thống đo rõ góc gối, khuỷu tay, lưng dưới theo ngưỡng cố định và giải thích cụ thể từng nhịp cần chỉnh.",
+      q: "GymAI hỗ trợ chấm kỹ thuật chi tiết cho những bài tập nào?",
+      a: "Hệ thống Rule Engine chấm tự động từng rep cho 3 bài cốt lõi: Squat, Bench Press và Deadlift (4 nhóm lỗi: độ sâu, chụm gối, cong lưng, lệch trục), đồng thời có thư viện 57 bài tập theo 13 loại dụng cụ.",
     },
     {
-      num: "03",
-      title: "Ghi buổi tập nhanh & tính 1RM tự động",
-      description:
-        "Lưu bài tập, mức tạ, số nhịp và RPE gọn gàng trong hồ sơ hội viên, tự động ước tính 1RM theo công thức Epley để theo dõi tiến bộ hàng tuần.",
+      q: "Kết quả AI có được huấn luyện viên thật kiểm tra lại không?",
+      a: "Có. Nếu tài khoản đã gắn PT phụ trách, phiên phân tích và nhật ký sẽ chuyển sang hàng đợi để PT xem khung xương 2D và xác nhận hoặc chỉnh góp ý trực tiếp.",
     },
     {
-      num: "04",
-      title: "Huấn luyện viên đồng hành duyệt từng phiên",
-      description:
-        "Hội viên chưa có PT được duyệt tự động tức thì; khi đã phân công PT, huấn luyện viên xem lại khung xương 2D để xác nhận hoặc góp ý chuyên sâu.",
+      q: "Ghi nhật ký tập luyện mất bao lâu sau mỗi buổi?",
+      a: "Chỉ cần nhập một câu tiếng Việt tự nhiên (ví dụ: 'Squat 80kg 3 hiệp 5 cái RPE 8'). Hệ thống tự tách từng hiệp, ước tính 1RM Epley và cập nhật biểu đồ tiến độ.",
     },
   ],
   en: [
     {
-      num: "01",
-      title: "100% On-Device Video Privacy",
-      description:
-        "All 33-joint pose detection runs inside your browser. Raw workout photos and videos never leave your device or get uploaded to any server.",
+      q: "Are my raw workout videos or photos uploaded to a server?",
+      a: "No. MediaPipe Pose extracts 33 landmarks locally inside your browser. Only lightweight 2D joint coordinates are sent for scoring and coach playback.",
     },
     {
-      num: "02",
-      title: "Transparent Rule Engine Angles",
-      description:
-        "Instead of opaque black-box scores, GymAI measures exact knee, elbow, and torso angles against biomechanical thresholds for every rep.",
+      q: "Which exercises receive rep-by-rep biomechanical scoring?",
+      a: "The Rule Engine scores Squat, Bench Press, and Deadlift across 4 fault criteria (depth, knee valgus, back rounding, asymmetry), alongside a 57-exercise library across 13 equipment types.",
     },
     {
-      num: "03",
-      title: "Fast Workout Logging & Auto 1RM",
-      description:
-        "Log exercises, loads, reps, and RPE cleanly in your member profile with automatic Epley 1RM tracking and weekly progression.",
+      q: "Does a real coach review AI analysis results?",
+      a: "Yes. When a Personal Trainer is assigned, your 2D skeleton replay and logs enter their review queue for human verification and coaching notes.",
     },
     {
-      num: "04",
-      title: "Real Personal Trainer Co-Review",
-      description:
-        "Members without an assigned PT get instant auto-approval; assigned trainers replay 2D skeletons to verify or annotate technique cues.",
-    },
-  ],
-};
-
-const FAQ_ITEMS_BY_LOCALE: Record<Locale, Array<{ question: string; answer: string }>> = {
-  vi: [
-    {
-      question: "Video tập luyện của tôi có bị tải lên máy chủ không?",
-      answer:
-        "Không. Việc nhận diện khung xương diễn ra trực tiếp trên trình duyệt của bạn. Hệ thống chỉ lưu tọa độ khớp 2D gọn nhẹ để phân tích và cho huấn luyện viên xem lại.",
-    },
-    {
-      question: "GymAI hiện hỗ trợ phân tích những bài tập nào?",
-      answer:
-        "GymAI tập trung chuyên sâu vào kiểm tra tư thế đứng và 3 bài tập sức mạnh nền tảng: Squat, Bench Press và Deadlift.",
-    },
-    {
-      question: "Nếu tôi chưa có Huấn luyện viên phụ trách thì sao?",
-      answer:
-        "Bạn vẫn sử dụng đầy đủ tính năng chấm lỗi kỹ thuật, ghi nhật ký tập luyện và theo dõi sức mạnh tăng mỗi tuần. Kết quả của bạn sẽ được duyệt tự động ngay lập tức.",
-    },
-    {
-      question: "PT duyệt kết quả phân tích AI như thế nào?",
-      answer:
-        "Khi đã có PT phụ trách, phiên tập sẽ ở trạng thái Chờ PT duyệt. PT xem lại khung xương 2D và chỉ số góc khớp để Xác nhận, Chỉnh sửa hoặc Từ chối kèm ghi chú.",
-    },
-  ],
-  en: [
-    {
-      question: "Is my workout video uploaded to the server?",
-      answer:
-        "No. Skeleton extraction runs locally in your browser. Only lightweight 2D joint coordinates are stored for analysis and coach review.",
-    },
-    {
-      question: "Which exercises does GymAI analyze?",
-      answer:
-        "GymAI specializes in standing posture assessment plus the 3 foundational compound lifts: Squat, Bench Press, and Deadlift.",
-    },
-    {
-      question: "What if I do not have an assigned Personal Trainer yet?",
-      answer:
-        "You still get full Rule Engine fault detection, workout logging, and weekly 1RM tracking. Your sessions are automatically approved right away.",
-    },
-    {
-      question: "How does a trainer review AI analysis results?",
-      answer:
-        "When a PT is assigned, sessions enter Pending Review. Your coach replays the 2D skeleton and joint metrics to Approve, Revise, or Reject with feedback.",
+      q: "How fast is workout logging after a session?",
+      a: "Type one natural sentence (e.g., 'Squat 80kg 3 sets 5 reps RPE 8'). GymAI parses each set, computes Epley 1RM automatically, and updates your progression chart.",
     },
   ],
 };
 
 export function LandingPage() {
   const { user } = useAuth();
-  const { locale } = useLocale();
-  const t = COPY[locale];
-
-  const [openFaq, setOpenFaq] = useState<number>(0);
+  const { locale, t } = useLocale();
+  const isEn = locale === "en";
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
-  const userHome = user ? getHomeRouteForRole(user.role) : null;
+  const workspaceRoute = user ? getHomeRouteForRole(user.role) : "/login";
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setMobileMenuOpen(false);
-      }
+      if (e.key === "Escape") setMobileMenuOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileMenuOpen]);
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const navLinks = [
+    { href: "#lab", label: "Lab" },
+    { href: "#dung-cu", label: t("Dụng cụ", "Equipment") },
+    { href: "#quy-trinh", label: t("Quy trình", "Workflow") },
+    { href: "#hoi-dap", label: t("Hỏi đáp", "FAQ") },
+  ];
+
+  const faqItems = FAQ_ITEMS_BY_LOCALE[locale];
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      <ScrollProgressNav />
-      {/* Sticky Obsidian Navbar (GymFlow-inspired controls: VI/EN + Sun/Moon + Hamburger Esc) */}
-      <header className="gymai-landing-header">
-        <div className="gymai-landing-header__inner">
-          <Link to="/" onClick={() => setMobileMenuOpen(false)}>
-            <LogoWordmark size="md" />
+    <div style={{ minHeight: "100vh", background: "var(--bg-canvas)", color: "var(--ink-primary)" }}>
+      {/* Beat 1A — Apple-style Sticky 56px Top Nav */}
+      <header
+        className="sticky top-0 z-40 w-full border-b"
+        style={{
+          height: 56,
+          background: "var(--bg-header)",
+          borderColor: "var(--border-hairline)",
+          backdropFilter: "blur(12px)",
+          WebkitBackdropFilter: "blur(12px)",
+        }}
+      >
+        <div
+          className="h-full mx-auto px-6 flex items-center justify-between gap-4"
+          style={{ maxWidth: 1280 }}
+        >
+          <Link to="/" aria-label="GymAI Home" className="inline-flex items-center shrink-0">
+            <LogoWordmark size="sm" />
           </Link>
 
-          <nav className="gymai-landing-links" aria-label="Điều hướng trang chủ">
-            <a href="#bai-tap">{t.nav.demo}</a>
-            <a href="#so-sanh">{t.nav.compare}</a>
-            <a href="#tinh-1rm">{t.nav.oneRm}</a>
-            <a href="#quy-trinh">{t.nav.steps}</a>
-            <a href="#hoi-dap">{t.nav.faq}</a>
-            <Link to="/atlas">Thư viện</Link>
+          <nav
+            className="hidden md:flex items-center gap-7"
+            aria-label={t("Điều hướng trang chủ", "Main navigation")}
+          >
+            {navLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="text-sm font-medium"
+                style={{
+                  color: "var(--ink-secondary)",
+                  transition: "color var(--ease-ui)",
+                }}
+              >
+                {item.label}
+              </a>
+            ))}
           </nav>
 
-          <div className="gymai-landing-actions">
-            <LanguageToggle />
+          <div className="flex items-center gap-2.5">
             <ThemeToggle />
-            {userHome ? (
-              <Link to={userHome} className="gymai-nav-cta">
-                <Button variant="primary" size="sm">
-                  {t.auth.mySpace}
-                </Button>
-              </Link>
-            ) : (
-              <>
-                <Link to="/login" className="gymai-nav-login">
-                  <Button variant="ghost" size="sm">
-                    {t.auth.login}
-                  </Button>
-                </Link>
-                <Link to="/register" className="gymai-nav-cta">
-                  <Button variant="primary" size="sm">
-                    {t.auth.register}
-                  </Button>
-                </Link>
-              </>
-            )}
+            <LanguageToggle />
+            <Link
+              to={workspaceRoute}
+              className="hidden sm:inline-flex items-center justify-center text-sm font-medium rounded-md px-3.5"
+              style={{
+                height: 36,
+                background: "var(--btn-primary)",
+                color: "var(--btn-primary-ink)",
+                transition: "background-color var(--ease-ui)",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {t("Vào không gian tập →", "Open workspace →")}
+            </Link>
+
             <button
               type="button"
-              className="gymai-hamburger-btn"
+              className="md:hidden inline-flex items-center justify-center rounded-md border px-2.5 text-sm font-medium"
+              style={{
+                height: 34,
+                minHeight: 34,
+                borderColor: "var(--border-strong)",
+                background: "var(--bg-surface)",
+                color: "var(--ink-primary)",
+              }}
               aria-expanded={mobileMenuOpen}
-              aria-controls="gymai-mobile-nav-drawer"
-              aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu điều hướng"}
+              aria-controls="gymai-landing-mobile-nav"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                {mobileMenuOpen ? (
-                  <path d="M6 6l12 12M18 6L6 18" />
-                ) : (
-                  <path d="M4 7h16M4 12h16M4 17h16" />
-                )}
-              </svg>
+              {mobileMenuOpen ? "×" : "Menu"}
             </button>
           </div>
         </div>
 
         {mobileMenuOpen && (
-          <nav
-            id="gymai-mobile-nav-drawer"
-            className="gymai-mobile-drawer"
-            aria-label="Menu di động"
+          <div
+            id="gymai-landing-mobile-nav"
+            className="md:hidden border-b px-6 py-4 flex flex-col gap-3"
+            style={{
+              background: "var(--bg-surface)",
+              borderColor: "var(--border-hairline)",
+            }}
           >
-            <a href="#bai-tap" onClick={() => setMobileMenuOpen(false)}>
-              {t.nav.demo}
-            </a>
-            <a href="#so-sanh" onClick={() => setMobileMenuOpen(false)}>
-              {t.nav.compare}
-            </a>
-            <a href="#tinh-1rm" onClick={() => setMobileMenuOpen(false)}>
-              {t.nav.oneRm}
-            </a>
-            <a href="#quy-trinh" onClick={() => setMobileMenuOpen(false)}>
-              {t.nav.steps}
-            </a>
-            <a href="#hoi-dap" onClick={() => setMobileMenuOpen(false)}>
-              {t.nav.faq}
-            </a>
-            <Link to="/atlas" onClick={() => setMobileMenuOpen(false)}>
-              {locale === "en" ? "Exercise Atlas" : "Thư viện bài tập"}
+            {navLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-sm font-medium py-1.5"
+                style={{ color: "var(--ink-primary)" }}
+              >
+                {item.label}
+              </a>
+            ))}
+            <Link
+              to={workspaceRoute}
+              onClick={() => setMobileMenuOpen(false)}
+              className="inline-flex items-center justify-center text-sm font-medium rounded-md px-4 py-2.5 mt-1"
+              style={{
+                background: "var(--btn-primary)",
+                color: "var(--btn-primary-ink)",
+              }}
+            >
+              {t("Vào không gian tập →", "Open workspace →")}
             </Link>
-            <div className="gymai-mobile-drawer__cta">
-              {userHome ? (
-                <Link to={userHome} onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="primary" size="md" fullWidth>
-                    {t.auth.mySpace}
-                  </Button>
-                </Link>
-              ) : (
-                <>
-                  <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="secondary" size="md" fullWidth>
-                      {t.auth.login}
-                    </Button>
-                  </Link>
-                  <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="primary" size="md" fullWidth>
-                      {t.auth.register}
-                    </Button>
-                  </Link>
-                </>
-              )}
-            </div>
-          </nav>
+          </div>
         )}
       </header>
 
-      <main style={{ flex: 1 }}>
-        {/* Website 2027 Full-Bleed Cinematic Hero */}
-        <section id="tong-quan" className="gymai-hero-cinematic gymai-photo-dark-surface">
-          <img
-            src="/images/hero-focus.jpg"
-            alt="Vận động viên dưới ánh sáng studio GymAI"
-            className="gymai-hero-cinematic__bg gymai-hero-cinematic__bg--crisp"
-          />
-          <div
-            className="gymai-hero-cinematic__scrim gymai-hero-cinematic__scrim--crisp"
-            aria-hidden="true"
-          />
-          <div className="gymai-tech-grid" aria-hidden="true" />
-
-          <div className="gymai-hero-cinematic__inner">
-            <div
-              className={`gymai-hero-cinematic__layout ${
-                "gymai-hero-cinematic__layout--wide"
-              }`.trim()}
+      <main>
+        {/* Beat 1B — Pentagram Editorial Hero on Warm Bone (#F6F5F3) */}
+        <section
+          id="tong-quan"
+          className="w-full mx-auto px-6 pt-16 pb-12 md:pt-24 md:pb-16"
+          style={{ maxWidth: 1280 }}
+        >
+          <div style={{ maxWidth: 780 }}>
+            <h1
+              style={{
+                margin: "0 0 20px",
+                fontSize: "clamp(36px, 5.2vw, 56px)",
+                fontWeight: 600,
+                lineHeight: 1.05,
+                letterSpacing: "-0.025em",
+                color: "var(--ink-primary)",
+              }}
             >
-              <div className="gymai-hero-cinematic__copy">
-                <div className="gymai-hero-cinematic__eyebrow">{t.hero.eyebrow}</div>
+              {t(
+                "Phân tích kỹ thuật tập gym chính xác đến từng khớp.",
+                "Precision gym biomechanics down to every joint."
+              )}
+            </h1>
 
-                <h1 className="hs-title gymai-hero-cinematic__title">
-                  <span className="hs-title__line1 gymai-text-shimmer">{t.hero.line1}</span>
-                  <span className="hs-title__muted gymai-hero-cinematic__muted">
-                    {t.hero.line2}
-                  </span>
-                </h1>
+            <p
+              style={{
+                margin: "0 0 28px",
+                fontSize: "clamp(16px, 1.5vw, 18px)",
+                lineHeight: 1.55,
+                fontWeight: 400,
+                color: "var(--ink-secondary)",
+                maxWidth: 620,
+              }}
+            >
+              {t(
+                "Chấm lỗi từng nhịp Squat, Bench Press và Deadlift ngay trên trình duyệt không tải video gốc, kết hợp nhật ký 1RM và xác nhận từ huấn luyện viên.",
+                "Score every Squat, Bench Press, and Deadlift rep locally in your browser without uploading raw video, paired with Epley 1RM tracking and coach verification."
+              )}
+            </p>
 
-                <p className="gymai-hero-cinematic__sub">{t.hero.sub}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to={user ? workspaceRoute : "/register"}
+                className="inline-flex items-center justify-center text-sm font-medium rounded-xl px-5"
+                style={{
+                  height: 44,
+                  background: "var(--btn-primary)",
+                  color: "var(--btn-primary-ink)",
+                  transition: "background-color var(--ease-ui)",
+                }}
+              >
+                {user
+                  ? t("Vào không gian tập →", "Open workspace →")
+                  : t("Bắt đầu miễn phí →", "Start free →")}
+              </Link>
 
-                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
-                  <Link to={userHome ?? "/register"}>
-                    <Button variant="primary" size="lg">
-                      {userHome ? t.auth.mySpace : t.hero.ctaPrimary}
-                    </Button>
-                  </Link>
-                  <a href="#bai-tap">
-                    <Button variant="secondary" size="lg" className="gymai-hero-cinematic__ghost">
-                      {t.hero.ctaSecondary}
-                    </Button>
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* Modern Animated 4-Column Trust Strip (100% real system facts) */}
-            <div className="gymai-hero-cinematic__trust gymai-trust-glide">
-              {TRUST_STATS_BY_LOCALE[locale].map((stat, index) => (
-                <div
-                  key={stat.label}
-                  className="gymai-trust-card"
-                  style={{ animationDelay: `${index * 90}ms` }}
-                >
-                  <div className="gymai-hero-cinematic__stat-val tabular-nums">
-                    <CountUpOnView target={stat.target} suffix={stat.suffix} />
-                  </div>
-                  <div className="gymai-hero-cinematic__stat-label">{stat.label}</div>
-                </div>
-              ))}
+              <a
+                href="#lab"
+                className="inline-flex items-center justify-center text-sm font-medium rounded-xl px-5 border"
+                style={{
+                  height: 44,
+                  background: "var(--bg-surface)",
+                  borderColor: "var(--border-strong)",
+                  color: "var(--ink-primary)",
+                  transition: "background-color var(--ease-ui), border-color var(--ease-ui)",
+                }}
+              >
+                {t("Xem phòng Lab 2D", "Inspect 2D Lab")}
+              </a>
             </div>
           </div>
         </section>
 
-        {/* Section 2: Interactive Biomechanics Lab (Studio Motion) */}
+        {/* Beat 2 — Single Dark Carbon & Volt Interactive Lab Stage */}
         <section
-          id="bai-tap"
-          style={{
-            maxWidth: 1200,
-            width: "100%",
-            margin: "0 auto",
-            padding: "88px 24px 48px",
-            borderTop: "1px solid var(--border-subtle)",
-          }}
+          id="lab"
+          className="w-full mx-auto px-6 pb-16 md:pb-20"
+          style={{ maxWidth: 1280 }}
         >
-          <div style={{ marginBottom: 32 }}>
-            <div
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                color: "var(--brand-orange)",
-                marginBottom: 8,
-              }}
-            >
-              {t.sections.labEyebrow}
-            </div>
-            <h2
-              style={{
-                margin: "0 0 10px",
-                fontSize: "clamp(26px, 3.4vw, 38px)",
-                fontWeight: 600,
-                letterSpacing: "-0.03em",
-              }}
-            >
-              {t.sections.labTitle}
-            </h2>
-            <p
-              style={{
-                margin: 0,
-                color: "var(--text-secondary)",
-                fontSize: 15,
-                maxWidth: 640,
-                lineHeight: 1.65,
-              }}
-            >
-              {t.sections.labSub}
-            </p>
-          </div>
-
           <InteractiveBiomechanicsLab />
         </section>
 
-        {/* Section 3: Live-Telemetry Before / After Comparison */}
-        <section
-          id="so-sanh"
-          style={{
-            maxWidth: 1200,
-            width: "100%",
-            margin: "0 auto",
-            padding: "48px 24px 64px",
-          }}
-        >
-          <BeforeAfterSlider />
-        </section>
-
-        {/* Section 3a: GymATLAS-style Equipment & Setup Directory (3 Core Exercises) */}
+        {/* Beat 3 — Pentagram 2-Column Equipment Directory */}
         <EquipmentAtlasSection />
 
-        {/* Section 3b: GymFlow 3-Role System & Biomechanics Showcase */}
+        {/* Beat 4A — 3-Step Real Workout Journey (Duolingo + Notion) */}
         <section
-          id="tinh-1rm"
-          className="gf-landing-section"
+          id="quy-trinh"
+          className="w-full mx-auto px-6 py-16 md:py-20 border-t"
+          style={{ maxWidth: 1280, borderColor: "var(--border-hairline)" }}
         >
-          <GymFlowSystemShowcase />
-        </section>
-
-        {/* Section 4: Inverted Gallery Editorial Band (01–04) */}
-        <section id="ly-do" className="gymai-band-inverted">
-          <div className="gymai-band-inverted__inner">
-            <div style={{ marginBottom: 36 }}>
-              <div className="gymai-band-inverted__eyebrow">{t.sections.whyEyebrow}</div>
-              <h2
-                style={{
-                  margin: 0,
-                  fontSize: "clamp(26px, 3.4vw, 38px)",
-                  fontWeight: 600,
-                  letterSpacing: "-0.03em",
-                }}
-              >
-                {t.sections.whyTitle}
-              </h2>
-            </div>
-
-            <div className="gymai-why-grid">
-              {WHY_GYMAI_BY_LOCALE[locale].map((item) => (
-                <article key={item.num} className="gymai-why-card">
-                  <div className="gymai-why-card__num">{item.num}</div>
-                  <h3
-                    style={{
-                      margin: "0 0 10px",
-                      fontSize: 18,
-                      fontWeight: 600,
-                      letterSpacing: "-0.02em",
-                    }}
-                  >
-                    {item.title}
-                  </h3>
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: 14,
-                      lineHeight: 1.7,
-                      color: "var(--text-secondary)",
-                    }}
-                  >
-                    {item.description}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Section 5: 3-Step Sticky Scrollytelling */}
-        <StickyScrollytelling />
-
-        {/* Calm FAQ Accordion */}
-        <section
-          id="hoi-dap"
-          style={{
-            maxWidth: 860,
-            width: "100%",
-            margin: "0 auto",
-            padding: "88px 24px 32px",
-          }}
-        >
-          <div style={{ textAlign: "center", marginBottom: 36 }}>
-            <div
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                color: "var(--brand-orange)",
-                marginBottom: 8,
-              }}
-            >
-              {t.sections.faqEyebrow}
-            </div>
+          <div className="mb-10" style={{ maxWidth: 640 }}>
             <h2
               style={{
-                margin: 0,
-                fontSize: "clamp(26px, 3.4vw, 34px)",
+                margin: "0 0 8px",
+                fontSize: "clamp(24px, 3vw, 32px)",
                 fontWeight: 600,
-                letterSpacing: "-0.03em",
+                letterSpacing: "-0.025em",
+                lineHeight: 1.15,
+                color: "var(--ink-primary)",
               }}
             >
-              {t.sections.faqTitle}
+              {t("Hành trình một buổi tập thật", "One real training session, three steps")}
             </h2>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: "var(--ink-secondary)" }}>
+              {t(
+                "Từ lúc đặt điện thoại tới khi lưu 1RM và gửi PT duyệt kỹ thuật — gọn trong 3 bước rõ ràng.",
+                "From setting up your phone to logging 1RM and sharing 2D skeleton data with your coach."
+              )}
+            </p>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {FAQ_ITEMS_BY_LOCALE[locale].map((item, idx) => {
-              const isOpen = openFaq === idx;
-              return (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* Step 1: 10s Camera Setup (Flat 2D SVG) */}
+            <article
+              className="rounded-lg border p-5 flex flex-col gap-4"
+              style={{
+                background: "var(--bg-surface)",
+                borderColor: "var(--border-hairline)",
+              }}
+            >
+              <div
+                className="rounded-md border flex items-center justify-center p-4"
+                style={{
+                  height: 140,
+                  background: "var(--bg-canvas)",
+                  borderColor: "var(--border-hairline)",
+                }}
+                aria-hidden="true"
+              >
+                <svg viewBox="0 0 240 110" className="w-full h-full">
+                  <line x1="20" y1="92" x2="220" y2="92" stroke="var(--border-strong)" strokeWidth="1.5" />
+                  {/* Tripod & phone */}
+                  <rect x="34" y="46" width="16" height="26" rx="3" fill="var(--ink-primary)" />
+                  <line x1="42" y1="72" x2="34" y2="92" stroke="var(--ink-secondary)" strokeWidth="1.8" />
+                  <line x1="42" y1="72" x2="50" y2="92" stroke="var(--ink-secondary)" strokeWidth="1.8" />
+                  {/* Camera cone */}
+                  <polygon points="52,55 154,22 154,88" fill="var(--brand-pine-soft)" opacity="0.8" />
+                  {/* Stick lifter */}
+                  <circle cx="176" cy="30" r="8" fill="none" stroke="var(--brand-pine)" strokeWidth="2" />
+                  <line x1="176" y1="38" x2="176" y2="66" stroke="var(--brand-pine)" strokeWidth="2" />
+                  <line x1="176" y1="66" x2="164" y2="90" stroke="var(--brand-pine)" strokeWidth="2" />
+                  <line x1="176" y1="66" x2="188" y2="90" stroke="var(--brand-pine)" strokeWidth="2" />
+                  <line x1="162" y1="48" x2="190" y2="48" stroke="var(--ink-primary)" strokeWidth="2" />
+                </svg>
+              </div>
+              <span className="tabular-nums text-xs font-medium" style={{ color: "var(--brand-pine)" }}>
+                {t("Bước 1 · 10 giây", "Step 1 · 10 seconds")}
+              </span>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: "var(--ink-primary)" }}>
+                {t("Đặt máy ngang hông, quay tại chỗ", "Place camera at hip height")}
+              </h3>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-secondary)" }}>
+                {t(
+                  "MediaPipe Pose chạy trực tiếp trên trình duyệt — 0 video gốc rời khỏi thiết bị của bạn.",
+                  "MediaPipe Pose runs directly in your browser — zero raw videos leave your device."
+                )}
+              </p>
+            </article>
+
+            {/* Step 2: 2D Skeleton Lab Preview */}
+            <article
+              className="rounded-lg border p-5 flex flex-col gap-4"
+              style={{
+                background: "var(--bg-surface)",
+                borderColor: "var(--border-hairline)",
+              }}
+            >
+              <div
+                className="rounded-md border flex items-center justify-center p-4"
+                style={{
+                  height: 140,
+                  background: "var(--lab-void)",
+                  borderColor: "var(--lab-border)",
+                }}
+                aria-hidden="true"
+              >
+                <svg viewBox="0 0 240 110" className="w-full h-full">
+                  <line x1="88" y1="22" x2="106" y2="54" stroke="#B8F22C" strokeWidth="2.4" strokeLinecap="round" />
+                  <line x1="106" y1="54" x2="140" y2="72" stroke="#B8F22C" strokeWidth="2.4" strokeLinecap="round" />
+                  <line x1="140" y1="72" x2="122" y2="98" stroke="#B8F22C" strokeWidth="2.4" strokeLinecap="round" />
+                  <circle cx="88" cy="22" r="4" fill="#B8F22C" />
+                  <circle cx="106" cy="54" r="4.5" fill="#B8F22C" />
+                  <circle cx="140" cy="72" r="11" fill="rgba(0,153,255,0.18)" stroke="#0099FF" strokeWidth="1.5" />
+                  <circle cx="140" cy="72" r="4.5" fill="#0099FF" />
+                  <text x="158" y="76" fill="#F5F5F4" fontSize="11" fontWeight="600" fontFamily="Inter, sans-serif">
+                    11° {t("Gối", "Knee")}
+                  </text>
+                </svg>
+              </div>
+              <span className="tabular-nums text-xs font-medium" style={{ color: "var(--brand-pine)" }}>
+                {t("Bước 2 · Sau hiệp tập", "Step 2 · Between sets")}
+              </span>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: "var(--ink-primary)" }}>
+                {t("Xem khung xương 2D & sửa đúng 1 lỗi chính", "Inspect 2D skeleton & fix 1 key fault")}
+              </h3>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-secondary)" }}>
+                {t(
+                  "Rule Engine tách riêng từng rep đạt và rep lỗi, kèm đúng một gợi ý rõ ràng cho hiệp kế tiếp.",
+                  "The Rule Engine separates clean reps from faults and gives one focused cue for your next set."
+                )}
+              </p>
+            </article>
+
+            {/* Step 3: 1-Sentence Log & PT Sign-off */}
+            <article
+              className="rounded-lg border p-5 flex flex-col gap-4"
+              style={{
+                background: "var(--bg-surface)",
+                borderColor: "var(--border-hairline)",
+              }}
+            >
+              <div
+                className="rounded-md border p-3.5 flex flex-col justify-between"
+                style={{
+                  height: 140,
+                  background: "var(--bg-canvas)",
+                  borderColor: "var(--border-hairline)",
+                }}
+              >
                 <div
-                  key={item.question}
-                  className={`gymai-faq-item ${isOpen ? "gymai-faq-item--open" : ""}`}
+                  className="rounded border px-3 py-2 text-xs"
+                  style={{
+                    background: "var(--bg-surface)",
+                    borderColor: "var(--border-hairline)",
+                    color: "var(--ink-primary)",
+                  }}
                 >
-                  <button
-                    type="button"
-                    className="gymai-faq-trigger"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                  >
-                    <span>{item.question}</span>
-                    <span
-                      style={{
-                        color: "var(--brand-orange)",
-                        fontSize: 20,
-                        fontWeight: 600,
-                        lineHeight: 1,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {isOpen ? "−" : "+"}
-                    </span>
-                  </button>
-                  {isOpen && (
-                    <div
-                      style={{
-                        padding: "0 22px 20px",
-                        fontSize: 14,
-                        lineHeight: 1.7,
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      {item.answer}
-                    </div>
-                  )}
+                  {t("“Squat 80kg 3 hiệp 5 cái RPE 8”", "“Squat 80kg 3 sets 5 reps RPE 8”")}
                 </div>
-              );
-            })}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="tabular-nums text-sm font-semibold" style={{ color: "var(--ink-primary)" }}>
+                    1RM {isEn ? "93.3 kg" : "93,3 kg"}
+                  </span>
+                  <span
+                    className="rounded-full px-2.5 py-0.5 text-xs font-medium"
+                    style={{ background: "var(--status-ok-bg)", color: "var(--status-ok)" }}
+                  >
+                    {t("PT đã duyệt", "PT Approved")}
+                  </span>
+                </div>
+              </div>
+              <span className="tabular-nums text-xs font-medium" style={{ color: "var(--brand-pine)" }}>
+                {t("Bước 3 · Tự động lưu", "Step 3 · Auto-tracked")}
+              </span>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: "var(--ink-primary)" }}>
+                {t("Ghi nhật ký 1 câu & gửi PT duyệt", "Log in 1 sentence & sync with PT")}
+              </h3>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-secondary)" }}>
+                {t(
+                  "Tự tính 1RM Epley, cập nhật biểu đồ sức mạnh và chuyển khung xương 2D cho PT xác nhận khi cần.",
+                  "Automatically calculates Epley 1RM, updates your strength chart, and routes 2D replays to your coach."
+                )}
+              </p>
+            </article>
           </div>
         </section>
 
-        {/* Full-Width Bottom CTA */}
-        <section className="cta-full">
-          <div className="cta-full__inner">
-            <h2 className="cta-full__title">{t.sections.ctaTitle}</h2>
-            <p className="cta-full__sub">{t.sections.ctaSub}</p>
-            <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 12 }}>
-              {userHome ? (
-                <Link to={userHome} className="cta-full__btn">
-                  {t.auth.mySpace}
-                </Link>
-              ) : (
-                <>
-                  <Link to="/register" className="cta-full__btn">
-                    {t.auth.register}
-                  </Link>
-                  <Link to="/login" className="cta-full__btn cta-full__btn--outline">
-                    {t.auth.login}
-                  </Link>
-                </>
-              )}
+        {/* Beat 4B — Minimal 1px Hairline FAQ Accordion */}
+        <section
+          id="hoi-dap"
+          className="w-full mx-auto px-6 py-16 md:py-20 border-t"
+          style={{ maxWidth: 1280, borderColor: "var(--border-hairline)" }}
+        >
+          <div style={{ maxWidth: 760 }}>
+            <h2
+              style={{
+                margin: "0 0 24px",
+                fontSize: "clamp(24px, 3vw, 32px)",
+                fontWeight: 600,
+                letterSpacing: "-0.025em",
+                lineHeight: 1.15,
+                color: "var(--ink-primary)",
+              }}
+            >
+              {t("Câu hỏi thường gặp", "Frequently asked questions")}
+            </h2>
+
+            <div className="border-t" style={{ borderColor: "var(--border-hairline)" }}>
+              {faqItems.map((item, idx) => {
+                const isOpen = openFaqIndex === idx;
+                return (
+                  <div
+                    key={item.q}
+                    className="border-b"
+                    style={{ borderColor: "var(--border-hairline)" }}
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                      className="w-full py-4 flex items-center justify-between gap-4 text-left cursor-pointer"
+                      style={{
+                        background: "transparent",
+                        border: "none",
+                        color: "var(--ink-primary)",
+                        fontSize: 15,
+                        fontWeight: 500,
+                      }}
+                    >
+                      <span>{item.q}</span>
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          fontSize: 18,
+                          lineHeight: 1,
+                          color: "var(--ink-muted)",
+                        }}
+                      >
+                        {isOpen ? "−" : "+"}
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <p
+                        style={{
+                          margin: "0 0 16px",
+                          fontSize: 14.5,
+                          lineHeight: 1.6,
+                          color: "var(--ink-secondary)",
+                        }}
+                      >
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
       </main>
 
-      {/* Complete 4-Column Footer (GymFlow parity) */}
-      <footer className="gymai-rich-footer">
-        <div className="gymai-rich-footer__grid">
-          <div>
+      {/* Beat 4C — Clean Footer with right/bottom clearance for corner chat FAB */}
+      <footer
+        className="w-full border-t"
+        style={{
+          borderColor: "var(--border-hairline)",
+          background: "var(--bg-surface)",
+        }}
+      >
+        <div
+          className="mx-auto px-6 py-8 pb-20 md:pb-8 md:pr-20 flex flex-wrap items-center justify-between gap-4 text-sm"
+          style={{ maxWidth: 1280, color: "var(--ink-muted)" }}
+        >
+          <div className="flex items-center gap-3">
             <LogoWordmark size="sm" />
-            <p className="gymai-rich-footer__desc">
-              {locale === "en"
-                ? "Browser-native AI gym biomechanics platform paired with real certified Personal Trainers."
-                : "Hệ thống phân tích kỹ thuật tập gym bằng AI trên trình duyệt, đồng hành cùng huấn luyện viên thật."}
-            </p>
+            <span>·</span>
+            <span>{t("Biomechanical Lab · Phân tích tư thế & kỹ thuật 2D", "Biomechanical Lab · 2D Posture & Lift Analysis")}</span>
           </div>
 
-          <div>
-            <div className="gymai-rich-footer__heading">{locale === "en" ? "Explore" : "Khám phá"}</div>
-            <ul className="gymai-rich-footer__list">
-              <li>
-                <a href="#bai-tap">{t.nav.demo}</a>
-              </li>
-              <li>
-                <a href="#so-sanh">{t.nav.compare}</a>
-              </li>
-              <li>
-                <a href="#tinh-1rm">{t.nav.oneRm}</a>
-              </li>
-              <li>
-                <a href="#quy-trinh">{t.nav.steps}</a>
-              </li>
-            </ul>
+          <div className="flex flex-wrap items-center gap-5">
+            <Link to="/atlas" style={{ color: "var(--ink-secondary)" }}>
+              {t("Thư viện bài tập", "Exercise Library")}
+            </Link>
+            <Link to="/login" style={{ color: "var(--ink-secondary)" }}>
+              {t("Đăng nhập", "Sign in")}
+            </Link>
+            <a href="#tong-quan" style={{ color: "var(--ink-primary)", fontWeight: 500 }}>
+              {t("Lên đầu trang ↑", "Back to top ↑")}
+            </a>
           </div>
-
-          <div>
-            <div className="gymai-rich-footer__heading">{locale === "en" ? "Account" : "Tài khoản"}</div>
-            <ul className="gymai-rich-footer__list">
-              <li>
-                <Link to="/login">{t.auth.login}</Link>
-              </li>
-              <li>
-                <Link to="/register">{t.auth.register}</Link>
-              </li>
-              <li>
-                <a href="#hoi-dap">{t.nav.faq}</a>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <div className="gymai-rich-footer__heading">
-              {locale === "en" ? "Privacy & Scope" : "Quyền riêng tư & Phạm vi"}
-            </div>
-            <ul className="gymai-rich-footer__list">
-              <li>{locale === "en" ? "100% client-side MediaPipe processing" : "Xử lý 100% MediaPipe tại thiết bị"}</li>
-              <li>{locale === "en" ? "Zero raw photos or videos stored" : "Không lưu ảnh & video gốc"}</li>
-              <li>
-                {locale === "en"
-                  ? "Training guidance only, not medical advice"
-                  : "Chỉ mang tính tham khảo tập luyện, không thay thế tư vấn y tế"}
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="gymai-rich-footer__bottom">
-          <span>© 2026 GymAI — Squat · Bench Press · Deadlift</span>
-          <button type="button" className="gymai-back-top-btn" onClick={scrollToTop}>
-            {t.sections.backToTop}
-          </button>
         </div>
       </footer>
     </div>

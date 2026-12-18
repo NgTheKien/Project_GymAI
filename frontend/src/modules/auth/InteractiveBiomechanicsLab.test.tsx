@@ -17,25 +17,22 @@ function renderLab(initialExercise?: LabExerciseId) {
 }
 
 describe("InteractiveBiomechanicsLab", () => {
-  it("renders Squat by default with hero-squat image, metrics, and demo badge", () => {
+  it("renders Carbon & Volt Lab for Squat by default with AI toggle, Volt skeleton, and 3 unboxed metrics", () => {
     const html = renderLab();
     expect(html).toContain('data-active-exercise="squat"');
     expect(html).toContain('src="/images/hero-squat.png"');
-    expect(html).toContain("Mô phỏng minh họa");
-    expect(html).toContain("Gối đổ vào trong · 88°");
-    expect(html).toContain("Độ sâu hông");
+    expect(html).toContain("Phân tích AI:");
+    expect(html).toContain("#B8F22C");
+    expect(html).toContain("#0099FF");
     expect(html).toContain("88°");
-    expect(html).toContain("Lệch gối");
+    expect(html).toContain("Hông");
     expect(html).toContain("11°");
-    expect(html).toContain("Nhịp lên tạ");
+    expect(html).toContain("Gối");
     expect(html).toContain("3,1s");
-    expect(html).toContain("Ngưỡng chuẩn");
-    expect(html).toContain("Đo được");
-    expect(html).toContain('href="/register"');
-    expect(html).toContain("Phân tích bài tập của bạn →");
+    expect(html).toContain("Nhịp");
   });
 
-  it("updates image, joint alert, and telemetry metrics across Squat, Bench Press, and Deadlift", () => {
+  it("renders exercise photo and all 3 metrics across Squat, Bench Press, and Deadlift", () => {
     const ids: LabExerciseId[] = ["squat", "bench", "deadlift"];
     for (const id of ids) {
       const preset = LAB_EXERCISES[id];
@@ -43,11 +40,7 @@ describe("InteractiveBiomechanicsLab", () => {
 
       expect(html).toContain(`data-active-exercise="${id}"`);
       expect(html).toContain(`src="${preset.image}"`);
-      expect(html).toContain("Mô phỏng minh họa");
-      expect(html).toContain(preset.jointAlert);
-      expect(html).toContain(preset.standardRange);
-      expect(html).toContain(preset.measuredValue);
-      expect(html).toContain(preset.coachingCue);
+      expect(html).toContain('role="switch"');
       for (const metric of preset.metrics) {
         expect(html).toContain(metric.label);
         expect(html).toContain(metric.value);

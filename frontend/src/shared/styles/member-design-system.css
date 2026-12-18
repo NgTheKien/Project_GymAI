@@ -33,10 +33,10 @@ h1, h2, h3, h4, strong, b {
 
 /* 1px hairline surfaces without scale-up or border-left accent tricks */
 .gymai-card {
-  border: 1px solid var(--border-subtle) !important;
-  border-radius: 12px;
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: var(--radius-md);
   box-shadow: none !important;
-  transition: opacity 180ms ease-out, transform 180ms ease-out;
+  transition: opacity var(--ease-ui), border-color var(--ease-ui);
 }
 
 .gymai-card:hover {
@@ -50,7 +50,7 @@ h1, h2, h3, h4, strong, b {
 button,
 [role="tab"] {
   min-height: 44px;
-  transition: opacity 180ms ease-out, transform 180ms ease-out;
+  transition: opacity var(--ease-ui), background-color var(--ease-ui), border-color var(--ease-ui);
 }
 
 button:focus-visible,
@@ -58,7 +58,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--brand-orange);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

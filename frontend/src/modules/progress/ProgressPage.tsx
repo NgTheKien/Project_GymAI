@@ -26,9 +26,9 @@ import {
 type ProgressTab = "STRENGTH" | "ACTIVITY" | "BODY" | "READINESS";
 
 const EXERCISE_COLORS: Record<WorkoutExerciseCode, string> = {
-  SQUAT: "#ff5a1f",
-  BENCH_PRESS: "#38bdf8",
-  DEADLIFT: "#4ade80",
+  SQUAT: "var(--brand-pine)",
+  BENCH_PRESS: "#0369A1",
+  DEADLIFT: "#6E6A65",
 };
 
 const EXERCISE_EN_LABELS: Record<WorkoutExerciseCode, string> = {

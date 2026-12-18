@@ -219,21 +219,21 @@ export function FloatingCoachChat() {
         aria-label={t("Mở Trợ lý GymAI", "Open GymAI Assistant")}
         style={{
           position: "fixed",
-          right: 24,
-          bottom: 24,
-          width: 48,
-          height: 48,
-          borderRadius: "999px",
-          border: "1px solid var(--border-accent)",
-          background: "var(--brand-orange)",
-          color: "#ffffff",
-          boxShadow: "var(--shadow-orange)",
+          right: 20,
+          bottom: 20,
+          width: 44,
+          height: 44,
+          borderRadius: "9999px",
+          border: "1px solid var(--border-strong)",
+          background: "var(--btn-primary)",
+          color: "var(--btn-primary-ink)",
+          boxShadow: "var(--shadow-elevated)",
           zIndex: 960,
           cursor: "pointer",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          transition: "transform 160ms ease-out",
+          transition: "background-color var(--ease-ui), border-color var(--ease-ui)",
         }}
       >
         <svg

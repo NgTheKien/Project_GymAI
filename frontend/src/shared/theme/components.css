@@ -46,51 +46,45 @@ textarea {
   color: var(--brand-orange);
 }
 
-/* Buttons — Tactile Studio Micro-Interactions */
+/* Buttons — Carbon & Volt Minimal Precision */
 .gymai-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: var(--radius-input);
-  font-weight: 600;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
   font-size: 14px;
-  line-height: 1.2;
-  padding: 10px 20px;
+  line-height: 1.25;
+  padding: 9px 18px;
   border: 1px solid transparent;
   cursor: pointer;
   transition:
-    transform 150ms var(--ease-out),
-    filter 150ms var(--ease-out),
-    background-color 150ms var(--ease-out),
-    border-color 150ms var(--ease-out),
-    box-shadow 150ms var(--ease-out),
-    opacity 150ms var(--ease-out);
-}
-
-.gymai-btn:active:not(:disabled) {
-  transform: scale(0.98);
+    background-color var(--ease-ui),
+    border-color var(--ease-ui),
+    color var(--ease-ui),
+    opacity var(--ease-ui);
 }
 
 .gymai-btn:focus-visible {
-  outline: 2px solid var(--brand-orange);
-  outline-offset: 3px;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .gymai-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
 }
 
 .gymai-btn--sm {
-  padding: 6px 14px;
+  padding: 6px 12px;
   font-size: 13px;
 }
 
 .gymai-btn--lg {
-  padding: 14px 24px;
+  padding: 12px 22px;
   font-size: 15px;
+  border-radius: var(--radius-lg);
 }
 
 .gymai-btn--full {
@@ -99,26 +93,25 @@ textarea {
 
 .gymai-btn--primary {
   background: var(--btn-primary);
-  color: #ffffff;
-  border-color: rgba(255, 122, 61, 0.45);
-  box-shadow: var(--shadow-orange);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary);
+  box-shadow: none;
 }
 
 .gymai-btn--primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px -2px rgba(255, 90, 31, 0.52);
+  background: var(--brand-primary-hover);
+  border-color: var(--brand-primary-hover);
 }
 
 .gymai-btn--secondary {
   background: var(--bg-secondary-btn);
   color: var(--text-primary);
-  border-color: var(--border-subtle);
+  border-color: var(--border-strong);
 }
 
 .gymai-btn--secondary:hover:not(:disabled) {
   background: var(--bg-secondary-btn-hover);
-  border-color: var(--border-accent);
+  border-color: var(--ink-primary);
 }
 
 .gymai-btn--ghost {
@@ -128,19 +121,18 @@ textarea {
 }
 
 .gymai-btn--ghost:hover:not(:disabled) {
-  background: rgba(255, 90, 31, 0.12);
+  background: var(--bg-subtle);
   color: var(--text-primary);
 }
 
 .gymai-btn--danger {
-  background: rgba(239, 68, 68, 0.14);
-  color: var(--status-danger);
-  border-color: rgba(248, 113, 113, 0.4);
+  background: var(--status-err-bg);
+  color: var(--status-err);
+  border-color: color-mix(in srgb, var(--status-err) 30%, transparent);
 }
 
 .gymai-btn--danger:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.24);
-  border-color: var(--status-danger);
+  border-color: var(--status-err);
 }
 
 .gymai-spinner {
@@ -173,27 +165,27 @@ textarea {
 }
 
 .gymai-chip--success {
-  background: rgba(34, 197, 94, 0.14);
-  color: var(--status-success);
-  border-color: rgba(74, 222, 128, 0.36);
+  background: var(--status-ok-bg);
+  color: var(--status-ok);
+  border-color: color-mix(in srgb, var(--status-ok) 24%, transparent);
 }
 
 .gymai-chip--info {
-  background: rgba(56, 189, 248, 0.14);
+  background: var(--status-info-bg);
   color: var(--status-info);
-  border-color: rgba(56, 189, 248, 0.38);
+  border-color: color-mix(in srgb, var(--status-info) 24%, transparent);
 }
 
 .gymai-chip--warning {
-  background: rgba(245, 158, 11, 0.14);
-  color: var(--status-warning);
-  border-color: rgba(251, 191, 36, 0.4);
+  background: var(--status-warn-bg);
+  color: var(--status-warn);
+  border-color: color-mix(in srgb, var(--status-warn) 24%, transparent);
 }
 
 .gymai-chip--danger {
-  background: rgba(239, 68, 68, 0.14);
-  color: var(--status-danger);
-  border-color: rgba(248, 113, 113, 0.4);
+  background: var(--status-err-bg);
+  color: var(--status-err);
+  border-color: color-mix(in srgb, var(--status-err) 24%, transparent);
 }
 
 /* Toast */
@@ -260,11 +252,11 @@ textarea {
 
 /* Surfaces & Form Controls */
 .gymai-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  box-shadow: var(--surface-specular), var(--shadow-elevated);
-  padding: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  padding: 20px;
 }
 
 .gymai-field {
@@ -298,14 +290,14 @@ textarea {
 .gymai-input:focus,
 .gymai-select:focus {
   outline: none;
-  border-color: var(--brand-orange);
-  box-shadow: 0 0 0 3px var(--focus-ring);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-ring) 30%, transparent);
 }
 
-/* AppShell Layout */
+/* AppShell Layout (220px sidebar + 1280px max-width) */
 .gymai-shell {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: 220px minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -352,15 +344,15 @@ textarea {
 }
 
 .gymai-nav-item:hover {
-  background: rgba(255, 90, 31, 0.08);
+  background: var(--bg-subtle);
   color: var(--text-primary);
 }
 
 .gymai-nav-item--active {
-  background: rgba(255, 90, 31, 0.16);
-  color: var(--text-primary);
+  background: var(--brand-pine-soft);
+  color: var(--brand-pine);
   font-weight: 600;
-  border-color: rgba(255, 90, 31, 0.55);
+  border-color: var(--border-accent);
 }
 
 .gymai-profile-box {
@@ -391,8 +383,8 @@ textarea {
 .gymai-shell__main,
 .gymai-main {
   min-width: 0;
-  padding: 32px 36px 56px;
-  max-width: 1180px;
+  padding: 28px 32px 56px;
+  max-width: 1280px;
   width: 100%;
   margin: 0 auto;
 }
@@ -5014,10 +5006,10 @@ textarea {
 
 .gymai-skeleton-replay__stage {
   position: relative;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  background: #0b0c0e;
-  border: 1px solid var(--border-accent);
+  background: var(--lab-void);
+  border: 1px solid var(--lab-border);
 }
 
 .gymai-skeleton-replay__hud-top {
@@ -5040,27 +5032,26 @@ textarea {
   gap: 7px;
   padding: 5px 11px;
   border-radius: var(--radius-pill);
-  background: rgba(11, 12, 14, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #f4f4f5;
+  background: rgba(10, 10, 10, 0.88);
+  border: 1px solid var(--lab-border);
+  color: var(--lab-ink);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .gymai-skeleton-replay__dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #ff5a1f;
-  box-shadow: 0 0 8px rgba(255, 90, 31, 0.85);
+  background: var(--brand-volt);
 }
 
 .gymai-skeleton-replay__rep-tag {
   padding: 5px 10px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 90, 31, 0.18);
-  border: 1px solid rgba(255, 90, 31, 0.45);
-  color: #ffb28d;
+  background: rgba(184, 242, 44, 0.14);
+  border: 1px solid rgba(184, 242, 44, 0.35);
+  color: var(--brand-volt);
   font-size: 11.5px;
   font-weight: 600;
 }
@@ -5070,7 +5061,7 @@ textarea {
   width: 100%;
   height: auto;
   aspect-ratio: 4 / 3;
-  background: #0b0c0e;
+  background: var(--lab-void);
 }
 
 .gymai-skeleton-replay__angle-hud {
@@ -5088,22 +5079,22 @@ textarea {
   flex-direction: column;
   gap: 2px;
   padding: 6px 10px;
-  border-radius: 10px;
-  background: rgba(11, 12, 14, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  background: rgba(10, 10, 10, 0.88);
+  border: 1px solid var(--lab-border);
   min-width: 78px;
 }
 
 .gymai-skeleton-replay__angle-label {
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: #a1a1aa;
 }
 
 .gymai-skeleton-replay__angle-val {
   font-size: 14px;
   font-weight: 600;
-  color: #f4f4f5;
+  color: var(--lab-ink);
 }
 
 .gymai-skeleton-replay__controls {
@@ -5111,9 +5102,10 @@ textarea {
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-border);
+  color: var(--lab-ink);
 }
 
 .gymai-skeleton-replay__control-row {
@@ -5126,18 +5118,19 @@ textarea {
 
 .gymai-skeleton-replay__play-btn {
   padding: 6px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--border-accent);
-  background: rgba(255, 90, 31, 0.14);
-  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--lab-border);
+  background: var(--lab-elevated);
+  color: var(--lab-ink);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease;
+  transition: background-color var(--ease-ui), border-color var(--ease-ui);
 }
 
 .gymai-skeleton-replay__play-btn:hover:not(:disabled) {
-  background: rgba(255, 90, 31, 0.24);
+  background: var(--lab-hover);
+  border-color: var(--brand-volt);
 }
 
 .gymai-skeleton-replay__play-btn:disabled {
@@ -5148,38 +5141,39 @@ textarea {
 .gymai-skeleton-replay__speed {
   display: inline-flex;
   padding: 3px;
-  border-radius: 8px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--lab-elevated);
+  border: 1px solid var(--lab-border);
   gap: 3px;
 }
 
 .gymai-skeleton-replay__speed-btn {
   border: none;
   background: transparent;
-  color: var(--text-secondary);
+  color: #a1a1aa;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   padding: 4px 9px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .gymai-skeleton-replay__speed-btn--active {
-  background: var(--brand-orange);
-  color: #ffffff;
+  background: var(--brand-volt);
+  color: #141413;
+  font-weight: 600;
 }
 
 .gymai-skeleton-replay__frame-meta {
   font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-weight: 500;
+  color: #a1a1aa;
   margin-left: auto;
 }
 
 .gymai-skeleton-replay__scrubber {
   width: 100%;
-  accent-color: var(--brand-orange);
+  accent-color: var(--brand-volt);
   cursor: pointer;
 }
 
@@ -6149,8 +6143,8 @@ textarea {
 }
 
 .gymai-lang-toggle__btn--active {
-  background: var(--brand-orange);
-  color: #ffffff;
+  background: var(--btn-primary);
+  color: var(--btn-primary-ink);
 }
 
 .gymai-hamburger-btn {

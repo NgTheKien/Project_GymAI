@@ -165,15 +165,15 @@ function drawFaultPill(
   canvasWidth: number
 ) {
   ctx.save();
-  ctx.font = "600 12px 'Be Vietnam Pro', system-ui, sans-serif";
+  ctx.font = "600 12px 'Inter', system-ui, sans-serif";
   const textW = ctx.measureText(text).width;
   const pillW = textW + 16;
   const pillH = 24;
   const pillX = Math.min(Math.max(12, x - pillW / 2), canvasWidth - pillW - 12);
   const pillY = Math.max(12, y);
 
-  ctx.fillStyle = "rgba(11, 12, 14, 0.92)";
-  ctx.strokeStyle = "#ff5a1f";
+  ctx.fillStyle = "rgba(10, 10, 10, 0.92)";
+  ctx.strokeStyle = "#F87171";
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.roundRect(pillX, pillY, pillW, pillH, 12);
@@ -196,19 +196,19 @@ function drawGlowRing(
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255, 90, 31, 0.18)";
+  ctx.fillStyle = "rgba(248, 113, 113, 0.18)";
   ctx.fill();
-  ctx.strokeStyle = "#ff5a1f";
-  ctx.lineWidth = 2.6;
-  ctx.shadowColor = "rgba(255, 90, 31, 0.9)";
-  ctx.shadowBlur = 16;
+  ctx.strokeStyle = "#F87171";
+  ctx.lineWidth = 2.4;
+  ctx.shadowColor = "rgba(248, 113, 113, 0.65)";
+  ctx.shadowBlur = 12;
   ctx.stroke();
 
   ctx.beginPath();
   ctx.setLineDash([4, 4]);
   ctx.arc(cx, cy, radius + 7, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(255, 190, 140, 0.85)";
-  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = "#0099FF";
+  ctx.lineWidth = 1.4;
   ctx.shadowBlur = 0;
   ctx.stroke();
   ctx.restore();
@@ -225,8 +225,8 @@ function drawSkeletonFrame(
   const width = canvas.width;
   const height = canvas.height;
 
-  // 1. Deep Obsidian stage (#0b0c0e)
-  ctx.fillStyle = "#0b0c0e";
+  // 1. Carbon Lab Void stage (#0A0A0A)
+  ctx.fillStyle = "#0A0A0A";
   ctx.fillRect(0, 0, width, height);
 
   // Subtle biomechanical grid
@@ -302,17 +302,17 @@ function drawSkeletonFrame(
     // Soft outer halo
     ctx.beginPath();
     ctx.strokeStyle = hasFault
-      ? "rgba(255, 90, 31, 0.24)"
-      : "rgba(74, 222, 128, 0.24)";
-    ctx.lineWidth = 7;
+      ? "rgba(248, 113, 113, 0.22)"
+      : "rgba(184, 242, 44, 0.22)";
+    ctx.lineWidth = 6;
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
 
-    // Crisp bone line
+    // Crisp bone line (#E5E5E5 / #B8F22C)
     ctx.beginPath();
-    ctx.strokeStyle = hasFault ? "rgba(244, 244, 245, 0.88)" : "#4ade80";
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = hasFault ? "#E5E5E5" : "#B8F22C";
+    ctx.lineWidth = 2.6;
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
@@ -354,11 +354,11 @@ function drawSkeletonFrame(
       };
       ctx.save();
       ctx.beginPath();
-      ctx.strokeStyle = "#ff5a1f";
-      ctx.lineWidth = 8;
+      ctx.strokeStyle = "#F87171";
+      ctx.lineWidth = 7;
       ctx.lineCap = "round";
-      ctx.shadowColor = "rgba(255, 90, 31, 0.95)";
-      ctx.shadowBlur = 18;
+      ctx.shadowColor = "rgba(248, 113, 113, 0.75)";
+      ctx.shadowBlur = 14;
       ctx.moveTo(midShoulder.x, midShoulder.y);
       ctx.lineTo(midHip.x, midHip.y);
       ctx.stroke();
@@ -379,7 +379,7 @@ function drawSkeletonFrame(
       // Highlight hip-knee depth arc & horizontal knee plane
       ctx.save();
       ctx.setLineDash([5, 4]);
-      ctx.strokeStyle = "#ff5a1f";
+      ctx.strokeStyle = "#FBBF24";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(pKnee.x - 44, pKnee.y);
@@ -389,10 +389,10 @@ function drawSkeletonFrame(
 
       const midY = (pHip.y + pKnee.y) / 2;
       ctx.beginPath();
-      ctx.strokeStyle = "#ff5a1f";
+      ctx.strokeStyle = "#FBBF24";
       ctx.lineWidth = 3;
-      ctx.shadowColor = "rgba(255, 90, 31, 0.85)";
-      ctx.shadowBlur = 12;
+      ctx.shadowColor = "rgba(251, 191, 36, 0.7)";
+      ctx.shadowBlur = 10;
       ctx.arc(pKnee.x, pKnee.y, 28, -Math.PI * 0.85, -Math.PI * 0.15);
       ctx.stroke();
       ctx.restore();
@@ -442,13 +442,13 @@ function drawSkeletonFrame(
     ctx.beginPath();
     ctx.arc(p.x, p.y, r + 2.2, 0, Math.PI * 2);
     ctx.fillStyle = hasFault
-      ? "rgba(255, 90, 31, 0.35)"
-      : "rgba(74, 222, 128, 0.32)";
+      ? "rgba(248, 113, 113, 0.3)"
+      : "rgba(184, 242, 44, 0.28)";
     ctx.fill();
 
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-    ctx.fillStyle = isCore ? (hasFault ? "#ff5a1f" : "#4ade80") : "#a1a1aa";
+    ctx.fillStyle = isCore ? (hasFault ? "#F87171" : "#B8F22C") : "#A1A1AA";
     ctx.fill();
 
     ctx.beginPath();

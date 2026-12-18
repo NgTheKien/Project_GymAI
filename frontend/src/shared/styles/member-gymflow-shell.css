@@ -37,10 +37,10 @@
 }
 
 .gf-member-tab.is-active {
-  color: var(--text-primary, var(--ink));
+  color: var(--brand-pine);
   font-weight: 600;
-  background: color-mix(in srgb, var(--brand-orange, #ff5a1f) 14%, transparent);
-  border-color: color-mix(in srgb, var(--brand-orange, #ff5a1f) 36%, transparent);
+  background: var(--brand-pine-soft);
+  border-color: var(--border-accent);
 }
 
 .gf-member-grid {

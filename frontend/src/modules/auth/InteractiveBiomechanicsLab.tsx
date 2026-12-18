@@ -1,209 +1,246 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import {
-  BiomechanicalHudOverlay,
-  HUD_SEQUENCES,
-} from "../../shared/components/BiomechanicalHudOverlay";
-import { Button } from "../../shared/components/Button";
-import { MuscleJointMap } from "../../shared/components/MuscleJointMap";
-import { RepRhythmBar, type RepRhythmItem } from "../../shared/components/RepRhythmBar";
+import { useState } from "react";
 import { useLocale, type Locale } from "../../shared/i18n/LocaleContext";
 
 export type LabExerciseId = "squat" | "bench" | "deadlift";
 
 export interface LabMetric {
+  id: string;
   label: string;
   value: string;
-  sub: string;
+  cue: string;
   alert?: boolean;
+  /** Normalized SVG coordinates on 600x360 Lab viewport */
+  cx: number;
+  cy: number;
 }
 
 export interface LabExercisePreset {
   id: LabExerciseId;
   name: string;
-  category: string;
-  angleNote: string;
   image: string;
   alt: string;
-  jointAlert: string;
   metrics: [LabMetric, LabMetric, LabMetric];
-  ruleTitle: string;
-  standardRange: string;
-  measuredValue: string;
-  coachingCue: string;
-  initialRep: number;
-  reps: RepRhythmItem[];
+  skeletonLines: Array<[number, number, number, number]>;
 }
 
 export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
   squat: {
     id: "squat",
     name: "Squat",
-    category: "Thân dưới",
-    angleNote: "Góc quay ngang hoặc chéo trước",
     image: "/images/hero-squat.png",
-    alt: "Mô phỏng phân tích kỹ thuật Squat với điểm khớp AI",
-    jointAlert: "Gối đổ vào trong · 88°",
+    alt: "Phân tích kỹ thuật Squat trong khung Carbon & Volt Lab",
     metrics: [
-      { label: "Độ sâu hông", value: "88°", sub: "Đạt ngưỡng song song" },
-      { label: "Lệch gối", value: "11°", sub: "Vượt ngưỡng an toàn", alert: true },
-      { label: "Nhịp lên tạ", value: "3,1s", sub: "Kiểm soát ổn định" },
+      {
+        id: "hip",
+        label: "Hông",
+        value: "88°",
+        cue: "Độ sâu hông đạt ngưỡng song song chuẩn (≤ 90°), giữ ngực mở ổn định.",
+        cx: 270,
+        cy: 175,
+      },
+      {
+        id: "knee",
+        label: "Gối",
+        value: "11°",
+        cue: "Mở nhẹ mũi chân 10° và chủ động đẩy hai gối ra ngoài theo trục mũi chân khi đứng lên.",
+        alert: true,
+        cx: 336,
+        cy: 224,
+      },
+      {
+        id: "tempo",
+        label: "Nhịp",
+        value: "3,1s",
+        cue: "Nhịp hạ 2 giây và đẩy lên 1 giây giúp kiểm soát lực ở đáy nhịp tốt hơn.",
+        cx: 312,
+        cy: 102,
+      },
     ],
-    ruleTitle: "Gối bị đổ vào trong ở pha đứng lên",
-    standardRange: "≤ 8°",
-    measuredValue: "11°",
-    coachingCue:
-      "Mở nhẹ mũi chân 10° và chủ động đẩy hai đầu gối hướng ra ngoài theo trục mũi chân trong nửa đầu pha đứng lên.",
-    initialRep: 3,
-    reps: [
-      { rep: 1, durationSec: 2.6, status: "ok", note: "Độ sâu đạt ngưỡng, gối giữ thẳng trục mũi chân" },
-      { rep: 2, durationSec: 2.7, status: "ok", note: "Nhịp hạ tạ đều, giữ lưng trung lập tốt" },
-      { rep: 3, durationSec: 3.1, status: "warn", note: "Gối hơi đổ vào trong ở đáy nhịp" },
-      { rep: 4, durationSec: 2.9, status: "ok", note: "Đã chỉnh trục gối ổn định trở lại" },
-      { rep: 5, durationSec: 3.8, status: "slow", note: "Pha đứng lên chậm do mỏi đùi trước" },
+    skeletonLines: [
+      [312, 102, 270, 175],
+      [270, 175, 336, 224],
+      [336, 224, 304, 306],
+      [312, 102, 344, 146],
     ],
   },
   bench: {
     id: "bench",
     name: "Bench Press",
-    category: "Thân trên",
-    angleNote: "Góc quay ngang thân người",
     image: "/images/bench-press.png",
-    alt: "Mô phỏng phân tích kỹ thuật Bench Press với điểm khớp AI",
-    jointAlert: "Khuỷu mở rộng · 78°",
+    alt: "Phân tích kỹ thuật Bench Press trong khung Carbon & Volt Lab",
     metrics: [
-      { label: "Góc khuỷu tay", value: "78°", sub: "Mở quá rộng so với thân", alert: true },
-      { label: "Độ sâu hạ tạ", value: "96%", sub: "Chạm sát ngực giữa" },
-      { label: "Nhịp đẩy lên", value: "1,8s", sub: "Đều hai bên vai" },
+      {
+        id: "elbow",
+        label: "Khuỷu tay",
+        value: "78°",
+        cue: "Khép khuỷu tay về khoảng 55° so với thân người để giảm áp lực lên khớp vai trước.",
+        alert: true,
+        cx: 334,
+        cy: 174,
+      },
+      {
+        id: "depth",
+        label: "Độ sâu",
+        value: "96%",
+        cue: "Thanh đòn chạm sát ngực giữa gọn gàng, không nảy ngực ở đáy nhịp.",
+        cx: 294,
+        cy: 146,
+      },
+      {
+        id: "tempo",
+        label: "Nhịp",
+        value: "1,8s",
+        cue: "Giữ bả vai ghìm chặt xuống ghế suốt pha hạ và đẩy thanh đòn lên đều hai bên.",
+        cx: 248,
+        cy: 178,
+      },
     ],
-    ruleTitle: "Khuỷu tay mở quá rộng, dễ tăng áp lực lên vai",
-    standardRange: "45° – 65°",
-    measuredValue: "78°",
-    coachingCue:
-      "Khép khuỷu tay về khoảng 55° so với thân người và giữ hai bả vai ép chặt xuống mặt ghế trong suốt pha hạ thanh đòn.",
-    initialRep: 3,
-    reps: [
-      { rep: 1, durationSec: 1.7, status: "ok", note: "Góc khuỷu 56°, đường thanh đòn gọn và đều" },
-      { rep: 2, durationSec: 1.8, status: "ok", note: "Ép bả vai ổn định suốt pha hạ tạ" },
-      { rep: 3, durationSec: 2.0, status: "warn", note: "Khuỷu tay mở rộng 78° khi chạm ngực" },
-      { rep: 4, durationSec: 1.9, status: "ok", note: "Khép khuỷu tốt hơn, đẩy lên cân hai vai" },
-      { rep: 5, durationSec: 2.7, status: "slow", note: "Nhịp khóa khuỷu cuối chậm hơn 40%" },
+    skeletonLines: [
+      [248, 178, 294, 146],
+      [294, 146, 334, 174],
+      [334, 174, 356, 118],
+      [248, 178, 198, 194],
     ],
   },
   deadlift: {
     id: "deadlift",
     name: "Deadlift",
-    category: "Toàn thân",
-    angleNote: "Góc quay ngang toàn thân",
     image: "/images/deadlift.png",
-    alt: "Mô phỏng phân tích kỹ thuật Deadlift với điểm khớp AI",
-    jointAlert: "Cong lưng dưới · 18°",
+    alt: "Phân tích kỹ thuật Deadlift trong khung Carbon & Volt Lab",
     metrics: [
-      { label: "Độ cong lưng dưới", value: "18°", sub: "Cần giữ cột sống thẳng", alert: true },
-      { label: "Góc hông khởi phát", value: "64°", sub: "Trong vùng tối ưu" },
-      { label: "Nhịp khóa hông", value: "2,4s", sub: "Ổn định pha cuối" },
+      {
+        id: "spine",
+        label: "Lưng dưới",
+        value: "18°",
+        cue: "Hít sâu gồng bụng và kéo bả vai về sau để khóa lưng thẳng trước khi rời sàn.",
+        alert: true,
+        cx: 286,
+        cy: 152,
+      },
+      {
+        id: "hip",
+        label: "Hông",
+        value: "64°",
+        cue: "Góc hông khởi phát tối ưu, giữ thanh đòn đi sát ống chân trong suốt pha kéo.",
+        cx: 248,
+        cy: 184,
+      },
+      {
+        id: "tempo",
+        label: "Nhịp",
+        value: "2,4s",
+        cue: "Đạp mạnh gót chân xuống sàn và siết mông khóa hông gọn ở đỉnh nhịp.",
+        cx: 326,
+        cy: 112,
+      },
     ],
-    ruleTitle: "Lưng dưới bị cong khi bắt đầu nhấc tạ",
-    standardRange: "≤ 10°",
-    measuredValue: "18°",
-    coachingCue:
-      "Hít sâu gồng chặt cơ bụng trước khi kéo, kéo vai về sau để khóa lưng thẳng rồi mới đạp mạnh gót chân xuống sàn.",
-    initialRep: 3,
-    reps: [
-      { rep: 1, durationSec: 2.2, status: "ok", note: "Khóa lưng thẳng, thanh đòn sát ống chân" },
-      { rep: 2, durationSec: 2.3, status: "ok", note: "Góc hông khởi phát 64°, kéo mượt" },
-      { rep: 3, durationSec: 2.6, status: "warn", note: "Lưng dưới hơi cong 18° ngay khi rời sàn" },
-      { rep: 4, durationSec: 2.4, status: "ok", note: "Gồng bụng chắc, khóa hông gọn ở đỉnh nhịp" },
-      { rep: 5, durationSec: 3.3, status: "slow", note: "Hông nâng sớm hơn vai ở nhịp cuối" },
+    skeletonLines: [
+      [326, 112, 286, 152],
+      [286, 152, 248, 184],
+      [248, 184, 304, 248],
+      [304, 248, 294, 314],
+      [326, 112, 332, 224],
     ],
   },
 };
 
 const LAB_EXERCISES_EN: Record<LabExerciseId, LabExercisePreset> = {
   squat: {
-    id: "squat",
-    name: "Squat",
-    category: "Lower body",
-    angleNote: "Side or front-diagonal camera angle",
-    image: "/images/hero-squat.png",
-    alt: "Squat technique simulation with AI landmarks",
-    jointAlert: "Knee valgus · 88°",
+    ...LAB_EXERCISES.squat,
+    alt: "Squat technique analysis inside Carbon & Volt Lab viewport",
     metrics: [
-      { label: "Hip depth", value: "88°", sub: "Reached parallel threshold" },
-      { label: "Knee cave", value: "11°", sub: "Above safe threshold", alert: true },
-      { label: "Ascent tempo", value: "3.1s", sub: "Controlled cadence" },
-    ],
-    ruleTitle: "Knees caving inward during ascent",
-    standardRange: "≤ 8°",
-    measuredValue: "11°",
-    coachingCue:
-      "Turn toes out 10° and actively drive both knees outward over your toes during the first half of the ascent.",
-    initialRep: 3,
-    reps: [
-      { rep: 1, durationSec: 2.6, status: "ok", note: "Good depth, knees aligned with toes" },
-      { rep: 2, durationSec: 2.7, status: "ok", note: "Controlled eccentric, neutral spine" },
-      { rep: 3, durationSec: 3.1, status: "warn", note: "Mild inward knee drift at the bottom" },
-      { rep: 4, durationSec: 2.9, status: "ok", note: "Knee tracking corrected on ascent" },
-      { rep: 5, durationSec: 3.8, status: "slow", note: "Slower ascent due to quad fatigue" },
+      {
+        id: "hip",
+        label: "Hip",
+        value: "88°",
+        cue: "Hip depth meets the parallel standard (≤ 90°) with a stable torso angle.",
+        cx: 270,
+        cy: 175,
+      },
+      {
+        id: "knee",
+        label: "Knee",
+        value: "11°",
+        cue: "Turn toes out 10° and actively drive both knees outward over your toes on ascent.",
+        alert: true,
+        cx: 336,
+        cy: 224,
+      },
+      {
+        id: "tempo",
+        label: "Tempo",
+        value: "3.1s",
+        cue: "A 2-second descent and 1-second drive keeps tension controlled out of the hole.",
+        cx: 312,
+        cy: 102,
+      },
     ],
   },
   bench: {
-    id: "bench",
-    name: "Bench Press",
-    category: "Upper body",
-    angleNote: "Side torso angle",
-    image: "/images/bench-press.png",
-    alt: "Bench Press technique simulation with AI landmarks",
-    jointAlert: "Flared elbows · 78°",
+    ...LAB_EXERCISES.bench,
+    alt: "Bench Press technique analysis inside Carbon & Volt Lab viewport",
     metrics: [
-      { label: "Elbow flare", value: "78°", sub: "Flared too wide vs torso", alert: true },
-      { label: "Touch depth", value: "96%", sub: "Clean mid-chest touch" },
-      { label: "Press tempo", value: "1.8s", sub: "Balanced shoulder drive" },
-    ],
-    ruleTitle: "Elbows flaring too wide, raising shoulder stress",
-    standardRange: "45° – 65°",
-    measuredValue: "78°",
-    coachingCue:
-      "Tuck elbows to ~55° relative to your torso and keep shoulder blades pinned down throughout the descent.",
-    initialRep: 3,
-    reps: [
-      { rep: 1, durationSec: 1.7, status: "ok", note: "56° elbow tuck, crisp bar path" },
-      { rep: 2, durationSec: 1.8, status: "ok", note: "Scapula stayed retracted throughout descent" },
-      { rep: 3, durationSec: 2.0, status: "warn", note: "Elbows flared to 78° at chest touch" },
-      { rep: 4, durationSec: 1.9, status: "ok", note: "Improved tuck, symmetrical press" },
-      { rep: 5, durationSec: 2.7, status: "slow", note: "Final lockout 40% slower" },
+      {
+        id: "elbow",
+        label: "Elbow",
+        value: "78°",
+        cue: "Tuck elbows closer to 55° relative to your torso to reduce anterior shoulder load.",
+        alert: true,
+        cx: 334,
+        cy: 174,
+      },
+      {
+        id: "depth",
+        label: "Depth",
+        value: "96%",
+        cue: "Clean mid-chest touch without bouncing off the sternum at the bottom.",
+        cx: 294,
+        cy: 146,
+      },
+      {
+        id: "tempo",
+        label: "Tempo",
+        value: "1.8s",
+        cue: "Keep shoulder blades retracted on the bench for an even, balanced bar path.",
+        cx: 248,
+        cy: 178,
+      },
     ],
   },
   deadlift: {
-    id: "deadlift",
-    name: "Deadlift",
-    category: "Full body",
-    angleNote: "Full-body side angle",
-    image: "/images/deadlift.png",
-    alt: "Deadlift technique simulation with AI landmarks",
-    jointAlert: "Lumbar rounding · 18°",
+    ...LAB_EXERCISES.deadlift,
+    alt: "Deadlift technique analysis inside Carbon & Volt Lab viewport",
     metrics: [
-      { label: "Lower-back flexion", value: "18°", sub: "Keep spine neutral", alert: true },
-      { label: "Start hip angle", value: "64°", sub: "Inside optimal range" },
-      { label: "Lockout tempo", value: "2.4s", sub: "Smooth top finish" },
-    ],
-    ruleTitle: "Lower back rounding off the floor",
-    standardRange: "≤ 10°",
-    measuredValue: "18°",
-    coachingCue:
-      "Brace your core before pulling, pack your lats back to lock a flat spine, then push through your heels.",
-    initialRep: 3,
-    reps: [
-      { rep: 1, durationSec: 2.2, status: "ok", note: "Neutral spine, bar close to shins" },
-      { rep: 2, durationSec: 2.3, status: "ok", note: "64° hip hinge setup, smooth pull" },
-      { rep: 3, durationSec: 2.6, status: "warn", note: "18° lower-back flex right off floor" },
-      { rep: 4, durationSec: 2.4, status: "ok", note: "Tight brace, clean hip lockout" },
-      { rep: 5, durationSec: 3.3, status: "slow", note: "Hips rose faster than shoulders on rep 5" },
+      {
+        id: "spine",
+        label: "Lumbar",
+        value: "18°",
+        cue: "Brace your core and pack your lats back to lock a neutral spine before pulling.",
+        alert: true,
+        cx: 286,
+        cy: 152,
+      },
+      {
+        id: "hip",
+        label: "Hip",
+        value: "64°",
+        cue: "Optimal starting hinge angle; keep the bar gliding close to your shins.",
+        cx: 248,
+        cy: 184,
+      },
+      {
+        id: "tempo",
+        label: "Tempo",
+        value: "2.4s",
+        cue: "Push through the floor evenly and finish with a crisp glute lockout at the top.",
+        cx: 326,
+        cy: 112,
+      },
     ],
   },
 };
 
-const LAB_EXERCISES_BY_LOCALE: Record<Locale, Record<LabExerciseId, LabExercisePreset>> = {
+const LAB_BY_LOCALE: Record<Locale, Record<LabExerciseId, LabExercisePreset>> = {
   vi: LAB_EXERCISES,
   en: LAB_EXERCISES_EN,
 };
@@ -219,58 +256,41 @@ export function InteractiveBiomechanicsLab({
 }: InteractiveBiomechanicsLabProps) {
   const { locale, t } = useLocale();
   const [activeId, setActiveId] = useState<LabExerciseId>(initialExercise);
-  const [stepIdx, setStepIdx] = useState<number>(0);
-  const [playing, setPlaying] = useState<boolean>(true);
+  const [aiEnabled, setAiEnabled] = useState<boolean>(true);
+  const [selectedMetricIdx, setSelectedMetricIdx] = useState<number>(1);
 
-  const exercises = LAB_EXERCISES_BY_LOCALE[locale];
+  const exercises = LAB_BY_LOCALE[locale];
   const current = exercises[activeId];
-  const checkpoints = HUD_SEQUENCES[activeId];
-  const activeCheckpoint = checkpoints[stepIdx] ?? checkpoints[0];
+  const activeMetric = current.metrics[selectedMetricIdx] ?? current.metrics[0];
 
-  useEffect(() => {
-    setStepIdx(0);
-  }, [activeId]);
-
-  useEffect(() => {
-    if (!playing || typeof window === "undefined") return;
-    const reducedMotion =
-      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion) return;
-
-    const timer = window.setInterval(() => {
-      setStepIdx((prev) => (prev + 1) % 3);
-    }, 2400);
-    return () => window.clearInterval(timer);
-  }, [activeId, playing]);
+  const handleExerciseChange = (next: LabExerciseId) => {
+    setActiveId(next);
+    const alertIndex = exercises[next].metrics.findIndex((m) => m.alert);
+    setSelectedMetricIdx(alertIndex >= 0 ? alertIndex : 0);
+  };
 
   return (
-    <div className="gymai-sandbox" data-active-exercise={current.id}>
-      <div className="gymai-sandbox__header">
-        <div>
-          <div
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-              color: "var(--brand-orange)",
-              marginBottom: 4,
-            }}
-          >
-            {t("Xem thử phân tích", "Interactive preview")} · {current.category}
-          </div>
-          <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
-            {t(
-              "Chọn bài tập để xem từng điểm khớp chuyển động mượt mà và cách chỉnh form theo ngưỡng an toàn.",
-              "Select an exercise to preview live joint checkpoints and safety-threshold form corrections."
-            )}
-          </div>
-        </div>
-
+    <div
+      data-active-exercise={current.id}
+      className="rounded-xl overflow-hidden border"
+      style={{
+        background: "var(--lab-void)",
+        borderColor: "var(--lab-border)",
+        color: "var(--lab-ink)",
+      }}
+    >
+      {/* Minimal top bar: underlined exercise tabs + 1 AI toggle switch */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 border-b"
+        style={{
+          background: "var(--lab-surface)",
+          borderColor: "var(--lab-border)",
+        }}
+      >
         <div
-          className="gymai-segmented"
+          className="flex items-center gap-6"
           role="tablist"
-          aria-label={t("Chọn bài tập mô phỏng", "Select sample exercise")}
+          aria-label={t("Chọn bài tập phân tích", "Select exercise to analyze")}
         >
           {EXERCISE_ORDER.map((id) => {
             const preset = exercises[id];
@@ -281,204 +301,268 @@ export function InteractiveBiomechanicsLab({
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                className={`gymai-segmented__btn ${
-                  isActive ? "gymai-segmented__btn--active" : ""
-                }`}
-                onClick={() => setActiveId(id)}
+                onClick={() => handleExerciseChange(id)}
+                style={{
+                  minHeight: 36,
+                  padding: "4px 0",
+                  background: "transparent",
+                  border: "none",
+                  borderBottom: isActive ? "2px solid var(--brand-volt)" : "2px solid transparent",
+                  color: isActive ? "var(--lab-ink)" : "#A1A1AA",
+                  fontSize: 14,
+                  fontWeight: isActive ? 600 : 500,
+                  cursor: "pointer",
+                  transition: "color var(--ease-ui), border-color var(--ease-ui)",
+                }}
               >
                 {preset.name}
               </button>
             );
           })}
         </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={aiEnabled}
+          onClick={() => setAiEnabled((prev) => !prev)}
+          className="inline-flex items-center gap-2.5 text-sm font-medium cursor-pointer"
+          style={{
+            minHeight: 36,
+            padding: "4px 2px",
+            background: "transparent",
+            border: "none",
+            color: "var(--lab-ink)",
+          }}
+        >
+          <span style={{ color: "#A1A1AA", fontSize: 13 }}>
+            {t("Phân tích AI:", "AI Analysis:")}
+          </span>
+          <span
+            style={{
+              color: aiEnabled ? "var(--brand-volt)" : "#A1A1AA",
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            {aiEnabled ? t("Bật", "On") : t("Tắt", "Off")}
+          </span>
+          <span
+            aria-hidden="true"
+            style={{
+              width: 38,
+              height: 22,
+              borderRadius: 9999,
+              padding: 2,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: aiEnabled ? "flex-end" : "flex-start",
+              background: aiEnabled ? "var(--brand-volt)" : "#262626",
+              border: "1px solid rgba(255,255,255,0.16)",
+              transition: "background-color var(--ease-ui)",
+            }}
+          >
+            <span
+              style={{
+                width: 16,
+                height: 16,
+                borderRadius: "50%",
+                background: aiEnabled ? "#141413" : "#A1A1AA",
+              }}
+            />
+          </span>
+        </button>
       </div>
 
-      <div className="gymai-sandbox__grid" role="tabpanel" aria-label={t(`Phân tích ${current.name}`, `${current.name} analysis`)}>
-        {/* Left Studio Motion Column: Clean Image + Dock Below (Zero Overlap!) */}
-        <div className="gymai-studio-stage">
-          <div className="gymai-sandbox__viewport gymai-studio-stage__viewport gymai-photo-dark-surface beam beam-slow">
-            <img
-              src={current.image}
-              alt={current.alt}
-              className="gymai-sandbox__img"
+      {/* Main Lab Viewport: Lifter image + toggleable 2D Volt Lime skeleton */}
+      <div
+        role="tabpanel"
+        aria-label={t(`Khung phân tích ${current.name}`, `${current.name} analysis viewport`)}
+        className="relative w-full overflow-hidden"
+        style={{
+          aspectRatio: "16 / 9",
+          maxHeight: 460,
+          background: "var(--lab-void)",
+        }}
+      >
+        <img
+          src={current.image}
+          alt={current.alt}
+          className="w-full h-full object-cover block"
+          style={{
+            opacity: aiEnabled ? 0.82 : 0.96,
+            filter: aiEnabled ? "saturate(0.88) contrast(1.04)" : "none",
+            transition: "opacity var(--ease-view), filter var(--ease-view)",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: aiEnabled
+              ? "linear-gradient(180deg, rgba(10,10,10,0.18) 0%, rgba(10,10,10,0.52) 100%)"
+              : "linear-gradient(180deg, rgba(10,10,10,0.06) 0%, rgba(10,10,10,0.28) 100%)",
+          }}
+        />
+
+        {aiEnabled && (
+          <svg
+            viewBox="0 0 600 360"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full pointer-events-none"
+          >
+            {/* Subtle biomechanical vertical plumb */}
+            <line
+              x1={current.metrics[0].cx}
+              y1="36"
+              x2={current.metrics[0].cx}
+              y2="332"
+              stroke="rgba(184, 242, 44, 0.24)"
+              strokeWidth="1.2"
+              strokeDasharray="4 5"
             />
-            <div className="gymai-sandbox__scrim" aria-hidden="true" />
-            <BiomechanicalHudOverlay
-              preset={activeId}
-              activeStep={stepIdx}
-              playing={playing}
-              hideStepPill
-            />
-          </div>
 
-          {/* Studio Motion Control Dock (Sits cleanly BELOW image — never overlaps photo) */}
-          <div className="gymai-studio-dock">
-            <div className="gymai-studio-dock__top">
-              <div className="gymai-studio-dock__meta">
-                <span className="gymai-studio-dock__badge">{t("Mô phỏng minh họa", "Interactive demo")}</span>
-                <span className="gymai-studio-dock__alert tabular-nums">
-                  <span className="gymai-pulse-dot" aria-hidden="true" />
-                  <span>{current.jointAlert}</span>
-                </span>
-              </div>
-              <button
-                type="button"
-                className="gymai-studio-dock__play"
-                onClick={() => setPlaying((prev) => !prev)}
-                aria-pressed={playing}
-              >
-                {playing ? t("⏸ Tạm dừng", "⏸ Pause") : t("▶ Chạy tiếp", "▶ Resume")}
-              </button>
-            </div>
-
-            {/* 3 Interactive Joint Step Tabs */}
-            <div className="gymai-studio-dock__steps" role="group" aria-label={t("Chọn điểm khớp phân tích", "Select joint checkpoint")}>
-              {checkpoints.map((cp, idx) => {
-                const isActive = idx === stepIdx;
-                return (
-                  <button
-                    key={cp.shortName}
-                    type="button"
-                    className={`gymai-studio-step ${isActive ? "gymai-studio-step--active" : ""}`}
-                    aria-pressed={isActive}
-                    onClick={() => {
-                      setStepIdx(idx);
-                      setPlaying(false);
-                    }}
-                  >
-                    <span className="gymai-studio-step__idx tabular-nums">0{idx + 1}</span>
-                    <span className="gymai-studio-step__name">{cp.shortName}</span>
-                    <span className="gymai-studio-step__val tabular-nums">{cp.angleText}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Live Dynamic Angle Gauge */}
-            <div className="gymai-studio-gauge">
-              <div className="gymai-studio-gauge__head">
-                <span>{activeCheckpoint.stepLabel}</span>
-                <span className="tabular-nums">
-                  {activeCheckpoint.status === "warn"
-                    ? t("Cần chỉnh nhẹ", "Minor adjustment")
-                    : t("Trong ngưỡng chuẩn", "Within target")}
-                </span>
-              </div>
-              <div className="gymai-studio-gauge__track" aria-hidden="true">
-                <div
-                  className={`gymai-studio-gauge__fill ${
-                    activeCheckpoint.status === "warn"
-                      ? "gymai-studio-gauge__fill--warn"
-                      : "gymai-studio-gauge__fill--ok"
-                  }`}
-                  style={{ width: `${activeCheckpoint.gaugePct}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Telemetry Readout Panel */}
-        <div className="gymai-sandbox__readout">
-          <div className="gymai-sandbox__metrics">
-            {current.metrics.map((metric) => (
-              <div
-                key={metric.label}
-                className={`gymai-sandbox__metric ${
-                  metric.alert ? "gymai-sandbox__metric--warn" : ""
-                }`}
-              >
-                <span className="gymai-sandbox__metric-label">{metric.label}</span>
-                <span className="gymai-sandbox__metric-val tabular-nums">{metric.value}</span>
-                <span className="gymai-sandbox__metric-sub">{metric.sub}</span>
-              </div>
+            {/* Crisp #B8F22C 2D skeleton lines */}
+            {current.skeletonLines.map(([x1, y1, x2, y2], idx) => (
+              <line
+                key={idx}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke="#B8F22C"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+              />
             ))}
-          </div>
 
-          <div className="gymai-sandbox__rule">
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <span
+            {/* Interactive joint markers: #0099FF selected, #F87171 fault, #B8F22C clean */}
+            {current.metrics.map((m, idx) => {
+              const isSelected = idx === selectedMetricIdx;
+              const fill = isSelected ? "#0099FF" : m.alert ? "#F87171" : "#B8F22C";
+              return (
+                <g key={m.id}>
+                  {isSelected && (
+                    <circle
+                      cx={m.cx}
+                      cy={m.cy}
+                      r="17"
+                      fill="rgba(0, 153, 255, 0.16)"
+                      stroke="#0099FF"
+                      strokeWidth="1.8"
+                    />
+                  )}
+                  <circle
+                    cx={m.cx}
+                    cy={m.cy}
+                    r={isSelected ? "6.5" : "5.2"}
+                    fill={fill}
+                    stroke="#0A0A0A"
+                    strokeWidth="1.6"
+                  />
+                  <text
+                    x={m.cx + 14}
+                    y={m.cy + 4}
+                    fill={isSelected ? "#0099FF" : "#F5F5F4"}
+                    fontSize="12"
+                    fontWeight="600"
+                    fontFamily="Inter, system-ui, sans-serif"
+                  >
+                    {m.value} {m.label}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        )}
+      </div>
+
+      {/* Bottom Lab Readout Strip: 3 unboxed large tabular-nums metrics + 1 concise coaching sentence */}
+      <div
+        className="px-5 py-5 border-t flex flex-col gap-4"
+        style={{
+          background: "var(--lab-surface)",
+          borderColor: "var(--lab-border)",
+        }}
+      >
+        <div
+          className="flex flex-wrap items-baseline gap-x-10 gap-y-3"
+          role="group"
+          aria-label={t("Chọn thông số khớp để xem hướng dẫn", "Select a joint metric to inspect cue")}
+        >
+          {current.metrics.map((metric, idx) => {
+            const isSelected = idx === selectedMetricIdx;
+            return (
+              <button
+                key={metric.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => {
+                  setSelectedMetricIdx(idx);
+                  if (!aiEnabled) setAiEnabled(true);
+                }}
                 style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
-                  color: "var(--status-info)",
+                  minHeight: 40,
+                  padding: "2px 0",
+                  background: "transparent",
+                  border: "none",
+                  borderBottom: isSelected ? "2px solid #0099FF" : "2px solid transparent",
+                  display: "inline-flex",
+                  alignItems: "baseline",
+                  gap: 8,
+                  cursor: "pointer",
+                  transition: "border-color var(--ease-ui), opacity var(--ease-ui)",
                 }}
               >
-                {t("Kết quả kiểm tra", "Inspection result")}
-              </span>
-              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                {current.angleNote}
-              </span>
-            </div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)" }}>
-              {current.ruleTitle}
-            </div>
-            <div className="gymai-sandbox__rule-row">
-              <div>
-                <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 2 }}>
-                  {t("Ngưỡng chuẩn", "Target range")}
-                </div>
-                <div style={{ fontSize: 16, fontWeight: 600, color: "var(--status-success)" }}>
-                  {current.standardRange}
-                </div>
-              </div>
-              <div>
-                <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 2 }}>
-                  {t("Đo được", "Measured")}
-                </div>
-                <div style={{ fontSize: 16, fontWeight: 600, color: "var(--brand-orange)" }}>
-                  {current.measuredValue}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="gymai-sandbox__cue">
-            <div
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
-                color: "var(--brand-orange-light)",
-              }}
-            >
-              {t("Gợi ý chỉnh kỹ thuật", "Coaching cue")}
-            </div>
-            <p
-              style={{
-                margin: 0,
-                fontSize: 14,
-                lineHeight: 1.6,
-                color: "var(--text-primary)",
-              }}
-            >
-              {current.coachingCue}
-            </p>
-          </div>
-
-          <div className="gymai-sandbox__footer">
-            <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-              {t(
-                "Xử lý 33 điểm khớp trực tiếp trên trình duyệt — video không rời khỏi máy.",
-                "Processes 33 landmarks locally in browser — video never leaves your device."
-              )}
-            </span>
-            <Link to="/register">
-              <Button variant="primary" size="md">
-                {t("Phân tích bài tập của bạn →", "Analyze your lift →")}
-              </Button>
-            </Link>
-          </div>
+                <span
+                  className="tabular-nums"
+                  style={{
+                    fontSize: "clamp(24px, 3vw, 32px)",
+                    fontWeight: 600,
+                    letterSpacing: "-0.025em",
+                    lineHeight: 1.05,
+                    color: isSelected
+                      ? "#0099FF"
+                      : metric.alert
+                        ? "#F87171"
+                        : "var(--brand-volt)",
+                  }}
+                >
+                  {metric.value}
+                </span>
+                <span
+                  style={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: isSelected ? "var(--lab-ink)" : "#A1A1AA",
+                  }}
+                >
+                  {metric.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
-      </div>
 
-      {/* Fitbod Muscle & Joint Map + Tonal Rep-by-Rep Rhythm Strip */}
-      <div className="gymai-sandbox__insights">
-        <MuscleJointMap focus={activeId} />
-        <RepRhythmBar key={activeId} reps={current.reps} initialRep={current.initialRep} />
+        <p
+          aria-live="polite"
+          style={{
+            margin: 0,
+            fontSize: 15,
+            lineHeight: 1.55,
+            color: aiEnabled ? "var(--lab-ink)" : "#A1A1AA",
+            maxWidth: 760,
+          }}
+        >
+          {aiEnabled
+            ? activeMetric.cue
+            : t(
+                "Bật phân tích AI hoặc bấm vào một thông số ở trên để hiện khung xương 2D và hướng dẫn chỉnh khớp.",
+                "Turn AI Analysis on or click a metric above to inspect the 2D skeleton and joint correction cue."
+              )}
+        </p>
       </div>
     </div>
   );

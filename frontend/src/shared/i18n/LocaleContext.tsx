@@ -44,6 +44,10 @@ function writeStoredLocale(next: Locale): void {
   if (typeof document !== "undefined") {
     document.documentElement.lang = next;
     document.documentElement.setAttribute("data-lang", next);
+    document.title =
+      next === "en"
+        ? "GymAI — AI Gym Biomechanics & Coach Review"
+        : "GymAI — Phân tích Kỹ thuật Tập Gym bằng AI & PT";
   }
   if (typeof window !== "undefined") {
     try {

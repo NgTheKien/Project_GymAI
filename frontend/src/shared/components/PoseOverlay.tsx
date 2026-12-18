@@ -162,7 +162,7 @@ function drawPostureScene(
     ctx.setLineDash([]);
 
     // Compact label pill
-    ctx.font = "600 12px 'Be Vietnam Pro', system-ui, sans-serif";
+    ctx.font = "600 12px 'Inter', system-ui, sans-serif";
     const textW = ctx.measureText(label).width;
     const pillW = textW + 16;
     const pillH = 24;

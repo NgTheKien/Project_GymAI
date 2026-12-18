@@ -1,22 +1,22 @@
-/* GymAI Unified Design System (GymFlow Minimal Precision Aesthetic) */
+/* GymAI Unified Design System — Carbon & Volt Lab */
 :root {
-  --gf-accent: #14b8a6;
-  --gf-accent-solid: #0f766e;
-  --gf-ok: var(--status-success, #4ade80);
-  --gf-warn: var(--status-warning, #fbbf24);
-  --gf-danger: var(--status-danger, #f87171);
-  --gf-radius-card: 12px;
-  --gf-radius-ctrl: 8px;
-  --gf-radius-pill: 999px;
-  --gf-ease: 180ms ease-out;
+  --gf-accent: var(--brand-pine);
+  --gf-accent-solid: var(--brand-primary);
+  --gf-ok: var(--status-ok);
+  --gf-warn: var(--status-warn);
+  --gf-danger: var(--status-err);
+  --gf-radius-card: var(--radius-md);
+  --gf-radius-ctrl: var(--radius-sm);
+  --gf-radius-pill: var(--radius-pill);
+  --gf-ease: var(--ease-ui);
 }
 
-:root[data-theme="light"] {
-  --gf-accent: #0f766e;
-  --gf-accent-solid: #0f766e;
-  --gf-ok: #0f766e;
-  --gf-warn: var(--status-warning, #b45309);
-  --gf-danger: var(--status-danger, #b91c1c);
+:root[data-theme="dark"] {
+  --gf-accent: var(--brand-volt);
+  --gf-accent-solid: var(--brand-volt);
+  --gf-ok: var(--status-ok);
+  --gf-warn: var(--status-warn);
+  --gf-danger: var(--status-err);
 }
 
 .gf-workspace {

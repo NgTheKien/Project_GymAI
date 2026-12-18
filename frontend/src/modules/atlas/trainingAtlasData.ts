@@ -57,8 +57,12 @@ export interface MuscleGroupMeta {
 export interface EquipmentMeta {
   id: EquipmentId;
   name: string;
+  nameEn: string;
   description: string;
+  descriptionEn: string;
   safetyNote: string;
+  safetyNoteEn: string;
+  previewImage: string;
 }
 
 export interface AtlasExercise {
@@ -127,19 +131,136 @@ export const MUSCLE_GROUPS: MuscleGroupMeta[] = [
 ];
 
 export const EQUIPMENT_LIST: EquipmentMeta[] = [
-  { id: "BARBELL_RACK", name: "Tạ đòn & giá", description: "Thanh đòn dài kèm giá đỡ, dùng cho các bài tập đa khớp với mức tạ lớn.", safetyNote: "Luôn đặt chốt bảo hiểm ngang tầm đáy Squat và khóa chặt hai đầu tạ." },
-  { id: "DUMBBELL", name: "Tạ đơn", description: "Tạ cầm tay từng bên, giúp tập cân bằng hai bên và biên độ tự do.", safetyNote: "Kiểm soát quỹ đạo từng tay để tránh lệch vai hoặc vặn cổ tay." },
-  { id: "BENCH", name: "Ghế tập", description: "Ghế phẳng hoặc điều chỉnh độ dốc cho các bài đẩy, cuốn và hỗ trợ.", safetyNote: "Kiểm tra chốt khóa độ dốc ghế và đặt trọn bàn chân trên sàn." },
-  { id: "CABLE", name: "Máy cáp", description: "Hệ thống ròng rọc tạo lực căng liên tục theo nhiều góc khác nhau.", safetyNote: "Điều chỉnh chiều cao ròng rọc ngang khớp mục tiêu trước khi kéo." },
-  { id: "MACHINE", name: "Máy tập", description: "Máy tập có quỹ đạo cố định, dễ kiểm soát và phù hợp người mới.", safetyNote: "Căn chỉnh trục xoay của máy trùng với trục khớp gối hoặc khuỷu tay." },
-  { id: "PULLUP_BAR", name: "Xà đơn", description: "Thanh xà treo người cho các bài kéo bằng trọng lượng cơ thể.", safetyNote: "Giữ bả vai ghìm xuống, tránh đánh đu người lấy đà." },
-  { id: "DIP_BARS", name: "Xà kép", description: "Hai thanh song song cho các bài nhún tập ngực và tay sau.", safetyNote: "Hạ người đến góc khuỷu 90° để bảo vệ bao khớp vai trước." },
-  { id: "EZ_BAR", name: "Đòn EZ", description: "Đòn có phần cong giúp cổ tay ở tư thế thoải mái hơn khi cuốn.", safetyNote: "Giữ khuỷu tay cố định sát thân, không đung đưa lưng." },
-  { id: "WEIGHT_PLATE", name: "Bánh tạ", description: "Bánh tạ gắn vào đòn hoặc dùng trực tiếp làm vật nặng.", safetyNote: "Kẹp chắc mép bánh tạ bằng đầu ngón tay, giữ lưng thẳng khi di chuyển." },
-  { id: "STABILITY_BALL", name: "Bóng tập", description: "Bóng hơi lớn tạo bề mặt không ổn định để tăng yêu cầu ổn định thân.", safetyNote: "Đặt bóng tựa vào tường phẳng và bơm đủ áp suất tiêu chuẩn." },
-  { id: "FOAM_ROLLER", name: "Con lăn", description: "Con lăn xốp dùng để tự thả lỏng mô mềm.", safetyNote: "Lăn chậm trên khối cơ trong 60 giây, tránh đè trực tiếp lên khớp xương." },
-  { id: "MASSAGE_BALL", name: "Bóng massage", description: "Bóng nhỏ cứng để thả lỏng các điểm căng cục bộ.", safetyNote: "Tăng lực tì từ từ theo ngưỡng chịu đựng thoải mái." },
-  { id: "BODYWEIGHT", name: "Không dụng cụ", description: "Tập bằng chính trọng lượng cơ thể, không cần dụng cụ.", safetyNote: "Tập trung vào chất lượng từng nhịp và nhịp thở đều đặn." },
+  {
+    id: "BARBELL_RACK",
+    name: "Tạ đòn & giá",
+    nameEn: "Barbell & Rack",
+    description: "Thanh đòn dài kèm giá đỡ, dùng cho các bài tập đa khớp với mức tạ lớn.",
+    descriptionEn: "Olympic barbell and power rack built for heavy compound strength lifts.",
+    safetyNote: "Đặt chốt bảo hiểm ngang tầm đáy Squat và khóa chặt hai đầu tạ.",
+    safetyNoteEn: "Set safety pins at bottom Squat height and lock both barbell collars.",
+    previewImage: "/exercise-img/Barbell_Squat/0.jpg",
+  },
+  {
+    id: "DUMBBELL",
+    name: "Tạ đơn",
+    nameEn: "Dumbbell",
+    description: "Tạ cầm tay từng bên, giúp tập cân bằng hai bên và biên độ tự do.",
+    descriptionEn: "Independent hand weights for unilateral balance and natural joint paths.",
+    safetyNote: "Kiểm soát quỹ đạo từng tay để tránh lệch vai hoặc vặn cổ tay.",
+    safetyNoteEn: "Control each arm's path independently to avoid shoulder drift or wrist twist.",
+    previewImage: "/exercise-img/Dumbbell_Bench_Press/0.jpg",
+  },
+  {
+    id: "BENCH",
+    name: "Ghế tập",
+    nameEn: "Weight Bench",
+    description: "Ghế phẳng hoặc điều chỉnh độ dốc cho các bài đẩy, cuốn và hỗ trợ.",
+    descriptionEn: "Flat or incline bench supporting pressing, rowing, and core stabilization.",
+    safetyNote: "Kiểm tra chốt khóa độ dốc ghế và đặt trọn bàn chân trên sàn.",
+    safetyNoteEn: "Verify incline locking pins and plant both feet firmly on the floor.",
+    previewImage: "/exercise-img/Barbell_Bench_Press_-_Medium_Grip/0.jpg",
+  },
+  {
+    id: "CABLE",
+    name: "Máy cáp",
+    nameEn: "Cable Pulley",
+    description: "Hệ thống ròng rọc tạo lực căng liên tục theo nhiều góc khác nhau.",
+    descriptionEn: "Pulley resistance delivering constant tension across multi-angle paths.",
+    safetyNote: "Điều chỉnh chiều cao ròng rọc ngang khớp mục tiêu trước khi kéo.",
+    safetyNoteEn: "Align pulley height with your target joint line before starting the pull.",
+    previewImage: "/exercise-img/Cable_Crossover/0.jpg",
+  },
+  {
+    id: "MACHINE",
+    name: "Máy tập",
+    nameEn: "Guided Machine",
+    description: "Máy tập có quỹ đạo cố định, dễ kiểm soát và phù hợp người mới.",
+    descriptionEn: "Fixed-path resistance machines for stable, beginner-friendly loading.",
+    safetyNote: "Căn chỉnh trục xoay của máy trùng với trục khớp gối hoặc khuỷu tay.",
+    safetyNoteEn: "Match the machine's pivot axis directly with your knee or elbow joint.",
+    previewImage: "/exercise-img/Machine_Bench_Press/0.jpg",
+  },
+  {
+    id: "PULLUP_BAR",
+    name: "Xà đơn",
+    nameEn: "Pull-up Bar",
+    description: "Thanh xà treo người cho các bài kéo bằng trọng lượng cơ thể.",
+    descriptionEn: "Overhead bar for vertical bodyweight pulling and core hanging work.",
+    safetyNote: "Giữ bả vai ghìm xuống, tránh đánh đu người lấy đà.",
+    safetyNoteEn: "Depress shoulder blades first and avoid kipping or swinging momentum.",
+    previewImage: "/exercise-img/Pullups/0.jpg",
+  },
+  {
+    id: "DIP_BARS",
+    name: "Xà kép",
+    nameEn: "Dip Bars",
+    description: "Hai thanh song song cho các bài nhún tập ngực và tay sau.",
+    descriptionEn: "Parallel bars for chest dips, triceps strength, and scapular control.",
+    safetyNote: "Hạ người đến góc khuỷu 90° để bảo vệ bao khớp vai trước.",
+    safetyNoteEn: "Lower to ~90° elbow flexion to protect the anterior shoulder capsule.",
+    previewImage: "/exercise-img/Dips_-_Chest_Version/0.jpg",
+  },
+  {
+    id: "EZ_BAR",
+    name: "Đòn EZ",
+    nameEn: "EZ Curl Bar",
+    description: "Đòn có phần cong giúp cổ tay ở tư thế thoải mái hơn khi cuốn.",
+    descriptionEn: "Angled bar reducing wrist strain during biceps and triceps isolation.",
+    safetyNote: "Giữ khuỷu tay cố định sát thân, không đung đưa lưng.",
+    safetyNoteEn: "Keep elbows anchored near your ribs without leaning back for momentum.",
+    previewImage: "/exercise-img/EZ-Bar_Curl/0.jpg",
+  },
+  {
+    id: "WEIGHT_PLATE",
+    name: "Bánh tạ",
+    nameEn: "Weight Plate",
+    description: "Bánh tạ gắn vào đòn hoặc dùng trực tiếp làm vật nặng.",
+    descriptionEn: "Free weight plates for barbell loading, grip pinches, and core raises.",
+    safetyNote: "Kẹp chắc mép bánh tạ bằng đầu ngón tay, giữ lưng thẳng khi di chuyển.",
+    safetyNoteEn: "Grip plate rims securely and keep your spine neutral when lifting.",
+    previewImage: "/exercise-img/Plate_Pinch/0.jpg",
+  },
+  {
+    id: "STABILITY_BALL",
+    name: "Bóng tập",
+    nameEn: "Stability Ball",
+    description: "Bóng hơi lớn tạo bề mặt không ổn định để tăng yêu cầu ổn định thân.",
+    descriptionEn: "Unstable surface training to challenge trunk stability and balance.",
+    safetyNote: "Đặt bóng tựa vào tường phẳng và bơm đủ áp suất tiêu chuẩn.",
+    safetyNoteEn: "Keep inflation firm and brace against a flat wall when learning.",
+    previewImage: "/exercise-img/Ab_Roller/0.jpg",
+  },
+  {
+    id: "FOAM_ROLLER",
+    name: "Con lăn",
+    nameEn: "Foam Roller",
+    description: "Con lăn xốp dùng để tự thả lỏng mô mềm.",
+    descriptionEn: "Self-myofascial release cylinder for post-session tissue recovery.",
+    safetyNote: "Lăn chậm trên khối cơ trong 60 giây, tránh đè trực tiếp lên khớp xương.",
+    safetyNoteEn: "Roll slowly along muscle bellies for 60s and stay off bony joints.",
+    previewImage: "/exercise-img/Hamstring-SMR/0.jpg",
+  },
+  {
+    id: "MASSAGE_BALL",
+    name: "Bóng massage",
+    nameEn: "Massage Ball",
+    description: "Bóng nhỏ cứng để thả lỏng các điểm căng cục bộ.",
+    descriptionEn: "Compact firm ball for targeted trigger-point mobility work.",
+    safetyNote: "Tăng lực tì từ từ theo ngưỡng chịu đựng thoải mái.",
+    safetyNoteEn: "Apply pressure gradually within a comfortable, controlled range.",
+    previewImage: "/exercise-img/Calves-SMR/0.jpg",
+  },
+  {
+    id: "BODYWEIGHT",
+    name: "Không dụng cụ",
+    nameEn: "Bodyweight",
+    description: "Tập bằng chính trọng lượng cơ thể, không cần dụng cụ.",
+    descriptionEn: "Zero-equipment movement patterns focused on clean tempo and control.",
+    safetyNote: "Tập trung vào chất lượng từng nhịp và nhịp thở đều đặn.",
+    safetyNoteEn: "Prioritize full range of motion and steady breathing on every rep.",
+    previewImage: "/exercise-img/Bodyweight_Squat/0.jpg",
+  },
 ];
 
 export const ATLAS_EXERCISES: AtlasExercise[] = [

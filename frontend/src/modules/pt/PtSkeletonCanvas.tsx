@@ -57,7 +57,7 @@ export function PtSkeletonCanvas({ frames, fps, label = "Khung xương 2D" }: Pt
           viewBox="0 0 320 240"
           role="img"
           aria-label="Phát lại khung xương 2D"
-          style={{ width: "100%", height: "auto", aspectRatio: "4 / 3", display: "block", background: "#0b0c0e" }}
+          style={{ width: "100%", height: "auto", aspectRatio: "4 / 3", display: "block", background: "#0A0A0A" }}
         >
           {frames.length === 0 ? (
             <text x="160" y="122" textAnchor="middle" fill="#a1a1aa" fontSize="12">
@@ -73,7 +73,7 @@ export function PtSkeletonCanvas({ frames, fps, label = "Khung xương 2D" }: Pt
                   <line
                     key={`${a}-${b}`}
                     x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y}
-                    stroke="#ff8a5b" strokeWidth="2.8" strokeLinecap="round"
+                    stroke="#E5E5E5" strokeWidth="2.6" strokeLinecap="round"
                   />
                 );
               })}
@@ -81,8 +81,8 @@ export function PtSkeletonCanvas({ frames, fps, label = "Khung xương 2D" }: Pt
                 <circle
                   key={idx}
                   cx={pt.x} cy={pt.y} r="4.5"
-                  fill={idx === 25 || idx === 26 ? "#ff5a1f" : "#4ade80"}
-                  stroke="#0b0c0e" strokeWidth="1.2"
+                  fill={idx === 25 || idx === 26 ? "#0099FF" : "#B8F22C"}
+                  stroke="#0A0A0A" strokeWidth="1.2"
                 />
               ))}
             </>

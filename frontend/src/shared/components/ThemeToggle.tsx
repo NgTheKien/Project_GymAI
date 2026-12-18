@@ -20,15 +20,15 @@ export function resolveInitialTheme(): ThemeMode {
       if (
         saved === "system" &&
         window.matchMedia &&
-        window.matchMedia("(prefers-color-scheme: light)").matches
+        window.matchMedia("(prefers-color-scheme: dark)").matches
       ) {
-        return "light";
+        return "dark";
       }
     } catch {
       // Ignore storage access errors in restricted browsers.
     }
   }
-  return "dark";
+  return "light";
 }
 
 export const THEME_CHANGE_EVENT = "gymai-theme-change";
