@@ -264,7 +264,7 @@ export function LandingPage() {
                   transition: "background-color var(--ease-ui), border-color var(--ease-ui)",
                 }}
               >
-                {t("Xem phòng Lab 2D", "Inspect 2D Lab")}
+                {t("Xem phòng Lab 3D", "Explore 3D Lab")}
               </a>
             </div>
           </div>

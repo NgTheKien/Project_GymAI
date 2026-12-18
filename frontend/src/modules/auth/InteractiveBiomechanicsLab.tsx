@@ -580,6 +580,63 @@ export function InteractiveBiomechanicsLab({
           </button>
         </div>
 
+        {/* Dedicated 3D Camera Preset Sub-bar & 3D/2D Toggle (never overlaps viewport) */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b"
+          style={{
+            background: "#0E0E10",
+            borderColor: "rgba(255,255,255,0.08)",
+          }}
+        >
+          <div className="inline-flex flex-wrap items-center gap-1.5">
+            {viewMode === "3d" && (
+              <>
+                {(
+                  [
+                    { id: "front", vi: "Chính diện", en: "Front" },
+                    { id: "side", vi: "Nghiêng 90°", en: "Side 90°" },
+                    { id: "threeQuarter", vi: "Góc 3/4", en: "3/4 View" },
+                  ] as const
+                ).map((cam) => {
+                  const active = cameraPreset === cam.id;
+                  return (
+                    <button
+                      key={cam.id}
+                      type="button"
+                      onClick={() => selectCameraPreset(cam.id)}
+                      className="rounded-md border px-2.5 text-xs font-medium cursor-pointer"
+                      style={{
+                        height: 28,
+                        minHeight: 28,
+                        background: active ? "rgba(184, 242, 44, 0.16)" : "rgba(18, 18, 18, 0.86)",
+                        borderColor: active ? "var(--brand-volt)" : "rgba(255, 255, 255, 0.14)",
+                        color: active ? "var(--brand-volt)" : "#E5E5E5",
+                      }}
+                    >
+                      {isEn ? cam.en : cam.vi}
+                    </button>
+                  );
+                })}
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setViewMode((m) => (m === "3d" ? "2d" : "3d"))}
+            className="rounded-md border px-2.5 text-xs font-medium cursor-pointer"
+            style={{
+              height: 28,
+              minHeight: 28,
+              background: "rgba(18, 18, 18, 0.86)",
+              borderColor: "rgba(255, 255, 255, 0.16)",
+              color: "#F5F5F4",
+            }}
+          >
+            {viewMode === "3d" ? t("Chế độ 2D", "2D Fallback") : t("Phòng Lab 3D", "3D Studio")}
+          </button>
+        </div>
+
         {/* Main Lab Viewport: 3D Gym Studio (lazy) with automatic 2D Canvas/SVG fallback */}
         <div
           role="tabpanel"
@@ -592,58 +649,6 @@ export function InteractiveBiomechanicsLab({
             background: "var(--lab-void)",
           }}
         >
-          {/* Floating 3D Camera Preset Bar & 3D/2D Toggle */}
-          <div
-            className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none"
-          >
-            <div className="inline-flex items-center gap-1.5 pointer-events-auto">
-              {viewMode === "3d" && (
-                <>
-                  {(
-                    [
-                      { id: "front", vi: "Chính diện", en: "Front" },
-                      { id: "side", vi: "Nghiêng 90°", en: "Side 90°" },
-                      { id: "threeQuarter", vi: "Góc 3/4", en: "3/4 View" },
-                    ] as const
-                  ).map((cam) => {
-                    const active = cameraPreset === cam.id;
-                    return (
-                      <button
-                        key={cam.id}
-                        type="button"
-                        onClick={() => selectCameraPreset(cam.id)}
-                        className="rounded-md border px-2.5 text-xs font-medium cursor-pointer"
-                        style={{
-                          height: 28,
-                          minHeight: 28,
-                          background: active ? "rgba(184, 242, 44, 0.16)" : "rgba(18, 18, 18, 0.86)",
-                          borderColor: active ? "var(--brand-volt)" : "rgba(255, 255, 255, 0.14)",
-                          color: active ? "var(--brand-volt)" : "#E5E5E5",
-                        }}
-                      >
-                        {isEn ? cam.en : cam.vi}
-                      </button>
-                    );
-                  })}
-                </>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setViewMode((m) => (m === "3d" ? "2d" : "3d"))}
-              className="pointer-events-auto rounded-md border px-2.5 text-xs font-medium cursor-pointer"
-              style={{
-                height: 28,
-                minHeight: 28,
-                background: "rgba(18, 18, 18, 0.86)",
-                borderColor: "rgba(255, 255, 255, 0.16)",
-                color: "#F5F5F4",
-              }}
-            >
-              {viewMode === "3d" ? t("Chế độ 2D", "2D Fallback") : t("Phòng Lab 3D", "3D Studio")}
-            </button>
-          </div>
 
           {viewMode === "3d" ? (
             <Suspense

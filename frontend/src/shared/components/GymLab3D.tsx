@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   OneEuroFilter3D,
+  lerpVec3,
   retargetLandmarksToPose3D,
   sampleExercisePose3D,
   type Pose3D,
@@ -36,6 +37,8 @@ export interface GymLab3DProps {
   cameraPreset: CameraPresetId;
   /** Triggered when camera preset button is clicked to smoothly animate camera */
   cameraPresetNonce: number;
+  /** Optional external .glb model URL (reserved for future Draco athlete asset; never auto-fetched) */
+  modelUrl?: string;
   /** Callback if WebGL is unsupported or context is lost */
   onWebGLFallback?: () => void;
 }
@@ -282,6 +285,85 @@ function GymStudioEnvironment({ exercise }: { exercise: StudioExercise }) {
   );
 }
 
+/** Draws crisp transparent "GymAI" chest/back logo texture and disposes it on unmount */
+function useGymAiLogoTexture(): THREE.CanvasTexture | null {
+  const texture = useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 192;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = "700 104px Inter, system-ui, -apple-system, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+
+    const gymText = "Gym";
+    const aiText = "AI";
+    const gymWidth = ctx.measureText(gymText).width;
+    const aiWidth = ctx.measureText(aiText).width;
+    const startX = (canvas.width - (gymWidth + aiWidth)) / 2;
+    const centerY = canvas.height / 2 + 4;
+
+    ctx.fillStyle = "#F5F5F4";
+    ctx.fillText(gymText, startX, centerY);
+    ctx.fillStyle = "#22C55E";
+    ctx.fillText(aiText, startX + gymWidth, centerY);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      texture?.dispose();
+    };
+  }, [texture]);
+
+  return texture;
+}
+
+/** Computes orthonormal torso frame (position + quaternion + forward/up) for logos & hair cap */
+function computeTorsoFrame(pose: Pose3D) {
+  const lSh = new THREE.Vector3(...pose.lShoulder);
+  const rSh = new THREE.Vector3(...pose.rShoulder);
+  const spine = new THREE.Vector3(...pose.spineMid);
+  const neck = new THREE.Vector3(...pose.neck);
+
+  const rawRight = new THREE.Vector3().subVectors(rSh, lSh);
+  const right = rawRight.lengthSq() > 1e-5 ? rawRight.normalize() : new THREE.Vector3(1, 0, 0);
+
+  const rawUp = new THREE.Vector3().subVectors(neck, spine);
+  const up = rawUp.lengthSq() > 1e-5 ? rawUp.normalize() : new THREE.Vector3(0, 1, 0);
+
+  const forward = new THREE.Vector3().crossVectors(right, up);
+  if (forward.lengthSq() < 1e-5) forward.set(0, 0, 1);
+  forward.normalize();
+
+  const orthoRight = new THREE.Vector3().crossVectors(up, forward).normalize();
+  const basis = new THREE.Matrix4().makeBasis(orthoRight, up, forward);
+  const frontQuat = new THREE.Quaternion().setFromRotationMatrix(basis);
+  const backFlip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+  const backQuat = frontQuat.clone().multiply(backFlip);
+
+  const chestCenter = new THREE.Vector3().lerpVectors(spine, neck, 0.56);
+  const frontPos = chestCenter.clone().addScaledVector(forward, 0.158);
+  const backPos = chestCenter.clone().addScaledVector(forward, -0.158);
+
+  const hairPos: Vec3 = [
+    pose.head[0] + up.x * 0.026 - forward.x * 0.022,
+    pose.head[1] + up.y * 0.026 - forward.y * 0.022,
+    pose.head[2] + up.z * 0.026 - forward.z * 0.022,
+  ];
+
+  return { frontPos, frontQuat, backPos, backQuat, hairPos };
+}
+
 /** Anatomical 3D Lifter + AI Joint Overlays */
 function AnatomicalLifter({
   pose,
@@ -294,10 +376,20 @@ function AnatomicalLifter({
   selectedJointId?: string;
   faults?: GymLab3DProps["faults"];
 }) {
-  const skinColor = "#B8B2A8";
-  const topColor = "#24272D";
-  const shortsColor = "#1B1E24";
-  const shoeColor = "#2E323A";
+  const logoTexture = useGymAiLogoTexture();
+
+  const skinColor = "#C89B7B";
+  const hairColor = "#1A1B1E";
+  const topColor = "#3A3D42";
+  const shortsColor = "#16181D";
+  const shoeColor = "#1C1E22";
+  const soleColor = "#2D3138";
+
+  const lSleeveEnd = useMemo(() => lerpVec3(pose.lShoulder, pose.lElbow, 0.42), [pose.lShoulder, pose.lElbow]);
+  const rSleeveEnd = useMemo(() => lerpVec3(pose.rShoulder, pose.rElbow, 0.42), [pose.rShoulder, pose.rElbow]);
+  const lShortEnd = useMemo(() => lerpVec3(pose.lHip, pose.lKnee, 0.62), [pose.lHip, pose.lKnee]);
+  const rShortEnd = useMemo(() => lerpVec3(pose.rHip, pose.rKnee, 0.62), [pose.rHip, pose.rKnee]);
+  const torsoFrame = useMemo(() => computeTorsoFrame(pose), [pose]);
 
   const kneeSelected = selectedJointId === "knee";
   const hipSelected = selectedJointId === "hip" || selectedJointId === "depth";
@@ -327,19 +419,23 @@ function AnatomicalLifter({
 
   return (
     <group>
-      {/* Head & Neck */}
+      {/* Head, Sculpted Dark Hair & Neck */}
       <mesh position={pose.head} castShadow>
-        <sphereGeometry args={[0.105, 20, 20]} />
-        <meshStandardMaterial color={skinColor} roughness={0.78} metalness={0.04} />
+        <sphereGeometry args={[0.102, 20, 20]} />
+        <meshStandardMaterial color={skinColor} roughness={0.76} metalness={0.04} />
+      </mesh>
+      <mesh position={torsoFrame.hairPos} castShadow>
+        <sphereGeometry args={[0.094, 18, 18]} />
+        <meshStandardMaterial color={hairColor} roughness={0.88} metalness={0.04} />
       </mesh>
       <AnatomicalLimb start={pose.neck} end={pose.head} radiusTop={0.052} radiusBottom={0.058} color={skinColor} />
 
-      {/* Sculpted Upper Torso & Lower Core/Lumbar */}
+      {/* Sculpted Upper Torso & Lower Core/Lumbar (Charcoal Compression Tee) */}
       <AnatomicalLimb
         start={pose.spineMid}
         end={pose.neck}
-        radiusTop={0.145}
-        radiusBottom={0.165}
+        radiusTop={0.146}
+        radiusBottom={0.162}
         color={topColor}
         emissive={aiEnabled && (spineSelected || faults?.backRounding) ? spineColor : "#000000"}
         emissiveIntensity={aiEnabled && (spineSelected || faults?.backRounding) ? 0.35 : 0}
@@ -353,6 +449,34 @@ function AnatomicalLifter({
         emissive={aiEnabled && (spineSelected || faults?.backRounding) ? spineColor : "#000000"}
         emissiveIntensity={aiEnabled && (spineSelected || faults?.backRounding) ? 0.45 : 0}
       />
+
+      {/* Crisp GymAI Chest & Back Branding Decals */}
+      {logoTexture && (
+        <>
+          <mesh position={torsoFrame.frontPos} quaternion={torsoFrame.frontQuat}>
+            <planeGeometry args={[0.21, 0.08]} />
+            <meshStandardMaterial
+              map={logoTexture}
+              transparent
+              roughness={0.65}
+              metalness={0.05}
+              polygonOffset
+              polygonOffsetFactor={-2}
+            />
+          </mesh>
+          <mesh position={torsoFrame.backPos} quaternion={torsoFrame.backQuat}>
+            <planeGeometry args={[0.21, 0.08]} />
+            <meshStandardMaterial
+              map={logoTexture}
+              transparent
+              roughness={0.65}
+              metalness={0.05}
+              polygonOffset
+              polygonOffsetFactor={-2}
+            />
+          </mesh>
+        </>
+      )}
 
       {/* Pelvis / Glute Block */}
       <AnatomicalLimb
@@ -370,9 +494,11 @@ function AnatomicalLifter({
       <JointCap position={pose.lShoulder} radius={0.078} color={topColor} />
       <JointCap position={pose.rShoulder} radius={0.078} color={topColor} />
 
-      {/* Upper Arms & Forearms */}
-      <AnatomicalLimb start={pose.lShoulder} end={pose.lElbow} radiusTop={0.056} radiusBottom={0.048} color={skinColor} />
-      <AnatomicalLimb start={pose.rShoulder} end={pose.rElbow} radiusTop={0.056} radiusBottom={0.048} color={skinColor} />
+      {/* Short-Sleeve Compression Upper Arms + Bare Athletic Arms */}
+      <AnatomicalLimb start={pose.lShoulder} end={lSleeveEnd} radiusTop={0.064} radiusBottom={0.058} color={topColor} />
+      <AnatomicalLimb start={lSleeveEnd} end={pose.lElbow} radiusTop={0.052} radiusBottom={0.046} color={skinColor} />
+      <AnatomicalLimb start={pose.rShoulder} end={rSleeveEnd} radiusTop={0.064} radiusBottom={0.058} color={topColor} />
+      <AnatomicalLimb start={rSleeveEnd} end={pose.rElbow} radiusTop={0.052} radiusBottom={0.046} color={skinColor} />
       <JointCap
         position={pose.lElbow}
         radius={0.048}
@@ -392,9 +518,11 @@ function AnatomicalLifter({
       <JointCap position={pose.lWrist} radius={0.042} color={skinColor} />
       <JointCap position={pose.rWrist} radius={0.042} color={skinColor} />
 
-      {/* Thighs (Quads/Hamstrings), Knees, Calves & Shoes */}
-      <AnatomicalLimb start={pose.lHip} end={pose.lKnee} radiusTop={0.095} radiusBottom={0.072} color={shortsColor} />
-      <AnatomicalLimb start={pose.rHip} end={pose.rKnee} radiusTop={0.095} radiusBottom={0.072} color={shortsColor} />
+      {/* Black Compression Shorts (62% thigh) + Bare Lower Quads, Knees, Calves & Shoes */}
+      <AnatomicalLimb start={pose.lHip} end={lShortEnd} radiusTop={0.102} radiusBottom={0.084} color={shortsColor} />
+      <AnatomicalLimb start={lShortEnd} end={pose.lKnee} radiusTop={0.078} radiusBottom={0.068} color={skinColor} />
+      <AnatomicalLimb start={pose.rHip} end={rShortEnd} radiusTop={0.102} radiusBottom={0.084} color={shortsColor} />
+      <AnatomicalLimb start={rShortEnd} end={pose.rKnee} radiusTop={0.078} radiusBottom={0.068} color={skinColor} />
       <JointCap
         position={pose.lKnee}
         radius={0.068}
@@ -412,12 +540,18 @@ function AnatomicalLifter({
       <AnatomicalLimb start={pose.lKnee} end={pose.lAnkle} radiusTop={0.062} radiusBottom={0.044} color={skinColor} />
       <AnatomicalLimb start={pose.rKnee} end={pose.rAnkle} radiusTop={0.062} radiusBottom={0.044} color={skinColor} />
 
-      {/* Athletic Shoes */}
+      {/* Athletic Shoes + Sole */}
       {[pose.lAnkle, pose.rAnkle].map((ankle, i) => (
-        <mesh key={i} position={[ankle[0], 0.045, ankle[2] + 0.05]} castShadow receiveShadow>
-          <boxGeometry args={[0.1, 0.07, 0.24]} />
-          <meshStandardMaterial color={shoeColor} roughness={0.85} metalness={0.06} />
-        </mesh>
+        <group key={i} position={[ankle[0], 0.04, ankle[2] + 0.05]}>
+          <mesh position={[0, 0.012, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.1, 0.056, 0.24]} />
+            <meshStandardMaterial color={shoeColor} roughness={0.85} metalness={0.06} />
+          </mesh>
+          <mesh position={[0, -0.022, 0]} receiveShadow>
+            <boxGeometry args={[0.104, 0.02, 0.248]} />
+            <meshStandardMaterial color={soleColor} roughness={0.9} metalness={0.04} />
+          </mesh>
+        </group>
       ))}
 
       {/* Tracked Barbell */}
