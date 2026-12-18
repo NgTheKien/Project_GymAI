@@ -20,8 +20,9 @@ describe("InteractiveBiomechanicsLab", () => {
   it("renders Carbon & Volt Lab for Squat by default with AI toggle, Volt skeleton, and 3 unboxed metrics", () => {
     const html = renderLab();
     expect(html).toContain('data-active-exercise="squat"');
-    expect(html).toContain('src="/images/hero-squat.png"');
+    expect(html).toContain('src="/exercise-img/Barbell_Squat/1.jpg"');
     expect(html).toContain("Phân tích AI:");
+    expect(html).toContain('type="range"');
     expect(html).toContain("#B8F22C");
     expect(html).toContain("#0099FF");
     expect(html).toContain("88°");

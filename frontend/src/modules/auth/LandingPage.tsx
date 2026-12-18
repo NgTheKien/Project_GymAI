@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { LanguageToggle, useLocale, type Locale } from "../../shared/i18n/LocaleContext";
+import { InlineLogChips } from "../workout/InlineLogChips";
 import { useAuth } from "./AuthContext";
 import { EquipmentAtlasSection } from "./EquipmentAtlasSection";
 import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
@@ -50,9 +52,19 @@ const FAQ_ITEMS_BY_LOCALE: Record<Locale, Array<{ q: string; a: string }>> = {
 export function LandingPage() {
   const { user } = useAuth();
   const { locale, t } = useLocale();
-  const isEn = locale === "en";
+  const reduced = useReducedMotion();
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [activeStep, setActiveStep] = useState<number>(0);
+  const [completedSteps, setCompletedSteps] = useState<number[]>([0]);
+  const [demoLogText, setDemoLogText] = useState<string>("Squat 80kg 3 hiệp 5 cái RPE 8");
+
+  const selectJourneyStep = (idx: number) => {
+    setActiveStep(idx);
+    setCompletedSteps((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
+  };
+
+  const progressPct = Math.round(((activeStep + 1) / 3) * 100);
 
   const workspaceRoute = user ? getHomeRouteForRole(user.role) : "/login";
 
@@ -270,40 +282,89 @@ export function LandingPage() {
         {/* Beat 3 — Pentagram 2-Column Equipment Directory */}
         <EquipmentAtlasSection />
 
-        {/* Beat 4A — 3-Step Real Workout Journey (Duolingo + Notion) */}
+        {/* Beat 4A — Interactive 3-Step Real Workout Journey (Duolingo Spring Progress + Notion Live Chips) */}
         <section
           id="quy-trinh"
           className="w-full mx-auto px-6 py-16 md:py-20 border-t"
           style={{ maxWidth: 1280, borderColor: "var(--border-hairline)" }}
         >
-          <div className="mb-10" style={{ maxWidth: 640 }}>
-            <h2
-              style={{
-                margin: "0 0 8px",
-                fontSize: "clamp(24px, 3vw, 32px)",
-                fontWeight: 600,
-                letterSpacing: "-0.025em",
-                lineHeight: 1.15,
-                color: "var(--ink-primary)",
-              }}
-            >
-              {t("Hành trình một buổi tập thật", "One real training session, three steps")}
-            </h2>
-            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: "var(--ink-secondary)" }}>
-              {t(
-                "Từ lúc đặt điện thoại tới khi lưu 1RM và gửi PT duyệt kỹ thuật — gọn trong 3 bước rõ ràng.",
-                "From setting up your phone to logging 1RM and sharing 2D skeleton data with your coach."
-              )}
-            </p>
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div style={{ maxWidth: 640 }}>
+              <h2
+                style={{
+                  margin: "0 0 8px",
+                  fontSize: "clamp(24px, 3vw, 32px)",
+                  fontWeight: 600,
+                  letterSpacing: "-0.025em",
+                  lineHeight: 1.15,
+                  color: "var(--ink-primary)",
+                }}
+              >
+                {t("Hành trình một buổi tập thật", "One real training session, three steps")}
+              </h2>
+              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: "var(--ink-secondary)" }}>
+                {t(
+                  "Chạm từng bước để xem quy trình từ đặt máy, soi khung xương 2D đến nhập nhật ký 1RM trực tiếp.",
+                  "Click each step to walk through camera setup, 2D skeleton inspection, and live 1RM logging."
+                )}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="tabular-nums text-xs font-medium" style={{ color: "var(--brand-pine)" }}>
+                {t(`Bước ${activeStep + 1} / 3`, `Step ${activeStep + 1} / 3`)}
+              </span>
+              <button
+                type="button"
+                onClick={() => selectJourneyStep((activeStep + 1) % 3)}
+                className="rounded-md border px-3 text-xs font-medium cursor-pointer"
+                style={{
+                  height: 32,
+                  minHeight: 32,
+                  background: "var(--bg-surface)",
+                  borderColor: "var(--border-strong)",
+                  color: "var(--ink-primary)",
+                }}
+              >
+                {activeStep < 2
+                  ? t("Bước tiếp theo →", "Next step →")
+                  : t("Xem lại từ Bước 1", "Restart from Step 1")}
+              </button>
+            </div>
+          </div>
+
+          {/* Duolingo spring progress bar */}
+          <div
+            className="w-full h-1.5 rounded-full overflow-hidden mb-8"
+            style={{ background: "var(--bg-subtle)" }}
+            role="progressbar"
+            aria-valuenow={progressPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={t("Tiến độ quy trình 3 bước", "3-step onboarding progress")}
+          >
+            <motion.div
+              className="h-full rounded-full"
+              style={{ background: "var(--brand-pine)" }}
+              initial={false}
+              animate={{ width: `${progressPct}%` }}
+              transition={
+                reduced
+                  ? { duration: 0 }
+                  : { duration: 0.34, ease: [0.34, 1.56, 0.64, 1] }
+              }
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {/* Step 1: 10s Camera Setup (Flat 2D SVG) */}
             <article
-              className="rounded-lg border p-5 flex flex-col gap-4"
+              onClick={() => selectJourneyStep(0)}
+              className="rounded-lg border p-5 flex flex-col gap-4 cursor-pointer"
               style={{
                 background: "var(--bg-surface)",
-                borderColor: "var(--border-hairline)",
+                borderColor: activeStep === 0 ? "var(--brand-pine)" : "var(--border-hairline)",
+                transition: "border-color var(--ease-ui)",
               }}
             >
               <div
@@ -317,13 +378,10 @@ export function LandingPage() {
               >
                 <svg viewBox="0 0 240 110" className="w-full h-full">
                   <line x1="20" y1="92" x2="220" y2="92" stroke="var(--border-strong)" strokeWidth="1.5" />
-                  {/* Tripod & phone */}
                   <rect x="34" y="46" width="16" height="26" rx="3" fill="var(--ink-primary)" />
                   <line x1="42" y1="72" x2="34" y2="92" stroke="var(--ink-secondary)" strokeWidth="1.8" />
                   <line x1="42" y1="72" x2="50" y2="92" stroke="var(--ink-secondary)" strokeWidth="1.8" />
-                  {/* Camera cone */}
                   <polygon points="52,55 154,22 154,88" fill="var(--brand-pine-soft)" opacity="0.8" />
-                  {/* Stick lifter */}
                   <circle cx="176" cy="30" r="8" fill="none" stroke="var(--brand-pine)" strokeWidth="2" />
                   <line x1="176" y1="38" x2="176" y2="66" stroke="var(--brand-pine)" strokeWidth="2" />
                   <line x1="176" y1="66" x2="164" y2="90" stroke="var(--brand-pine)" strokeWidth="2" />
@@ -331,9 +389,25 @@ export function LandingPage() {
                   <line x1="162" y1="48" x2="190" y2="48" stroke="var(--ink-primary)" strokeWidth="2" />
                 </svg>
               </div>
-              <span className="tabular-nums text-xs font-medium" style={{ color: "var(--brand-pine)" }}>
-                {t("Bước 1 · 10 giây", "Step 1 · 10 seconds")}
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="tabular-nums text-xs font-medium" style={{ color: "var(--brand-pine)" }}>
+                  {t("Bước 1 · 10 giây", "Step 1 · 10 seconds")}
+                </span>
+                {completedSteps.includes(0) && (
+                  <span
+                    className="inline-flex items-center justify-center rounded-full text-xs font-semibold"
+                    style={{
+                      width: 20,
+                      height: 20,
+                      background: "var(--brand-pine-soft)",
+                      color: "var(--brand-pine)",
+                    }}
+                    aria-label={t("Đã xem bước 1", "Step 1 completed")}
+                  >
+                    ✓
+                  </span>
+                )}
+              </div>
               <h3 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: "var(--ink-primary)" }}>
                 {t("Đặt máy ngang hông, quay tại chỗ", "Place camera at hip height")}
               </h3>
@@ -347,10 +421,12 @@ export function LandingPage() {
 
             {/* Step 2: 2D Skeleton Lab Preview */}
             <article
-              className="rounded-lg border p-5 flex flex-col gap-4"
+              onClick={() => selectJourneyStep(1)}
+              className="rounded-lg border p-5 flex flex-col gap-4 cursor-pointer"
               style={{
                 background: "var(--bg-surface)",
-                borderColor: "var(--border-hairline)",
+                borderColor: activeStep === 1 ? "var(--brand-pine)" : "var(--border-hairline)",
+                transition: "border-color var(--ease-ui)",
               }}
             >
               <div
@@ -370,14 +446,31 @@ export function LandingPage() {
                   <circle cx="106" cy="54" r="4.5" fill="#B8F22C" />
                   <circle cx="140" cy="72" r="11" fill="rgba(0,153,255,0.18)" stroke="#0099FF" strokeWidth="1.5" />
                   <circle cx="140" cy="72" r="4.5" fill="#0099FF" />
-                  <text x="158" y="76" fill="#F5F5F4" fontSize="11" fontWeight="600" fontFamily="Inter, sans-serif">
+                  <rect x="160" y="61" width="66" height="22" rx="5" fill="rgba(18,18,18,0.92)" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+                  <text x="193" y="75" textAnchor="middle" fill="#F5F5F4" fontSize="11" fontWeight="600" fontFamily="Inter, sans-serif">
                     11° {t("Gối", "Knee")}
                   </text>
                 </svg>
               </div>
-              <span className="tabular-nums text-xs font-medium" style={{ color: "var(--brand-pine)" }}>
-                {t("Bước 2 · Sau hiệp tập", "Step 2 · Between sets")}
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="tabular-nums text-xs font-medium" style={{ color: "var(--brand-pine)" }}>
+                  {t("Bước 2 · Sau hiệp tập", "Step 2 · Between sets")}
+                </span>
+                {completedSteps.includes(1) && (
+                  <span
+                    className="inline-flex items-center justify-center rounded-full text-xs font-semibold"
+                    style={{
+                      width: 20,
+                      height: 20,
+                      background: "var(--brand-pine-soft)",
+                      color: "var(--brand-pine)",
+                    }}
+                    aria-label={t("Đã xem bước 2", "Step 2 completed")}
+                  >
+                    ✓
+                  </span>
+                )}
+              </div>
               <h3 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: "var(--ink-primary)" }}>
                 {t("Xem khung xương 2D & sửa đúng 1 lỗi chính", "Inspect 2D skeleton & fix 1 key fault")}
               </h3>
@@ -389,54 +482,74 @@ export function LandingPage() {
               </p>
             </article>
 
-            {/* Step 3: 1-Sentence Log & PT Sign-off */}
+            {/* Step 3: Notion Live Interactive Vietnamese Log & Inline Editable Chips */}
             <article
-              className="rounded-lg border p-5 flex flex-col gap-4"
+              onClick={() => selectJourneyStep(2)}
+              className="rounded-lg border p-5 flex flex-col gap-4 cursor-pointer"
               style={{
                 background: "var(--bg-surface)",
-                borderColor: "var(--border-hairline)",
+                borderColor: activeStep === 2 ? "var(--brand-pine)" : "var(--border-hairline)",
+                transition: "border-color var(--ease-ui)",
               }}
             >
               <div
-                className="rounded-md border p-3.5 flex flex-col justify-between"
+                className="rounded-md border p-3.5 flex flex-col justify-between gap-2.5"
                 style={{
-                  height: 140,
+                  minHeight: 140,
                   background: "var(--bg-canvas)",
                   borderColor: "var(--border-hairline)",
                 }}
+                onClick={(e) => e.stopPropagation()}
               >
-                <div
-                  className="rounded border px-3 py-2 text-xs"
+                <input
+                  type="text"
+                  value={demoLogText}
+                  onChange={(e) => {
+                    setDemoLogText(e.target.value);
+                    selectJourneyStep(2);
+                  }}
+                  aria-label={t("Thử nhập câu nhật ký tập luyện", "Try typing a workout log sentence")}
+                  className="w-full rounded-md border px-2.5 py-1.5 text-xs"
                   style={{
                     background: "var(--bg-surface)",
-                    borderColor: "var(--border-hairline)",
+                    borderColor: "var(--border-strong)",
                     color: "var(--ink-primary)",
                   }}
-                >
-                  {t("“Squat 80kg 3 hiệp 5 cái RPE 8”", "“Squat 80kg 3 sets 5 reps RPE 8”")}
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="tabular-nums text-sm font-semibold" style={{ color: "var(--ink-primary)" }}>
-                    1RM {isEn ? "93.3 kg" : "93,3 kg"}
-                  </span>
-                  <span
-                    className="rounded-full px-2.5 py-0.5 text-xs font-medium"
-                    style={{ background: "var(--status-ok-bg)", color: "var(--status-ok)" }}
-                  >
-                    {t("PT đã duyệt", "PT Approved")}
-                  </span>
+                />
+                <InlineLogChips text={demoLogText} onChangeText={setDemoLogText} />
+                <div className="text-[11px]" style={{ color: "var(--ink-muted)" }}>
+                  {t(
+                    "Bấm vào mức tạ hoặc số rep ở trên để sửa trực tiếp tại chỗ.",
+                    "Click weight or reps above to edit inline and recalculate 1RM."
+                  )}
                 </div>
               </div>
-              <span className="tabular-nums text-xs font-medium" style={{ color: "var(--brand-pine)" }}>
-                {t("Bước 3 · Tự động lưu", "Step 3 · Auto-tracked")}
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="tabular-nums text-xs font-medium" style={{ color: "var(--brand-pine)" }}>
+                  {t("Bước 3 · Thử nhập trực tiếp", "Step 3 · Try live inline log")}
+                </span>
+                {completedSteps.includes(2) && (
+                  <span
+                    className="inline-flex items-center justify-center rounded-full text-xs font-semibold"
+                    style={{
+                      width: 20,
+                      height: 20,
+                      background: "var(--brand-pine-soft)",
+                      color: "var(--brand-pine)",
+                    }}
+                    aria-label={t("Đã xem bước 3", "Step 3 completed")}
+                  >
+                    ✓
+                  </span>
+                )}
+              </div>
               <h3 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: "var(--ink-primary)" }}>
                 {t("Ghi nhật ký 1 câu & gửi PT duyệt", "Log in 1 sentence & sync with PT")}
               </h3>
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-secondary)" }}>
                 {t(
-                  "Tự tính 1RM Epley, cập nhật biểu đồ sức mạnh và chuyển khung xương 2D cho PT xác nhận khi cần.",
-                  "Automatically calculates Epley 1RM, updates your strength chart, and routes 2D replays to your coach."
+                  "Tự tách thành thẻ dữ liệu nội tuyến, tính 1RM Epley tức thì và gửi khung xương 2D cho PT khi cần.",
+                  "Parses into inline chips, computes Epley 1RM live, and routes 2D replays to your coach."
                 )}
               </p>
             </article>

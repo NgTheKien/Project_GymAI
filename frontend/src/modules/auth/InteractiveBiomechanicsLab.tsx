@@ -1,4 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import { useLocale, type Locale } from "../../shared/i18n/LocaleContext";
 
 export type LabExerciseId = "squat" | "bench" | "deadlift";
@@ -6,12 +13,24 @@ export type LabExerciseId = "squat" | "bench" | "deadlift";
 export interface LabMetric {
   id: string;
   label: string;
+  /** Formatted display value at bottom of rep (50%) */
   value: string;
+  /** Numeric value at top of rep (0% / 100%) */
+  topNum: number;
+  /** Numeric value at bottom of rep (50%) */
+  bottomNum: number;
+  unit: string;
+  decimals?: number;
   cue: string;
   alert?: boolean;
-  /** Normalized SVG coordinates on 600x360 Lab viewport */
-  cx: number;
-  cy: number;
+  /** Coordinates at top of rep (0% / 100%) on 600x360 viewport */
+  topX: number;
+  topY: number;
+  /** Coordinates at bottom of rep (50%) on 600x360 viewport */
+  bottomX: number;
+  bottomY: number;
+  /** Label placement side to avoid overlapping circle focus ring (r=17) */
+  labelSide?: "left" | "right";
 }
 
 export interface LabExercisePreset {
@@ -20,126 +39,172 @@ export interface LabExercisePreset {
   image: string;
   alt: string;
   metrics: [LabMetric, LabMetric, LabMetric];
-  skeletonLines: Array<[number, number, number, number]>;
+  /** Skeleton bone connections referencing node keys or fixed anchor points */
+  anchorTop: [number, number];
+  anchorBottom: [number, number];
 }
 
 export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
   squat: {
     id: "squat",
     name: "Squat",
-    image: "/images/hero-squat.png",
+    image: "/exercise-img/Barbell_Squat/1.jpg",
     alt: "Phân tích kỹ thuật Squat trong khung Carbon & Volt Lab",
+    anchorTop: [338, 308],
+    anchorBottom: [338, 308],
     metrics: [
       {
         id: "hip",
         label: "Hông",
         value: "88°",
+        topNum: 164,
+        bottomNum: 88,
+        unit: "°",
         cue: "Độ sâu hông đạt ngưỡng song song chuẩn (≤ 90°), giữ ngực mở ổn định.",
-        cx: 270,
-        cy: 175,
+        topX: 332,
+        topY: 162,
+        bottomX: 312,
+        bottomY: 222,
+        labelSide: "left",
       },
       {
         id: "knee",
         label: "Gối",
         value: "11°",
+        topNum: 2,
+        bottomNum: 11,
+        unit: "°",
         cue: "Mở nhẹ mũi chân 10° và chủ động đẩy hai gối ra ngoài theo trục mũi chân khi đứng lên.",
         alert: true,
-        cx: 336,
-        cy: 224,
+        topX: 354,
+        topY: 236,
+        bottomX: 376,
+        bottomY: 256,
+        labelSide: "right",
       },
       {
         id: "tempo",
         label: "Nhịp",
         value: "3,1s",
+        topNum: 0.4,
+        bottomNum: 3.1,
+        unit: "s",
+        decimals: 1,
         cue: "Nhịp hạ 2 giây và đẩy lên 1 giây giúp kiểm soát lực ở đáy nhịp tốt hơn.",
-        cx: 312,
-        cy: 102,
+        topX: 342,
+        topY: 98,
+        bottomX: 348,
+        bottomY: 164,
+        labelSide: "right",
       },
-    ],
-    skeletonLines: [
-      [312, 102, 270, 175],
-      [270, 175, 336, 224],
-      [336, 224, 304, 306],
-      [312, 102, 344, 146],
     ],
   },
   bench: {
     id: "bench",
     name: "Bench Press",
-    image: "/images/bench-press.png",
+    image: "/exercise-img/Barbell_Bench_Press_-_Medium_Grip/0.jpg",
     alt: "Phân tích kỹ thuật Bench Press trong khung Carbon & Volt Lab",
+    anchorTop: [222, 162],
+    anchorBottom: [222, 162],
     metrics: [
       {
         id: "elbow",
         label: "Khuỷu tay",
         value: "78°",
+        topNum: 54,
+        bottomNum: 78,
+        unit: "°",
         cue: "Khép khuỷu tay về khoảng 55° so với thân người để giảm áp lực lên khớp vai trước.",
         alert: true,
-        cx: 334,
-        cy: 174,
+        topX: 326,
+        topY: 120,
+        bottomX: 338,
+        bottomY: 164,
+        labelSide: "right",
       },
       {
         id: "depth",
         label: "Độ sâu",
         value: "96%",
+        topNum: 18,
+        bottomNum: 96,
+        unit: "%",
         cue: "Thanh đòn chạm sát ngực giữa gọn gàng, không nảy ngực ở đáy nhịp.",
-        cx: 294,
-        cy: 146,
+        topX: 282,
+        topY: 122,
+        bottomX: 282,
+        bottomY: 156,
+        labelSide: "left",
       },
       {
         id: "tempo",
         label: "Nhịp",
         value: "1,8s",
+        topNum: 0.3,
+        bottomNum: 1.8,
+        unit: "s",
+        decimals: 1,
         cue: "Giữ bả vai ghìm chặt xuống ghế suốt pha hạ và đẩy thanh đòn lên đều hai bên.",
-        cx: 248,
-        cy: 178,
+        topX: 344,
+        topY: 74,
+        bottomX: 344,
+        bottomY: 118,
+        labelSide: "right",
       },
-    ],
-    skeletonLines: [
-      [248, 178, 294, 146],
-      [294, 146, 334, 174],
-      [334, 174, 356, 118],
-      [248, 178, 198, 194],
     ],
   },
   deadlift: {
     id: "deadlift",
     name: "Deadlift",
-    image: "/images/deadlift.png",
+    image: "/exercise-img/Barbell_Deadlift/0.jpg",
     alt: "Phân tích kỹ thuật Deadlift trong khung Carbon & Volt Lab",
+    anchorTop: [272, 246],
+    anchorBottom: [272, 246],
     metrics: [
       {
         id: "spine",
         label: "Lưng dưới",
         value: "18°",
+        topNum: 4,
+        bottomNum: 18,
+        unit: "°",
         cue: "Hít sâu gồng bụng và kéo bả vai về sau để khóa lưng thẳng trước khi rời sàn.",
         alert: true,
-        cx: 286,
-        cy: 152,
+        topX: 282,
+        topY: 126,
+        bottomX: 284,
+        bottomY: 152,
+        labelSide: "left",
       },
       {
         id: "hip",
         label: "Hông",
         value: "64°",
+        topNum: 166,
+        bottomNum: 64,
+        unit: "°",
         cue: "Góc hông khởi phát tối ưu, giữ thanh đòn đi sát ống chân trong suốt pha kéo.",
-        cx: 248,
-        cy: 184,
+        topX: 300,
+        topY: 164,
+        bottomX: 312,
+        bottomY: 190,
+        labelSide: "right",
       },
       {
         id: "tempo",
         label: "Nhịp",
         value: "2,4s",
+        topNum: 0.4,
+        bottomNum: 2.4,
+        unit: "s",
+        decimals: 1,
         cue: "Đạp mạnh gót chân xuống sàn và siết mông khóa hông gọn ở đỉnh nhịp.",
-        cx: 326,
-        cy: 112,
+        topX: 266,
+        topY: 90,
+        bottomX: 266,
+        bottomY: 116,
+        labelSide: "left",
       },
-    ],
-    skeletonLines: [
-      [326, 112, 286, 152],
-      [286, 152, 248, 184],
-      [248, 184, 304, 248],
-      [304, 248, 294, 314],
-      [326, 112, 332, 224],
     ],
   },
 };
@@ -150,29 +215,20 @@ const LAB_EXERCISES_EN: Record<LabExerciseId, LabExercisePreset> = {
     alt: "Squat technique analysis inside Carbon & Volt Lab viewport",
     metrics: [
       {
-        id: "hip",
+        ...LAB_EXERCISES.squat.metrics[0],
         label: "Hip",
-        value: "88°",
         cue: "Hip depth meets the parallel standard (≤ 90°) with a stable torso angle.",
-        cx: 270,
-        cy: 175,
       },
       {
-        id: "knee",
+        ...LAB_EXERCISES.squat.metrics[1],
         label: "Knee",
-        value: "11°",
         cue: "Turn toes out 10° and actively drive both knees outward over your toes on ascent.",
-        alert: true,
-        cx: 336,
-        cy: 224,
       },
       {
-        id: "tempo",
+        ...LAB_EXERCISES.squat.metrics[2],
         label: "Tempo",
         value: "3.1s",
         cue: "A 2-second descent and 1-second drive keeps tension controlled out of the hole.",
-        cx: 312,
-        cy: 102,
       },
     ],
   },
@@ -181,29 +237,20 @@ const LAB_EXERCISES_EN: Record<LabExerciseId, LabExercisePreset> = {
     alt: "Bench Press technique analysis inside Carbon & Volt Lab viewport",
     metrics: [
       {
-        id: "elbow",
+        ...LAB_EXERCISES.bench.metrics[0],
         label: "Elbow",
-        value: "78°",
         cue: "Tuck elbows closer to 55° relative to your torso to reduce anterior shoulder load.",
-        alert: true,
-        cx: 334,
-        cy: 174,
       },
       {
-        id: "depth",
+        ...LAB_EXERCISES.bench.metrics[1],
         label: "Depth",
-        value: "96%",
         cue: "Clean mid-chest touch without bouncing off the sternum at the bottom.",
-        cx: 294,
-        cy: 146,
       },
       {
-        id: "tempo",
+        ...LAB_EXERCISES.bench.metrics[2],
         label: "Tempo",
         value: "1.8s",
         cue: "Keep shoulder blades retracted on the bench for an even, balanced bar path.",
-        cx: 248,
-        cy: 178,
       },
     ],
   },
@@ -212,29 +259,20 @@ const LAB_EXERCISES_EN: Record<LabExerciseId, LabExercisePreset> = {
     alt: "Deadlift technique analysis inside Carbon & Volt Lab viewport",
     metrics: [
       {
-        id: "spine",
+        ...LAB_EXERCISES.deadlift.metrics[0],
         label: "Lumbar",
-        value: "18°",
         cue: "Brace your core and pack your lats back to lock a neutral spine before pulling.",
-        alert: true,
-        cx: 286,
-        cy: 152,
       },
       {
-        id: "hip",
+        ...LAB_EXERCISES.deadlift.metrics[1],
         label: "Hip",
-        value: "64°",
         cue: "Optimal starting hinge angle; keep the bar gliding close to your shins.",
-        cx: 248,
-        cy: 184,
       },
       {
-        id: "tempo",
+        ...LAB_EXERCISES.deadlift.metrics[2],
         label: "Tempo",
         value: "2.4s",
         cue: "Push through the floor evenly and finish with a crisp glute lockout at the top.",
-        cx: 326,
-        cy: 112,
       },
     ],
   },
@@ -247,6 +285,70 @@ const LAB_BY_LOCALE: Record<Locale, Record<LabExerciseId, LabExercisePreset>> = 
 
 const EXERCISE_ORDER: LabExerciseId[] = ["squat", "bench", "deadlift"];
 
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function formatLiveValue(metric: LabMetric, depthFactor: number, isEn: boolean): string {
+  const val = lerp(metric.topNum, metric.bottomNum, depthFactor);
+  if (metric.decimals) {
+    const fixed = val.toFixed(metric.decimals);
+    return `${isEn ? fixed : fixed.replace(".", ",")}${metric.unit}`;
+  }
+  return `${Math.round(val)}${metric.unit}`;
+}
+
+function AnimatedNumber({
+  target,
+  decimals = 0,
+  unit,
+  isEn,
+}: {
+  target: number;
+  decimals?: number;
+  unit: string;
+  isEn: boolean;
+}) {
+  const reduced = useReducedMotion();
+  const [display, setDisplay] = useState<number>(target);
+  const currentRef = useRef<number>(target);
+
+  useEffect(() => {
+    if (reduced || typeof window === "undefined" || typeof requestAnimationFrame === "undefined") {
+      currentRef.current = target;
+      setDisplay(target);
+      return;
+    }
+    const startVal = currentRef.current;
+    const diff = target - startVal;
+    if (Math.abs(diff) < 0.01) {
+      currentRef.current = target;
+      setDisplay(target);
+      return;
+    }
+    let rafId = 0;
+    const duration = 180;
+    const startTime = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const next = startVal + diff * eased;
+      currentRef.current = next;
+      setDisplay(next);
+      if (p < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [target, reduced]);
+
+  const formatted = decimals
+    ? (isEn ? display.toFixed(decimals) : display.toFixed(decimals).replace(".", ","))
+    : String(Math.round(display));
+  return <>{`${formatted}${unit}`}</>;
+}
+
 export interface InteractiveBiomechanicsLabProps {
   initialExercise?: LabExerciseId;
 }
@@ -255,315 +357,505 @@ export function InteractiveBiomechanicsLab({
   initialExercise = "squat",
 }: InteractiveBiomechanicsLabProps) {
   const { locale, t } = useLocale();
+  const isEn = locale === "en";
+  const reduced = useReducedMotion();
+  const labRef = useRef<HTMLDivElement | null>(null);
+
   const [activeId, setActiveId] = useState<LabExerciseId>(initialExercise);
   const [aiEnabled, setAiEnabled] = useState<boolean>(true);
   const [selectedMetricIdx, setSelectedMetricIdx] = useState<number>(1);
+  const [repPhase, setRepPhase] = useState<number>(50);
+  const [playing, setPlaying] = useState<boolean>(false);
+  const [pointer, setPointer] = useState<{ x: number; y: number; active: boolean }>({
+    x: 50,
+    y: 50,
+    active: false,
+  });
+
+  const { scrollYProgress } = useScroll({
+    target: labRef,
+    offset: ["start end", "center center"],
+  });
+  const scrollScale = useTransform(scrollYProgress, [0, 1], [0.97, 1]);
+  const scrollOpacity = useTransform(scrollYProgress, [0, 1], [0.85, 1]);
+
+  useEffect(() => {
+    if (!playing || reduced || typeof window === "undefined") return;
+    let rafId = 0;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      setRepPhase((prev) => (prev + dt * 34) % 100);
+      rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [playing, reduced]);
 
   const exercises = LAB_BY_LOCALE[locale];
   const current = exercises[activeId];
   const activeMetric = current.metrics[selectedMetricIdx] ?? current.metrics[0];
 
+  // Smooth rep cycle: 0% = top, 50% = bottom peak, 100% = top lockout
+  const depthFactor = Math.sin((repPhase / 100) * Math.PI);
+  const atFaultZone = depthFactor >= 0.72;
+
+  const livePoints = current.metrics.map((m) => ({
+    ...m,
+    cx: lerp(m.topX, m.bottomX, depthFactor),
+    cy: lerp(m.topY, m.bottomY, depthFactor),
+    liveNum: lerp(m.topNum, m.bottomNum, depthFactor),
+    liveText: formatLiveValue(m, depthFactor, isEn),
+    isFaultActive: Boolean(m.alert && atFaultZone),
+  }));
+
+  const anchorX = lerp(current.anchorTop[0], current.anchorBottom[0], depthFactor);
+  const anchorY = lerp(current.anchorTop[1], current.anchorBottom[1], depthFactor);
+
   const handleExerciseChange = (next: LabExerciseId) => {
     setActiveId(next);
+    setRepPhase(50);
     const alertIndex = exercises[next].metrics.findIndex((m) => m.alert);
     setSelectedMetricIdx(alertIndex >= 0 ? alertIndex : 0);
   };
 
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (reduced) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPointer({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      active: true,
+    });
+  };
+
   return (
-    <div
+    <motion.div
+      ref={labRef}
       data-active-exercise={current.id}
-      className="rounded-xl overflow-hidden border"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => setPointer((prev) => ({ ...prev, active: false }))}
+      className="relative rounded-xl p-[1px]"
       style={{
-        background: "var(--lab-void)",
-        borderColor: "var(--lab-border)",
-        color: "var(--lab-ink)",
+        scale: reduced ? 1 : scrollScale,
+        opacity: reduced ? 1 : scrollOpacity,
+        background: pointer.active
+          ? `radial-gradient(360px circle at ${pointer.x}px ${pointer.y}px, rgba(0, 153, 255, 0.36), rgba(255, 255, 255, 0.12) 60%)`
+          : "var(--lab-border)",
+        transition: "background 180ms ease",
       }}
     >
-      {/* Minimal top bar: underlined exercise tabs + 1 AI toggle switch */}
       <div
-        className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 border-b"
+        className="rounded-[11px] overflow-hidden"
         style={{
-          background: "var(--lab-surface)",
-          borderColor: "var(--lab-border)",
-        }}
-      >
-        <div
-          className="flex items-center gap-6"
-          role="tablist"
-          aria-label={t("Chọn bài tập phân tích", "Select exercise to analyze")}
-        >
-          {EXERCISE_ORDER.map((id) => {
-            const preset = exercises[id];
-            const isActive = id === activeId;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => handleExerciseChange(id)}
-                style={{
-                  minHeight: 36,
-                  padding: "4px 0",
-                  background: "transparent",
-                  border: "none",
-                  borderBottom: isActive ? "2px solid var(--brand-volt)" : "2px solid transparent",
-                  color: isActive ? "var(--lab-ink)" : "#A1A1AA",
-                  fontSize: 14,
-                  fontWeight: isActive ? 600 : 500,
-                  cursor: "pointer",
-                  transition: "color var(--ease-ui), border-color var(--ease-ui)",
-                }}
-              >
-                {preset.name}
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
-          role="switch"
-          aria-checked={aiEnabled}
-          onClick={() => setAiEnabled((prev) => !prev)}
-          className="inline-flex items-center gap-2.5 text-sm font-medium cursor-pointer"
-          style={{
-            minHeight: 36,
-            padding: "4px 2px",
-            background: "transparent",
-            border: "none",
-            color: "var(--lab-ink)",
-          }}
-        >
-          <span style={{ color: "#A1A1AA", fontSize: 13 }}>
-            {t("Phân tích AI:", "AI Analysis:")}
-          </span>
-          <span
-            style={{
-              color: aiEnabled ? "var(--brand-volt)" : "#A1A1AA",
-              fontSize: 13,
-              fontWeight: 600,
-            }}
-          >
-            {aiEnabled ? t("Bật", "On") : t("Tắt", "Off")}
-          </span>
-          <span
-            aria-hidden="true"
-            style={{
-              width: 38,
-              height: 22,
-              borderRadius: 9999,
-              padding: 2,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: aiEnabled ? "flex-end" : "flex-start",
-              background: aiEnabled ? "var(--brand-volt)" : "#262626",
-              border: "1px solid rgba(255,255,255,0.16)",
-              transition: "background-color var(--ease-ui)",
-            }}
-          >
-            <span
-              style={{
-                width: 16,
-                height: 16,
-                borderRadius: "50%",
-                background: aiEnabled ? "#141413" : "#A1A1AA",
-              }}
-            />
-          </span>
-        </button>
-      </div>
-
-      {/* Main Lab Viewport: Lifter image + toggleable 2D Volt Lime skeleton */}
-      <div
-        role="tabpanel"
-        aria-label={t(`Khung phân tích ${current.name}`, `${current.name} analysis viewport`)}
-        className="relative w-full overflow-hidden"
-        style={{
-          aspectRatio: "16 / 9",
-          maxHeight: 460,
           background: "var(--lab-void)",
+          color: "var(--lab-ink)",
         }}
       >
-        <img
-          src={current.image}
-          alt={current.alt}
-          className="w-full h-full object-cover block"
-          style={{
-            opacity: aiEnabled ? 0.82 : 0.96,
-            filter: aiEnabled ? "saturate(0.88) contrast(1.04)" : "none",
-            transition: "opacity var(--ease-view), filter var(--ease-view)",
-          }}
-        />
+        {/* Minimal top bar: Apple layoutId sliding underline tabs + AI toggle switch */}
         <div
-          aria-hidden="true"
+          className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 border-b"
           style={{
-            position: "absolute",
-            inset: 0,
-            background: aiEnabled
-              ? "linear-gradient(180deg, rgba(10,10,10,0.18) 0%, rgba(10,10,10,0.52) 100%)"
-              : "linear-gradient(180deg, rgba(10,10,10,0.06) 0%, rgba(10,10,10,0.28) 100%)",
+            background: "var(--lab-surface)",
+            borderColor: "var(--lab-border)",
           }}
-        />
-
-        {aiEnabled && (
-          <svg
-            viewBox="0 0 600 360"
-            preserveAspectRatio="xMidYMid slice"
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full pointer-events-none"
+        >
+          <div
+            className="flex items-center gap-6"
+            role="tablist"
+            aria-label={t("Chọn bài tập phân tích", "Select exercise to analyze")}
           >
-            {/* Subtle biomechanical vertical plumb */}
-            <line
-              x1={current.metrics[0].cx}
-              y1="36"
-              x2={current.metrics[0].cx}
-              y2="332"
-              stroke="rgba(184, 242, 44, 0.24)"
-              strokeWidth="1.2"
-              strokeDasharray="4 5"
-            />
-
-            {/* Crisp #B8F22C 2D skeleton lines */}
-            {current.skeletonLines.map(([x1, y1, x2, y2], idx) => (
-              <line
-                key={idx}
-                x1={x1}
-                y1={y1}
-                x2={x2}
-                y2={y2}
-                stroke="#B8F22C"
-                strokeWidth="2.6"
-                strokeLinecap="round"
-              />
-            ))}
-
-            {/* Interactive joint markers: #0099FF selected, #F87171 fault, #B8F22C clean */}
-            {current.metrics.map((m, idx) => {
-              const isSelected = idx === selectedMetricIdx;
-              const fill = isSelected ? "#0099FF" : m.alert ? "#F87171" : "#B8F22C";
+            {EXERCISE_ORDER.map((id) => {
+              const preset = exercises[id];
+              const isActive = id === activeId;
               return (
-                <g key={m.id}>
-                  {isSelected && (
-                    <circle
-                      cx={m.cx}
-                      cy={m.cy}
-                      r="17"
-                      fill="rgba(0, 153, 255, 0.16)"
-                      stroke="#0099FF"
-                      strokeWidth="1.8"
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleExerciseChange(id)}
+                  className="relative cursor-pointer"
+                  style={{
+                    minHeight: 36,
+                    padding: "4px 0 6px",
+                    background: "transparent",
+                    border: "none",
+                    color: isActive ? "var(--lab-ink)" : "#A1A1AA",
+                    fontSize: 14,
+                    fontWeight: isActive ? 600 : 500,
+                    transition: "color var(--ease-ui)",
+                  }}
+                >
+                  {preset.name}
+                  {isActive && (
+                    <motion.span
+                      layoutId="lab-active-tab"
+                      aria-hidden="true"
+                      style={{
+                        position: "absolute",
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: 2,
+                        background: "var(--brand-volt)",
+                        borderRadius: 2,
+                      }}
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
                     />
                   )}
-                  <circle
-                    cx={m.cx}
-                    cy={m.cy}
-                    r={isSelected ? "6.5" : "5.2"}
-                    fill={fill}
-                    stroke="#0A0A0A"
-                    strokeWidth="1.6"
-                  />
-                  <text
-                    x={m.cx + 14}
-                    y={m.cy + 4}
-                    fill={isSelected ? "#0099FF" : "#F5F5F4"}
-                    fontSize="12"
-                    fontWeight="600"
-                    fontFamily="Inter, system-ui, sans-serif"
-                  >
-                    {m.value} {m.label}
-                  </text>
-                </g>
+                </button>
               );
             })}
-          </svg>
-        )}
-      </div>
+          </div>
 
-      {/* Bottom Lab Readout Strip: 3 unboxed large tabular-nums metrics + 1 concise coaching sentence */}
-      <div
-        className="px-5 py-5 border-t flex flex-col gap-4"
-        style={{
-          background: "var(--lab-surface)",
-          borderColor: "var(--lab-border)",
-        }}
-      >
-        <div
-          className="flex flex-wrap items-baseline gap-x-10 gap-y-3"
-          role="group"
-          aria-label={t("Chọn thông số khớp để xem hướng dẫn", "Select a joint metric to inspect cue")}
-        >
-          {current.metrics.map((metric, idx) => {
-            const isSelected = idx === selectedMetricIdx;
-            return (
-              <button
-                key={metric.id}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => {
-                  setSelectedMetricIdx(idx);
-                  if (!aiEnabled) setAiEnabled(true);
-                }}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={aiEnabled}
+            onClick={() => setAiEnabled((prev) => !prev)}
+            className="inline-flex items-center gap-2.5 text-sm font-medium cursor-pointer"
+            style={{
+              minHeight: 36,
+              padding: "4px 2px",
+              background: "transparent",
+              border: "none",
+              color: "var(--lab-ink)",
+            }}
+          >
+            <span style={{ color: "#A1A1AA", fontSize: 13 }}>
+              {t("Phân tích AI:", "AI Analysis:")}
+            </span>
+            <span
+              style={{
+                color: aiEnabled ? "var(--brand-volt)" : "#A1A1AA",
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              {aiEnabled ? t("Bật", "On") : t("Tắt", "Off")}
+            </span>
+            <span
+              aria-hidden="true"
+              style={{
+                width: 38,
+                height: 22,
+                borderRadius: 9999,
+                padding: 2,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: aiEnabled ? "flex-end" : "flex-start",
+                background: aiEnabled ? "var(--brand-volt)" : "#262626",
+                border: "1px solid rgba(255,255,255,0.16)",
+                transition: "background-color var(--ease-ui)",
+              }}
+            >
+              <span
                 style={{
-                  minHeight: 40,
-                  padding: "2px 0",
-                  background: "transparent",
-                  border: "none",
-                  borderBottom: isSelected ? "2px solid #0099FF" : "2px solid transparent",
-                  display: "inline-flex",
-                  alignItems: "baseline",
-                  gap: 8,
-                  cursor: "pointer",
-                  transition: "border-color var(--ease-ui), opacity var(--ease-ui)",
+                  width: 16,
+                  height: 16,
+                  borderRadius: "50%",
+                  background: aiEnabled ? "#141413" : "#A1A1AA",
                 }}
-              >
-                <span
-                  className="tabular-nums"
-                  style={{
-                    fontSize: "clamp(24px, 3vw, 32px)",
-                    fontWeight: 600,
-                    letterSpacing: "-0.025em",
-                    lineHeight: 1.05,
-                    color: isSelected
-                      ? "#0099FF"
-                      : metric.alert
-                        ? "#F87171"
-                        : "var(--brand-volt)",
-                  }}
-                >
-                  {metric.value}
-                </span>
-                <span
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 500,
-                    color: isSelected ? "var(--lab-ink)" : "#A1A1AA",
-                  }}
-                >
-                  {metric.label}
-                </span>
-              </button>
-            );
-          })}
+              />
+            </span>
+          </button>
         </div>
 
-        <p
-          aria-live="polite"
+        {/* Main Lab Viewport: Clean exercise photo + toggleable live 2D skeleton */}
+        <div
+          role="tabpanel"
+          aria-label={t(`Khung phân tích ${current.name}`, `${current.name} analysis viewport`)}
+          className="relative w-full overflow-hidden"
           style={{
-            margin: 0,
-            fontSize: 15,
-            lineHeight: 1.55,
-            color: aiEnabled ? "var(--lab-ink)" : "#A1A1AA",
-            maxWidth: 760,
+            aspectRatio: "16 / 9",
+            maxHeight: 460,
+            background: "var(--lab-void)",
           }}
         >
-          {aiEnabled
-            ? activeMetric.cue
-            : t(
-                "Bật phân tích AI hoặc bấm vào một thông số ở trên để hiện khung xương 2D và hướng dẫn chỉnh khớp.",
-                "Turn AI Analysis on or click a metric above to inspect the 2D skeleton and joint correction cue."
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={current.id}
+              initial={reduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute inset-0 w-full h-full"
+            >
+              <img
+                src={current.image}
+                alt={current.alt}
+                className="w-full h-full object-cover block"
+                style={{
+                  opacity: aiEnabled ? 0.78 : 0.96,
+                  filter: aiEnabled ? "saturate(0.84) contrast(1.06)" : "none",
+                  transition: "opacity var(--ease-view), filter var(--ease-view)",
+                }}
+              />
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background: aiEnabled
+                    ? "linear-gradient(180deg, rgba(10,10,10,0.22) 0%, rgba(10,10,10,0.56) 100%)"
+                    : "linear-gradient(180deg, rgba(10,10,10,0.04) 0%, rgba(10,10,10,0.22) 100%)",
+                }}
+              />
+
+              {aiEnabled && (
+                <svg
+                  viewBox="0 0 600 360"
+                  preserveAspectRatio="xMidYMid slice"
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full pointer-events-none"
+                >
+                  {/* Plumb reference */}
+                  <line
+                    x1={livePoints[0].cx}
+                    y1="28"
+                    x2={livePoints[0].cx}
+                    y2="334"
+                    stroke="rgba(184, 242, 44, 0.24)"
+                    strokeWidth="1.2"
+                    strokeDasharray="4 5"
+                  />
+
+                  {/* Dynamic 2D skeleton connecting tempo/shoulder -> hip -> knee/elbow -> anchor */}
+                  <line
+                    x1={livePoints[2].cx}
+                    y1={livePoints[2].cy}
+                    x2={livePoints[0].cx}
+                    y2={livePoints[0].cy}
+                    stroke={livePoints[0].isFaultActive ? "#F87171" : "#B8F22C"}
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={livePoints[0].cx}
+                    y1={livePoints[0].cy}
+                    x2={livePoints[1].cx}
+                    y2={livePoints[1].cy}
+                    stroke={livePoints[1].isFaultActive ? "#F87171" : "#B8F22C"}
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={livePoints[1].cx}
+                    y1={livePoints[1].cy}
+                    x2={anchorX}
+                    y2={anchorY}
+                    stroke="#B8F22C"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                  />
+
+                  {/* Anchor foot/shoulder dot */}
+                  <circle cx={anchorX} cy={anchorY} r="4.5" fill="#E5E5E5" stroke="#0A0A0A" strokeWidth="1.4" />
+
+                  {/* Joint markers + collision-free pill labels (dx >= 26px from cx) */}
+                  {livePoints.map((pt, idx) => {
+                    const isSelected = idx === selectedMetricIdx;
+                    const fill = isSelected ? "#0099FF" : pt.isFaultActive ? "#F87171" : "#B8F22C";
+                    const labelText = `${pt.liveText} ${pt.label}`;
+                    const pillW = Math.max(82, labelText.length * 7.6 + 18);
+                    const pillH = 24;
+                    const isLeft = pt.labelSide === "left";
+                    const pillX = isLeft ? pt.cx - 26 - pillW : pt.cx + 26;
+                    const pillY = pt.cy - pillH / 2;
+
+                    return (
+                      <g key={pt.id}>
+                        {isSelected && (
+                          <circle
+                            cx={pt.cx}
+                            cy={pt.cy}
+                            r="17"
+                            fill="rgba(0, 153, 255, 0.16)"
+                            stroke="#0099FF"
+                            strokeWidth="1.8"
+                          />
+                        )}
+                        <circle
+                          cx={pt.cx}
+                          cy={pt.cy}
+                          r={isSelected ? "6.5" : "5.2"}
+                          fill={fill}
+                          stroke="#0A0A0A"
+                          strokeWidth="1.6"
+                        />
+                        <rect
+                          x={pillX}
+                          y={pillY}
+                          width={pillW}
+                          height={pillH}
+                          rx="6"
+                          fill="rgba(18, 18, 18, 0.92)"
+                          stroke={isSelected ? "#0099FF" : "rgba(255, 255, 255, 0.16)"}
+                          strokeWidth="1"
+                        />
+                        <text
+                          x={pillX + pillW / 2}
+                          y={pillY + pillH / 2 + 4}
+                          textAnchor="middle"
+                          fill={isSelected ? "#0099FF" : "#F5F5F4"}
+                          fontSize="11.5"
+                          fontWeight="600"
+                          fontFamily="Inter, system-ui, sans-serif"
+                        >
+                          {labelText}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
               )}
-        </p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* Rep Timeline Scrubber (Play/Pause + 0%-100%) */}
+        <div
+          className="px-5 py-3 border-t flex flex-wrap items-center gap-3"
+          style={{
+            background: "var(--lab-surface)",
+            borderColor: "var(--lab-border)",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setPlaying((prev) => !prev);
+              if (!aiEnabled) setAiEnabled(true);
+            }}
+            className="inline-flex items-center justify-center rounded-md border px-3 text-xs font-medium cursor-pointer"
+            style={{
+              height: 30,
+              minHeight: 30,
+              background: "var(--lab-elevated)",
+              borderColor: "var(--lab-border)",
+              color: "var(--lab-ink)",
+            }}
+          >
+            {playing ? t("Tạm dừng", "Pause") : t("Phát rep mẫu", "Play rep")}
+          </button>
+
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round(repPhase)}
+            onChange={(e) => {
+              setPlaying(false);
+              setRepPhase(Number(e.target.value));
+              if (!aiEnabled) setAiEnabled(true);
+            }}
+            aria-label={t("Tua chu kỳ rep mẫu", "Scrub sample rep timeline")}
+            className="flex-1 min-w-[140px] cursor-pointer"
+            style={{ accentColor: "var(--brand-volt)" }}
+          />
+
+          <span
+            className="tabular-nums text-xs font-medium"
+            style={{ color: atFaultZone ? "#F87171" : "#A1A1AA", minWidth: 96, textAlign: "right" }}
+          >
+            {Math.round(repPhase)}% ·{" "}
+            {atFaultZone ? t("Đáy rep", "Bottom peak") : t("Pha chuyển", "In motion")}
+          </span>
+        </div>
+
+        {/* Bottom Lab Readout Strip: 3 unboxed animated metrics + 1 concise coaching sentence */}
+        <div
+          className="px-5 py-5 border-t flex flex-col gap-4"
+          style={{
+            background: "var(--lab-surface)",
+            borderColor: "var(--lab-border)",
+          }}
+        >
+          <div
+            className="flex flex-wrap items-baseline gap-x-10 gap-y-3"
+            role="group"
+            aria-label={t("Chọn thông số khớp để xem hướng dẫn", "Select a joint metric to inspect cue")}
+          >
+            {livePoints.map((metric, idx) => {
+              const isSelected = idx === selectedMetricIdx;
+              return (
+                <button
+                  key={metric.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    setSelectedMetricIdx(idx);
+                    if (!aiEnabled) setAiEnabled(true);
+                  }}
+                  style={{
+                    minHeight: 40,
+                    padding: "2px 0",
+                    background: "transparent",
+                    border: "none",
+                    borderBottom: isSelected ? "2px solid #0099FF" : "2px solid transparent",
+                    display: "inline-flex",
+                    alignItems: "baseline",
+                    gap: 8,
+                    cursor: "pointer",
+                    transition: "border-color var(--ease-ui), opacity var(--ease-ui)",
+                  }}
+                >
+                  <span
+                    className="tabular-nums"
+                    style={{
+                      fontSize: "clamp(24px, 3vw, 32px)",
+                      fontWeight: 600,
+                      letterSpacing: "-0.025em",
+                      lineHeight: 1.05,
+                      color: isSelected
+                        ? "#0099FF"
+                        : metric.isFaultActive
+                          ? "#F87171"
+                          : "var(--brand-volt)",
+                    }}
+                  >
+                    <AnimatedNumber
+                      target={metric.liveNum}
+                      decimals={metric.decimals}
+                      unit={metric.unit}
+                      isEn={isEn}
+                    />
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 14,
+                      fontWeight: 500,
+                      color: isSelected ? "var(--lab-ink)" : "#A1A1AA",
+                    }}
+                  >
+                    {metric.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p
+            aria-live="polite"
+            style={{
+              margin: 0,
+              fontSize: 15,
+              lineHeight: 1.55,
+              color: aiEnabled ? "var(--lab-ink)" : "#A1A1AA",
+              maxWidth: 760,
+            }}
+          >
+            {aiEnabled
+              ? activeMetric.cue
+              : t(
+                  "Bật phân tích AI hoặc bấm vào một thông số ở trên để hiện khung xương 2D và hướng dẫn chỉnh khớp.",
+                  "Turn AI Analysis on or click a metric above to inspect the 2D skeleton and joint correction cue."
+                )}
+          </p>
+        </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
+import { MotionConfig } from "framer-motion";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { UserRole } from "./modules/auth/authApi";
 import { AuthProvider, useAuth } from "./modules/auth/AuthContext";
@@ -99,9 +100,10 @@ function ProtectedRoute({
 
 export function App() {
   return (
-    <LocaleProvider>
-      <AuthProvider>
-        <BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <LocaleProvider>
+        <AuthProvider>
+          <BrowserRouter>
         <ModernMotionEffects />
         <FloatingCoachChat />
         <Suspense fallback={<RouteLoadingFallback />}>
@@ -239,8 +241,9 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>
-      </BrowserRouter>
-    </AuthProvider>
-    </LocaleProvider>
+        </BrowserRouter>
+      </AuthProvider>
+      </LocaleProvider>
+    </MotionConfig>
   );
 }

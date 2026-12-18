@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
   ATLAS_EXERCISES,
@@ -11,6 +12,7 @@ import {
 export function EquipmentAtlasSection() {
   const { locale, t } = useLocale();
   const isEn = locale === "en";
+  const reduced = useReducedMotion();
   const [activeId, setActiveId] = useState<EquipmentId>(EQUIPMENT_LIST[0].id);
 
   const selected = EQUIPMENT_LIST.find((item) => item.id === activeId) ?? EQUIPMENT_LIST[0];
@@ -98,7 +100,7 @@ export function EquipmentAtlasSection() {
         })}
       </div>
 
-      {/* Desktop 2-column Pentagram directory (Left: 1px hairline list, Right: sticky preview) */}
+      {/* Desktop 2-column Pentagram directory (Left: 1px hairline list, Right: mask-reveal preview) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
         <div
           className="hidden md:block md:col-span-7 border-t"
@@ -158,7 +160,7 @@ export function EquipmentAtlasSection() {
           })}
         </div>
 
-        {/* Sticky single preview panel */}
+        {/* Sticky exhibition preview panel with Pentagram mask reveal + subtle zoom */}
         <aside
           className="md:col-span-5 md:sticky md:top-20 rounded-lg border overflow-hidden"
           style={{
@@ -167,69 +169,88 @@ export function EquipmentAtlasSection() {
           }}
         >
           <div
-            className="w-full overflow-hidden border-b flex items-center justify-center"
+            className="relative w-full overflow-hidden border-b flex items-center justify-center"
             style={{
               aspectRatio: "16 / 10",
               background: "var(--bg-subtle)",
               borderColor: "var(--border-hairline)",
             }}
           >
-            <img
-              key={selected.id}
-              src={selected.previewImage}
-              alt={isEn ? selected.nameEn : selected.name}
-              className="w-full h-full object-cover block"
-            />
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={selected.id}
+                src={selected.previewImage}
+                alt={isEn ? selected.nameEn : selected.name}
+                initial={
+                  reduced
+                    ? false
+                    : { clipPath: "inset(0 0 100% 0)", scale: 1.05, opacity: 0.7 }
+                }
+                animate={{ clipPath: "inset(0 0 0% 0)", scale: 1, opacity: 1 }}
+                exit={reduced ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full h-full object-cover block"
+              />
+            </AnimatePresence>
           </div>
 
-          <div className="p-5 flex flex-col gap-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <h3
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${selected.id}-${locale}`}
+              initial={reduced ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="p-5 flex flex-col gap-3"
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: 18,
+                    fontWeight: 600,
+                    letterSpacing: "-0.015em",
+                    color: "var(--ink-primary)",
+                  }}
+                >
+                  {isEn ? selected.nameEn : selected.name}
+                </h3>
+                <span
+                  className="tabular-nums"
+                  style={{ fontSize: 12, fontWeight: 500, color: "var(--ink-muted)" }}
+                >
+                  {formatCount(selectedCount)}
+                </span>
+              </div>
+
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-secondary)" }}>
+                {isEn ? selected.descriptionEn : selected.description}
+              </p>
+
+              <p
                 style={{
                   margin: 0,
-                  fontSize: 18,
-                  fontWeight: 600,
-                  letterSpacing: "-0.015em",
-                  color: "var(--ink-primary)",
+                  paddingTop: 10,
+                  borderTop: "1px solid var(--border-hairline)",
+                  fontSize: 13.5,
+                  lineHeight: 1.5,
+                  color: "var(--brand-pine)",
                 }}
               >
-                {isEn ? selected.nameEn : selected.name}
-              </h3>
-              <span
-                className="tabular-nums"
-                style={{ fontSize: 12, fontWeight: 500, color: "var(--ink-muted)" }}
-              >
-                {formatCount(selectedCount)}
-              </span>
-            </div>
+                {isEn ? selected.safetyNoteEn : selected.safetyNote}
+              </p>
 
-            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-secondary)" }}>
-              {isEn ? selected.descriptionEn : selected.description}
-            </p>
-
-            <p
-              style={{
-                margin: 0,
-                paddingTop: 10,
-                borderTop: "1px solid var(--border-hairline)",
-                fontSize: 13.5,
-                lineHeight: 1.5,
-                color: "var(--brand-pine)",
-              }}
-            >
-              {isEn ? selected.safetyNoteEn : selected.safetyNote}
-            </p>
-
-            <div className="pt-2">
-              <Link
-                to={`/atlas?equipment=${selected.id}`}
-                className="inline-flex items-center gap-1.5 text-sm font-medium"
-                style={{ color: "var(--ink-primary)" }}
-              >
-                {t("Xem bài tập →", "View exercises →")}
-              </Link>
-            </div>
-          </div>
+              <div className="pt-2">
+                <Link
+                  to={`/atlas?equipment=${selected.id}`}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium"
+                  style={{ color: "var(--ink-primary)" }}
+                >
+                  {t("Xem bài tập →", "View exercises →")}
+                </Link>
+              </div>
+            </motion.div>
+          </AnimatePresence>
         </aside>
       </div>
     </section>

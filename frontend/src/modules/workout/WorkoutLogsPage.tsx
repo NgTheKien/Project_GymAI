@@ -9,6 +9,7 @@ import { Toast } from "../../shared/components/Toast";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
 import { formatViKg } from "../auth/StrengthCalculator";
+import { InlineLogChips } from "./InlineLogChips";
 import {
   computeEpley1Rm,
   EXERCISE_LABELS,
@@ -703,7 +704,7 @@ export function WorkoutLogsPage() {
           </Button>
         </div>
 
-        <div className="gymai-voice-box__samples" style={{ marginBottom: 16 }}>
+        <div className="gymai-voice-box__samples" style={{ marginBottom: 12 }}>
           {SAMPLE_PROMPTS_BY_LOCALE[locale].map((sample) => (
             <button
               key={sample}
@@ -716,6 +717,20 @@ export function WorkoutLogsPage() {
               {sample}
             </button>
           ))}
+        </div>
+
+        <div style={{ marginBottom: 16 }}>
+          <InlineLogChips
+            text={rawText}
+            onChangeText={setRawText}
+            onApplyParsed={(parsed) => {
+              setRows(
+                Array.from({ length: parsed.sets }, () =>
+                  makeRow(parsed.exercise, String(parsed.weightKg), String(parsed.reps), String(parsed.rpe))
+                )
+              );
+            }}
+          />
         </div>
 
         {parseResult && (
