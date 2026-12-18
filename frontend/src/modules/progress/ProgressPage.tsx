@@ -254,10 +254,10 @@ export function ProgressPage() {
               <StatTile
                 key={ex}
                 label={`${labelForExercise(ex)} 1RM`}
-                value={hasData && summary.current1Rm !== null ? formatViKg(summary.current1Rm) : "—"}
+                value={hasData && summary.current1Rm !== null ? formatViKg(summary.current1Rm, locale) : "—"}
                 hint={
                   hasData
-                    ? `${delta > 0 ? `+${delta}` : delta} kg · ${summary.sessionCount} ${isEn ? "sessions" : "buổi"}`
+                    ? `${delta > 0 ? `+${delta}` : delta} kg · ${summary.sessionCount} ${isEn ? (summary.sessionCount === 1 ? "session" : "sessions") : "buổi"}`
                     : isEn
                       ? "No logs yet"
                       : "Chưa có nhật ký"
@@ -268,8 +268,8 @@ export function ProgressPage() {
           })}
           <StatTile
             label={isEn ? "Big-3 Total 1RM" : "Tổng Big-3 1RM"}
-            value={data && data.big3Total1Rm > 0 ? formatViKg(data.big3Total1Rm) : "—"}
-            hint={`${activitySummary.activeDaysCount} ${isEn ? "active days" : "ngày tập"}`}
+            value={data && data.big3Total1Rm > 0 ? formatViKg(data.big3Total1Rm, locale) : "—"}
+            hint={`${activitySummary.activeDaysCount} ${isEn ? (activitySummary.activeDaysCount === 1 ? "active day" : "active days") : "ngày tập"}`}
             tone="accent"
           />
         </div>
@@ -373,8 +373,8 @@ export function ProgressPage() {
                           <strong style={{ color: "var(--text-primary)" }}>
                             {labelForExercise(hoveredPoint.exercise)} ({hoveredPoint.date}):
                           </strong>{" "}
-                          1RM <strong>{formatViKg(hoveredPoint.estimated1Rm)}</strong> ·{" "}
-                          {isEn ? "Top" : "Tạ đỉnh"} {formatViKg(hoveredPoint.topWeightKg)} · RPE{" "}
+                          1RM <strong>{formatViKg(hoveredPoint.estimated1Rm, locale)}</strong> ·{" "}
+                          {isEn ? "Top" : "Tạ đỉnh"} {formatViKg(hoveredPoint.topWeightKg, locale)} · RPE{" "}
                           {hoveredPoint.avgRpe}
                         </span>
                       ) : isEn ? (
@@ -499,11 +499,11 @@ export function ProgressPage() {
                         <tr key={`${row.date}-${row.exercise}`}>
                           <td className="tabular-nums">{row.date}</td>
                           <td style={{ fontWeight: 600 }}>{labelForExercise(row.exercise)}</td>
-                          <td className="tabular-nums">{formatViKg(row.topWeightKg)}</td>
-                          <td className="tabular-nums">{formatViKg(row.totalVolumeKg)}</td>
+                          <td className="tabular-nums">{formatViKg(row.topWeightKg, locale)}</td>
+                          <td className="tabular-nums">{formatViKg(row.totalVolumeKg, locale)}</td>
                           <td className="tabular-nums">RPE {row.avgRpe}/10</td>
                           <td className="tabular-nums" style={{ fontWeight: 600, color: "var(--gf-accent)" }}>
-                            {formatViKg(row.estimated1Rm)}
+                            {formatViKg(row.estimated1Rm, locale)}
                           </td>
                         </tr>
                       ))}
@@ -520,8 +520,8 @@ export function ProgressPage() {
             title={isEn ? "28-Day Training Consistency & PRs" : "Nhịp độ tập luyện 28 ngày & Kỷ lục cá nhân (PR)"}
             subtitle={
               isEn
-                ? `Total logged tonnage: ${formatViKg(activitySummary.totalTonnage)}`
-                : `Tổng khối lượng đã ghi nhận: ${formatViKg(activitySummary.totalTonnage)}`
+                ? `Total logged tonnage: ${formatViKg(activitySummary.totalTonnage, locale)}`
+                : `Tổng khối lượng đã ghi nhận: ${formatViKg(activitySummary.totalTonnage, locale)}`
             }
             actions={
               <div className="gf-inline-row">
@@ -580,8 +580,8 @@ export function ProgressPage() {
                   <StatTile
                     key={ex}
                     label={`${isEn ? "Best Top Weight" : "Kỷ lục tạ đỉnh"} · ${labelForExercise(ex)}`}
-                    value={s?.bestWeightKg ? formatViKg(s.bestWeightKg) : "—"}
-                    hint={s?.current1Rm ? `PR 1RM ${formatViKg(s.current1Rm)}` : undefined}
+                    value={s?.bestWeightKg ? formatViKg(s.bestWeightKg, locale) : "—"}
+                    hint={s?.current1Rm ? `PR 1RM ${formatViKg(s.current1Rm, locale)}` : undefined}
                     tone="accent"
                   />
                 );

@@ -1,5 +1,7 @@
 package com.gymai.modules.common;
 
+import com.gymai.modules.auth.AuthenticatedUser;
+import com.gymai.modules.user.Role;
 import com.gymai.modules.user.User;
 import com.gymai.modules.user.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -35,6 +37,24 @@ class CurrentUserResolverTest {
         assertEquals(Optional.of(15L), resolver.resolveUserId(byId));
         assertEquals(Optional.of(42L), resolver.resolveUserId(byEmail));
         assertTrue(resolver.resolveUserId(null).isEmpty());
+    }
+
+    @Test
+    void resolvesAuthenticatedUserPrincipalCleanly() {
+        UserRepository userRepo = Mockito.mock(UserRepository.class);
+        User mockUser = Mockito.mock(User.class);
+        when(mockUser.getId()).thenReturn(7L);
+        when(userRepo.findById(7L)).thenReturn(Optional.of(mockUser));
+
+        CurrentUserResolver resolver = new CurrentUserResolver(userRepo);
+        AuthenticatedUser principal = new AuthenticatedUser(7L, "khang@gymai.vn", Role.MEMBER);
+        Authentication auth = new UsernamePasswordAuthenticationToken(
+                principal, null, List.of(new SimpleGrantedAuthority("ROLE_MEMBER"))
+        );
+
+        assertEquals(Optional.of(7L), resolver.resolveUserId(auth));
+        assertTrue(resolver.resolveUser(auth).isPresent());
+        verify(userRepo, never()).findByEmailIgnoreCase(any());
     }
 
     @Test

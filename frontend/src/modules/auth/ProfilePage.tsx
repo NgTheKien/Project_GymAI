@@ -7,6 +7,7 @@ import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
+import { authApi, type Gender } from "./authApi";
 import { useAuth } from "./AuthContext";
 
 interface MemberProfileData {
@@ -18,6 +19,9 @@ interface MemberProfileData {
   dateOfBirth: string | null;
   gender: string | null;
   heightCm: number | null;
+  weightKg: number | null;
+  bodyFatPct: number | null;
+  birthYear: number | null;
   goal: string | null;
   address: string | null;
   trainerName: string | null;
@@ -52,23 +56,39 @@ export function ProfilePage() {
   const loadProfile = async () => {
     setLoading(true);
     try {
-      if (user?.role === "MEMBER") {
-        const res = await apiRequest<MemberProfileData>("/api/v1/members/me");
-        if (res.data) {
-          setMember(res.data);
-          setFullName(res.data.fullName ?? user.fullName);
-          setPhone(res.data.phone ?? "");
-          setDateOfBirth(res.data.dateOfBirth ?? "");
-          setGender(res.data.gender ?? "");
-          setHeightCm(res.data.heightCm != null ? String(res.data.heightCm) : "");
-          setGoal(res.data.goal ?? "");
-          setAddress(res.data.address ?? "");
+      const res = await authApi.getMe();
+      const me = res.data;
+      if (me) {
+        const mp = me.memberProfile ?? me.profile ?? null;
+        setFullName(me.fullName ?? user?.fullName ?? "");
+        if (me.role === "MEMBER") {
+          setMember({
+            id: me.id,
+            code: `GYM-${String(me.id).padStart(4, "0")}`,
+            fullName: me.fullName,
+            email: me.email,
+            phone: null,
+            dateOfBirth: mp?.birthYear ? `${mp.birthYear}-01-01` : null,
+            gender: mp?.gender ?? me.gender ?? null,
+            heightCm: mp?.heightCm ?? me.heightCm ?? null,
+            weightKg: mp?.weightKg ?? me.weightKg ?? null,
+            bodyFatPct: mp?.bodyFatPct ?? me.bodyFatPct ?? null,
+            birthYear: mp?.birthYear ?? me.birthYear ?? null,
+            goal: null,
+            address: null,
+            trainerName: mp?.trainerName ?? me.trainer?.fullName ?? null,
+            joinedAt: null,
+            status: me.status,
+          });
+          setDateOfBirth(mp?.birthYear ? `${mp.birthYear}-01-01` : "");
+          setGender(mp?.gender ?? me.gender ?? "");
+          setHeightCm((mp?.heightCm ?? me.heightCm) != null ? String(mp?.heightCm ?? me.heightCm) : "");
         }
       } else if (user) {
         setFullName(user.fullName);
       }
     } catch {
-      // ignore if non-member
+      if (user) setFullName(user.fullName);
     } finally {
       setLoading(false);
     }
@@ -83,13 +103,7 @@ export function ProfilePage() {
     setSaving(true);
     setToast(null);
     try {
-      await apiRequest("/api/v1/auth/me", {
-        method: "PUT",
-        body: JSON.stringify({
-          fullName: fullName.trim(),
-          phone: phone.trim() || null,
-        }),
-      });
+      await authApi.updateMe({ fullName: fullName.trim() });
       await refreshMe();
       setToast({ variant: "success", message: t("Đã lưu thông tin tài khoản.", "Account details saved.") });
     } catch (err) {
@@ -107,16 +121,11 @@ export function ProfilePage() {
     setSaving(true);
     setToast(null);
     try {
-      await apiRequest("/api/v1/members/me", {
-        method: "PUT",
-        body: JSON.stringify({
-          phone: phone.trim() || null,
-          dateOfBirth: dateOfBirth || null,
-          gender: gender || null,
-          heightCm: heightCm.trim() ? Number(heightCm) : null,
-          goal: goal.trim() || null,
-          address: address.trim() || null,
-        }),
+      const parsedYear = dateOfBirth ? Number(dateOfBirth.slice(0, 4)) : null;
+      await authApi.updateMe({
+        gender: (gender || null) as Gender | null,
+        heightCm: heightCm.trim() ? Math.round(Number(heightCm)) : null,
+        birthYear: parsedYear && !Number.isNaN(parsedYear) ? parsedYear : null,
       });
       await loadProfile();
       setToast({ variant: "success", message: t("Đã cập nhật hồ sơ thể trạng & mục tiêu.", "Body metrics & goals updated.") });

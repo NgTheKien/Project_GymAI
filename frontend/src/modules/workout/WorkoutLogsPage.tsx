@@ -595,7 +595,7 @@ export function WorkoutLogsPage() {
         <div className="gymai-kpi-card">
           <div className="gymai-kpi-card__label">{t("1RM Epley cao nhất", "Peak Epley 1RM")}</div>
           <div className="gymai-kpi-card__value tabular-nums">
-            {stats.best1Rm > 0 ? formatViKg(stats.best1Rm) : "—"}
+            {stats.best1Rm > 0 ? formatViKg(stats.best1Rm, locale) : "—"}
           </div>
           <div className="gymai-kpi-card__sub">
             {stats.best1Rm > 0
@@ -845,7 +845,7 @@ export function WorkoutLogsPage() {
                     const r = Number(row.reps);
                     const est1Rm =
                       Number.isFinite(w) && w > 0 && Number.isFinite(r) && r >= 1
-                        ? formatViKg(computeEpley1Rm(w, r))
+                        ? formatViKg(computeEpley1Rm(w, r), locale)
                         : "—";
                     return (
                       <tr key={row.key}>
@@ -1080,7 +1080,7 @@ export function WorkoutLogsPage() {
                           className="gymai-chip gymai-chip--info tabular-nums"
                         >
                           1RM {EXERCISE_LABELS[ex as WorkoutExerciseCode] ?? ex}:{" "}
-                          {formatViKg(max1Rm)}
+                          {formatViKg(max1Rm, locale)}
                         </span>
                       ))}
                     </div>
@@ -1135,14 +1135,14 @@ export function WorkoutLogsPage() {
                             <td style={{ fontWeight: 600 }}>
                               {EXERCISE_LABELS[s.exercise] ?? s.exercise}
                             </td>
-                            <td className="tabular-nums">{formatViKg(s.weightKg)}</td>
+                            <td className="tabular-nums">{formatViKg(s.weightKg, locale)}</td>
                             <td className="tabular-nums">{s.reps} {t("lần", "reps")}</td>
                             <td className="tabular-nums">RPE {s.rpe}/10</td>
                             <td
                               className="tabular-nums"
                               style={{ fontWeight: 600, color: "var(--brand-orange-light)" }}
                             >
-                              {s.estimated1Rm !== undefined ? formatViKg(s.estimated1Rm) : "—"}
+                              {s.estimated1Rm !== undefined ? formatViKg(s.estimated1Rm, locale) : "—"}
                             </td>
                           </tr>
                         ))}

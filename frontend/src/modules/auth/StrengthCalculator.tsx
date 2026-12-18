@@ -66,11 +66,13 @@ export function calculateEpley1RM(weight: number, reps: number): number {
   return Math.round(raw * 10) / 10;
 }
 
-export function formatViKg(value: number): string {
+export function formatViKg(value: number, locale: "vi" | "en" = "vi"): string {
   const rounded = Math.round(value * 10) / 10;
   const formatted = Number.isInteger(rounded)
     ? String(rounded)
-    : rounded.toFixed(1).replace(".", ",");
+    : locale === "en"
+      ? rounded.toFixed(1)
+      : rounded.toFixed(1).replace(".", ",");
   return `${formatted} kg`;
 }
 

@@ -1,5 +1,6 @@
 package com.gymai.modules.common;
 
+import com.gymai.modules.auth.AuthenticatedUser;
 import com.gymai.modules.user.User;
 import com.gymai.modules.user.UserRepository;
 import org.springframework.security.core.Authentication;
@@ -31,6 +32,9 @@ public class CurrentUserResolver {
         if (!isAuthenticated(auth)) {
             return Optional.empty();
         }
+        if (auth.getPrincipal() instanceof AuthenticatedUser au && au.id() != null) {
+            return Optional.of(au.id());
+        }
         String name = auth.getName().trim();
         try {
             return Optional.of(Long.parseLong(name));
@@ -42,6 +46,9 @@ public class CurrentUserResolver {
     public Optional<User> resolveUser(Authentication auth) {
         if (!isAuthenticated(auth)) {
             return Optional.empty();
+        }
+        if (auth.getPrincipal() instanceof AuthenticatedUser au && au.id() != null) {
+            return userRepository.findById(au.id());
         }
         String name = auth.getName().trim();
         try {

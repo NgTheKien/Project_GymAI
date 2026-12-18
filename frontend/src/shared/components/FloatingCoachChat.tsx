@@ -76,6 +76,7 @@ export function FloatingCoachChat() {
     <>
       {open && (
         <section
+          className="gymai-coach-window"
           aria-label={t("Cửa sổ Trợ lý GymAI", "GymAI Assistant Window")}
           style={{
             position: "fixed",
@@ -213,6 +214,7 @@ export function FloatingCoachChat() {
 
       <button
         type="button"
+        className="gymai-coach-fab"
         onClick={() => setOpen((prev) => !prev)}
         aria-label={t("Mở Trợ lý GymAI", "Open GymAI Assistant")}
         style={{

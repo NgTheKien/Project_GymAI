@@ -711,7 +711,7 @@
 
 .gf-demo-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px;
 }
 
@@ -727,6 +727,7 @@
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
+  min-width: 0;
   transition: border-color var(--gf-ease), background-color var(--gf-ease);
 }
 
@@ -748,7 +749,10 @@
 .gf-demo-card__email {
   font-size: 11px;
   color: var(--text-secondary);
-  word-break: break-all;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 /* Landing GymFlow Showcase Section */
@@ -793,6 +797,61 @@
   width: 34px;
 }
 
+.gf-card .input,
+.gf-card .select,
+.gf-card .textarea,
+.gf-field .input,
+.gf-field .select,
+.gf-ex-row .input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  transition: border-color var(--gf-ease), background-color var(--gf-ease);
+}
+
+.gf-card .input::placeholder,
+.gf-card .textarea::placeholder,
+.gf-field .input::placeholder,
+.gf-ex-row .input::placeholder {
+  color: var(--text-muted);
+}
+
+.gf-card .input:focus,
+.gf-card .select:focus,
+.gf-field .input:focus,
+.gf-field .select:focus,
+.gf-ex-row .input:focus {
+  outline: none;
+  border-color: var(--brand-orange);
+}
+
+.gymai-sidebar__close {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .gymai-sidebar__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+  }
+}
+
 @media (max-width: 768px) {
   .gf-card {
     padding: 16px;
@@ -811,5 +870,13 @@
     right: 76px;
     bottom: 76px;
     min-width: 0;
+  }
+  .gymai-coach-fab {
+    right: 14px !important;
+    bottom: 82px !important;
+  }
+  .gymai-coach-window {
+    right: 14px !important;
+    bottom: 138px !important;
   }
 }

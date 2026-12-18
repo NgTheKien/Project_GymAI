@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { UserRole } from "../../modules/auth/authApi";
 import { useAuth } from "../../modules/auth/AuthContext";
@@ -210,9 +210,18 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
     navigate("/login", { replace: true });
   };
 
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen]);
+
   return (
     <div>
-      <div className="gymai-mobile-bar">
+      <div className="gymai-mobile-bar" aria-hidden={drawerOpen || undefined}>
         <Link to="/">
           <LogoWordmark size="sm" />
         </Link>
@@ -225,7 +234,7 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
             onClick={() => setDrawerOpen((prev) => !prev)}
             aria-label={locale === "en" ? "Toggle navigation menu" : "Mở menu điều hướng"}
           >
-            {drawerOpen ? (locale === "en" ? "Close" : "Đóng") : "Menu"}
+            Menu
           </Button>
         </div>
       </div>
@@ -251,6 +260,16 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
               <div className="gf-sidebar__tools">
                 <ThemeToggle />
                 <LanguageToggle />
+                {drawerOpen && (
+                  <button
+                    type="button"
+                    className="gymai-sidebar__close"
+                    onClick={() => setDrawerOpen(false)}
+                    aria-label={locale === "en" ? "Close menu" : "Đóng menu"}
+                  >
+                    ×
+                  </button>
+                )}
               </div>
             </div>
 

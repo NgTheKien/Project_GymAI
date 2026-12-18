@@ -225,7 +225,7 @@ export function LoginPage() {
                 id="login-email"
                 type="email"
                 className={`gymai-input ${emailError ? "gymai-input--invalid" : ""}`}
-                placeholder="ban@example.com"
+                placeholder={t("ban@example.com", "you@example.com")}
                 autoComplete="email"
                 aria-invalid={Boolean(emailError)}
                 aria-describedby={emailError ? "login-email-error" : undefined}
