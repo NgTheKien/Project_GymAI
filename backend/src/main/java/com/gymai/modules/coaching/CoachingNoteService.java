@@ -1,5 +1,8 @@
 package com.gymai.modules.coaching;
 
+import com.gymai.modules.user.MemberProfile;
+import com.gymai.modules.user.MemberProfileRepository;
+import com.gymai.modules.user.Role;
 import com.gymai.modules.user.User;
 import com.gymai.modules.user.UserRepository;
 import org.springframework.stereotype.Service;
@@ -17,15 +20,30 @@ public class CoachingNoteService {
 
     private final CoachingNoteRepository noteRepository;
     private final UserRepository userRepository;
+    private final MemberProfileRepository memberProfileRepository;
 
-    public CoachingNoteService(CoachingNoteRepository noteRepository, UserRepository userRepository) {
+    public CoachingNoteService(
+            CoachingNoteRepository noteRepository,
+            UserRepository userRepository,
+            MemberProfileRepository memberProfileRepository
+    ) {
         this.noteRepository = noteRepository;
         this.userRepository = userRepository;
+        this.memberProfileRepository = memberProfileRepository;
     }
 
     @Transactional
     public CoachingNoteDtos.CoachingNoteItem createNote(
             Long trainerId,
+            CoachingNoteDtos.CreateCoachingNoteRequest req
+    ) {
+        return createNote(trainerId, false, req);
+    }
+
+    @Transactional
+    public CoachingNoteDtos.CoachingNoteItem createNote(
+            Long trainerId,
+            boolean isAdmin,
             CoachingNoteDtos.CreateCoachingNoteRequest req
     ) {
         if (req == null || req.memberId() == null) {
@@ -50,8 +68,16 @@ public class CoachingNoteService {
             throw new IllegalArgumentException("Invalid priority: " + priority);
         }
 
-        if (!userRepository.existsById(req.memberId())) {
-            throw new IllegalArgumentException("Member not found: " + req.memberId());
+        User target = userRepository.findById(req.memberId())
+                .orElseThrow(() -> new IllegalArgumentException("Member not found: " + req.memberId()));
+        if (target.getRole() != Role.MEMBER) {
+            throw new IllegalArgumentException("Target user is not a MEMBER: " + req.memberId());
+        }
+        if (!isAdmin) {
+            MemberProfile profile = memberProfileRepository.findById(req.memberId()).orElse(null);
+            if (profile == null || !trainerId.equals(profile.getTrainerId())) {
+                throw new SecurityException("Forbidden: member is not assigned to this trainer");
+            }
         }
 
         CoachingNote saved = noteRepository.save(

@@ -56,8 +56,10 @@ public class CoachingNoteController {
                     .body(Map.of("message", "Forbidden: TRAINER or ADMIN role required"));
         }
         try {
-            CoachingNoteDtos.CoachingNoteItem saved = service.createNote(trainerId, body);
+            CoachingNoteDtos.CoachingNoteItem saved = service.createNote(trainerId, userResolver.isAdmin(auth), body);
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("data", saved));
+        } catch (SecurityException ex) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", ex.getMessage()));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
         }

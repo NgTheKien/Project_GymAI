@@ -1,5 +1,7 @@
 package com.gymai.modules.review;
 
+import com.gymai.modules.user.MemberProfile;
+import com.gymai.modules.user.MemberProfileRepository;
 import com.gymai.modules.user.User;
 import com.gymai.modules.user.UserRepository;
 import org.springframework.stereotype.Service;
@@ -20,15 +22,93 @@ public class PoseReviewService {
     private final PoseSessionMetricRepository sessionRepository;
     private final PoseBlindVoteRepository voteRepository;
     private final UserRepository userRepository;
+    private final MemberProfileRepository memberProfileRepository;
 
     public PoseReviewService(
             PoseSessionMetricRepository sessionRepository,
             PoseBlindVoteRepository voteRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            MemberProfileRepository memberProfileRepository
     ) {
         this.sessionRepository = sessionRepository;
         this.voteRepository = voteRepository;
         this.userRepository = userRepository;
+        this.memberProfileRepository = memberProfileRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PoseReviewDtos.PoseSessionItem> listSessionsForCaller(Long callerId, boolean isAdmin, Long memberId) {
+        if (isAdmin) {
+            return listSessions(memberId);
+        }
+        Set<Long> assignedIds = assignedMemberIds(callerId);
+        if (memberId != null) {
+            if (!assignedIds.contains(memberId)) {
+                throw new SecurityException("Forbidden: member is not assigned to this trainer");
+            }
+            return listSessions(memberId);
+        }
+        if (assignedIds.isEmpty()) {
+            return List.of();
+        }
+        List<PoseSessionMetric> rows = sessionRepository.findTop30ByMemberIdInOrderBySessionDateDescIdDesc(assignedIds);
+        if (rows.isEmpty()) return List.of();
+        Map<Long, String> names = loadUserNames(assignedIds);
+        return rows.stream().map(e -> toItem(e, names)).toList();
+    }
+
+    @Transactional
+    public PoseReviewDtos.PoseSessionItem createSessionForCaller(
+            Long callerId,
+            boolean isAdmin,
+            PoseReviewDtos.CreatePoseSessionRequest req
+    ) {
+        if (req == null || req.memberId() == null) {
+            throw new IllegalArgumentException("memberId is required");
+        }
+        if (!isAdmin && !isAssignedToTrainer(callerId, req.memberId())) {
+            throw new SecurityException("Forbidden: member is not assigned to this trainer");
+        }
+        return createSession(req);
+    }
+
+    @Transactional(readOnly = true)
+    public PoseReviewDtos.PoseCompareResponse compareSessionsForCaller(
+            Long callerId,
+            boolean isAdmin,
+            Long firstId,
+            Long secondId
+    ) {
+        if (firstId == null || secondId == null) {
+            throw new IllegalArgumentException("Both session IDs a and b are required");
+        }
+        if (firstId.equals(secondId)) {
+            throw new IllegalArgumentException("Cannot compare a session with itself");
+        }
+        PoseSessionMetric firstEntity = sessionRepository.findById(firstId)
+                .orElseThrow(() -> new IllegalArgumentException("Session not found: " + firstId));
+        PoseSessionMetric secondEntity = sessionRepository.findById(secondId)
+                .orElseThrow(() -> new IllegalArgumentException("Session not found: " + secondId));
+        if (!isAdmin) {
+            Set<Long> assignedIds = assignedMemberIds(callerId);
+            if (!assignedIds.contains(firstEntity.getMemberId()) || !assignedIds.contains(secondEntity.getMemberId())) {
+                throw new SecurityException("Forbidden: compared sessions must belong to assigned members");
+            }
+        }
+        return compareSessions(firstId, secondId);
+    }
+
+    private Set<Long> assignedMemberIds(Long trainerId) {
+        Set<Long> ids = new LinkedHashSet<>();
+        for (MemberProfile p : memberProfileRepository.findByTrainerId(trainerId)) {
+            if (p != null && p.getUserId() != null) ids.add(p.getUserId());
+        }
+        return ids;
+    }
+
+    private boolean isAssignedToTrainer(Long trainerId, Long memberId) {
+        MemberProfile profile = memberProfileRepository.findById(memberId).orElse(null);
+        return profile != null && trainerId.equals(profile.getTrainerId());
     }
 
     @Transactional(readOnly = true)

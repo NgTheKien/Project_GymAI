@@ -30,7 +30,13 @@ public class PoseReviewController {
     ) {
         ResponseEntity<?> denied = guardTrainerOrAdmin(auth);
         if (denied != null) return denied;
-        return ResponseEntity.ok(Map.of("data", service.listSessions(memberId)));
+        Long callerId = userResolver.resolveUserId(auth).orElse(null);
+        if (callerId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        try {
+            return ResponseEntity.ok(Map.of("data", service.listSessionsForCaller(callerId, userResolver.isAdmin(auth), memberId)));
+        } catch (SecurityException ex) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", ex.getMessage()));
+        }
     }
 
     @PostMapping("/pose-reviews")
@@ -40,9 +46,13 @@ public class PoseReviewController {
     ) {
         ResponseEntity<?> denied = guardTrainerOrAdmin(auth);
         if (denied != null) return denied;
+        Long callerId = userResolver.resolveUserId(auth).orElse(null);
+        if (callerId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         try {
             return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(Map.of("data", service.createSession(body)));
+                    .body(Map.of("data", service.createSessionForCaller(callerId, userResolver.isAdmin(auth), body)));
+        } catch (SecurityException ex) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", ex.getMessage()));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
         }
@@ -56,8 +66,12 @@ public class PoseReviewController {
     ) {
         ResponseEntity<?> denied = guardTrainerOrAdmin(auth);
         if (denied != null) return denied;
+        Long callerId = userResolver.resolveUserId(auth).orElse(null);
+        if (callerId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         try {
-            return ResponseEntity.ok(Map.of("data", service.compareSessions(firstId, secondId)));
+            return ResponseEntity.ok(Map.of("data", service.compareSessionsForCaller(callerId, userResolver.isAdmin(auth), firstId, secondId)));
+        } catch (SecurityException ex) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", ex.getMessage()));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
         }

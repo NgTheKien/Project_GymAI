@@ -85,9 +85,13 @@ public class AiDataGroundingService {
             return new GroundedContext(msg, msg, Set.of());
         }
 
-        Set<String> piiTokens = user.getFullName() != null && !user.getFullName().isBlank()
-                ? Set.of(user.getFullName(), user.getEmail())
-                : Set.of(user.getEmail());
+        Set<String> piiTokens = new java.util.LinkedHashSet<>();
+        if (user.getFullName() != null && !user.getFullName().isBlank()) {
+            piiTokens.add(user.getFullName());
+        }
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            piiTokens.add(user.getEmail());
+        }
 
         StringBuilder facts = new StringBuilder();
         LocalDate today = LocalDate.now(VN_ZONE);

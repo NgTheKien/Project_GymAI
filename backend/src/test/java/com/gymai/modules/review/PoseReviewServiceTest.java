@@ -1,5 +1,7 @@
 package com.gymai.modules.review;
 
+import com.gymai.modules.user.MemberProfile;
+import com.gymai.modules.user.MemberProfileRepository;
 import com.gymai.modules.user.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -16,10 +18,11 @@ import static org.mockito.Mockito.*;
 class PoseReviewServiceTest {
 
     @Test
-    void compareSessionsComputesImprovementDeltasAccurately() {
+    void compareSessionsComputesImprovementDeltasAndBlocksUnassignedTrainer() {
         PoseSessionMetricRepository sessionRepo = Mockito.mock(PoseSessionMetricRepository.class);
         PoseBlindVoteRepository voteRepo = Mockito.mock(PoseBlindVoteRepository.class);
         UserRepository userRepo = Mockito.mock(UserRepository.class);
+        MemberProfileRepository profileRepo = Mockito.mock(MemberProfileRepository.class);
 
         PoseSessionMetric oldSession = new PoseSessionMetric(
                 5L, "Barbell Squat", LocalDate.of(2026, 12, 1),
@@ -32,14 +35,19 @@ class PoseReviewServiceTest {
 
         when(sessionRepo.findById(1L)).thenReturn(Optional.of(oldSession));
         when(sessionRepo.findById(2L)).thenReturn(Optional.of(newSession));
+        when(profileRepo.findByTrainerId(3L)).thenReturn(List.of(new MemberProfile(5L)));
+        when(profileRepo.findByTrainerId(99L)).thenReturn(List.of());
 
-        PoseReviewService service = new PoseReviewService(sessionRepo, voteRepo, userRepo);
-        PoseReviewDtos.PoseCompareResponse res = service.compareSessions(1L, 2L);
+        PoseReviewService service = new PoseReviewService(sessionRepo, voteRepo, userRepo, profileRepo);
+        PoseReviewDtos.PoseCompareResponse res = service.compareSessionsForCaller(3L, false, 1L, 2L);
 
         assertEquals(16, res.scoreDelta());
         assertEquals(-30.0, res.faultRateDeltaPct());
         assertEquals(-11.5, res.minAngleDeltaDeg());
         assertTrue(res.summaryVi().contains("cải thiện"));
+
+        assertThrows(IllegalArgumentException.class, () -> service.compareSessionsForCaller(3L, false, 1L, 1L));
+        assertThrows(SecurityException.class, () -> service.compareSessionsForCaller(99L, false, 1L, 2L));
     }
 
     @Test
@@ -47,13 +55,14 @@ class PoseReviewServiceTest {
         PoseSessionMetricRepository sessionRepo = Mockito.mock(PoseSessionMetricRepository.class);
         PoseBlindVoteRepository voteRepo = Mockito.mock(PoseBlindVoteRepository.class);
         UserRepository userRepo = Mockito.mock(UserRepository.class);
+        MemberProfileRepository profileRepo = Mockito.mock(MemberProfileRepository.class);
 
         PoseBlindVote v1 = new PoseBlindVote(10L, 1L, "KNEE_VALGUS", 90, null);
         PoseBlindVote v2 = new PoseBlindVote(10L, 2L, "KNEE_VALGUS", 85, null);
         PoseBlindVote v3 = new PoseBlindVote(10L, 3L, "GOOD_FORM", 75, null);
         when(voteRepo.findTop200ByOrderByCreatedAtDescIdDesc()).thenReturn(List.of(v1, v2, v3));
 
-        PoseReviewService service = new PoseReviewService(sessionRepo, voteRepo, userRepo);
+        PoseReviewService service = new PoseReviewService(sessionRepo, voteRepo, userRepo, profileRepo);
         PoseReviewDtos.ConsensusOverviewResponse overview = service.getConsensusOverview();
 
         assertEquals(3, overview.totalVotes());
