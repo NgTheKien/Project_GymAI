@@ -1,10 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ExerciseType,
   FrameKeypoints,
   Keypoint,
   RepResultItem,
 } from "../../modules/video/videoApi";
+import type { CameraPresetId } from "./GymLab3D";
+import type { StudioExercise } from "./gymLab3dKinematics";
+
+const GymLab3D = lazy(() => import("./GymLab3D"));
+
+function toStudioExercise(ex: ExerciseType): StudioExercise {
+  if (ex === "BENCH_PRESS") return "bench";
+  if (ex === "DEADLIFT") return "deadlift";
+  return "squat";
+}
 
 export interface SkeletonReplayProps {
   frames: FrameKeypoints[];
@@ -471,6 +481,13 @@ export function SkeletonReplay({
   const [internalFrame, setInternalFrame] = useState<number>(activeFrame ?? 0);
   const [playing, setPlaying] = useState<boolean>(false);
   const [speed, setSpeed] = useState<0.5 | 1>(1);
+  const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
+  const [cameraPreset, setCameraPreset] = useState<CameraPresetId>("threeQuarter");
+  const [cameraPresetNonce, setCameraPresetNonce] = useState<number>(0);
+
+  const handleWebGLFallback = useCallback(() => {
+    setViewMode("2d");
+  }, []);
 
   const totalFrames = frames.length;
   const maxIndex = Math.max(0, totalFrames - 1);
@@ -553,20 +570,111 @@ export function SkeletonReplay({
             </span>
           </span>
 
-          {selectedRep && (
-            <span className="gymai-skeleton-replay__rep-tag tabular-nums">
-              Lần {selectedRep.repIndex} · Frame {selectedRep.peakFrameIndex + 1}
-            </span>
-          )}
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, pointerEvents: "auto" }}>
+            {viewMode === "3d" &&
+              (
+                [
+                  { id: "front", label: "Chính diện" },
+                  { id: "side", label: "Nghiêng 90°" },
+                  { id: "threeQuarter", label: "Góc 3/4" },
+                ] as const
+              ).map((cam) => (
+                <button
+                  key={cam.id}
+                  type="button"
+                  onClick={() => {
+                    setCameraPreset(cam.id);
+                    setCameraPresetNonce((n) => n + 1);
+                  }}
+                  style={{
+                    minHeight: 26,
+                    padding: "2px 8px",
+                    borderRadius: 6,
+                    border: `1px solid ${cameraPreset === cam.id ? "#B8F22C" : "rgba(255,255,255,0.16)"}`,
+                    background: "rgba(18,18,18,0.88)",
+                    color: cameraPreset === cam.id ? "#B8F22C" : "#E5E5E5",
+                    fontSize: 11,
+                    fontWeight: 500,
+                    cursor: "pointer",
+                  }}
+                >
+                  {cam.label}
+                </button>
+              ))}
+            <button
+              type="button"
+              onClick={() => setViewMode((m) => (m === "2d" ? "3d" : "2d"))}
+              style={{
+                minHeight: 26,
+                padding: "2px 9px",
+                borderRadius: 6,
+                border: "1px solid rgba(255,255,255,0.2)",
+                background: "rgba(18,18,18,0.88)",
+                color: "#F5F5F4",
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {viewMode === "3d" ? "2D Canvas" : "3D Studio"}
+            </button>
+            {selectedRep && (
+              <span className="gymai-skeleton-replay__rep-tag tabular-nums">
+                Lần {selectedRep.repIndex} · Frame {selectedRep.peakFrameIndex + 1}
+              </span>
+            )}
+          </div>
         </div>
 
-        <canvas
-          ref={canvasRef}
-          width={560}
-          height={420}
-          className="gymai-skeleton-replay__canvas"
-          aria-label={`Trình phát khung xương 2D bài ${EXERCISE_LABEL[exercise]}`}
-        />
+        {viewMode === "3d" ? (
+          <div style={{ width: "100%", aspectRatio: "4 / 3", background: "#0A0A0A" }}>
+            <Suspense
+              fallback={
+                <div
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#A1A1AA",
+                    fontSize: 12,
+                  }}
+                >
+                  Đang nạp phòng Lab 3D…
+                </div>
+              }
+            >
+              <GymLab3D
+                exercise={toStudioExercise(exercise)}
+                repPhase={totalFrames > 1 ? (currentFrameIdx / (totalFrames - 1)) * 100 : 50}
+                aiEnabled
+                landmarks={currentFrame?.keypoints}
+                faults={
+                  selectedRep
+                    ? {
+                        kneeValgus: selectedRep.kneeValgus,
+                        backRounding: selectedRep.backRounding,
+                        shallowDepth: !selectedRep.depthOk,
+                        asymmetry: selectedRep.asymmetry,
+                      }
+                    : undefined
+                }
+                cameraPreset={cameraPreset}
+                cameraPresetNonce={cameraPresetNonce}
+                onWebGLFallback={handleWebGLFallback}
+              />
+            </Suspense>
+          </div>
+        ) : (
+          <canvas
+            ref={canvasRef}
+            width={560}
+            height={420}
+            className="gymai-skeleton-replay__canvas"
+            aria-label={`Trình phát khung xương 2D bài ${EXERCISE_LABEL[exercise]}`}
+          />
+        )}
 
         {/* Live Joint Angle HUD */}
         <div

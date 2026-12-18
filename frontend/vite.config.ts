@@ -16,6 +16,14 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (
+            id.includes("node_modules/three") ||
+            id.includes("node_modules/@react-three") ||
+            id.includes("node_modules/three-stdlib") ||
+            id.includes("node_modules/troika-")
+          ) {
+            return "three-vendor";
+          }
+          if (
             id.includes("node_modules/react") ||
             id.includes("node_modules/react-dom") ||
             id.includes("node_modules/react-router") ||

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   AnimatePresence,
   motion,
@@ -6,7 +6,10 @@ import {
   useScroll,
   useTransform,
 } from "framer-motion";
+import type { CameraPresetId } from "../../shared/components/GymLab3D";
 import { useLocale, type Locale } from "../../shared/i18n/LocaleContext";
+
+const GymLab3D = lazy(() => import("../../shared/components/GymLab3D"));
 
 export type LabExerciseId = "squat" | "bench" | "deadlift";
 
@@ -366,11 +369,25 @@ export function InteractiveBiomechanicsLab({
   const [selectedMetricIdx, setSelectedMetricIdx] = useState<number>(1);
   const [repPhase, setRepPhase] = useState<number>(50);
   const [playing, setPlaying] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<"3d" | "2d">(() =>
+    typeof window !== "undefined" ? "3d" : "2d"
+  );
+  const [cameraPreset, setCameraPreset] = useState<CameraPresetId>("threeQuarter");
+  const [cameraPresetNonce, setCameraPresetNonce] = useState<number>(0);
   const [pointer, setPointer] = useState<{ x: number; y: number; active: boolean }>({
     x: 50,
     y: 50,
     active: false,
   });
+
+  const handleWebGLFallback = useCallback(() => {
+    setViewMode("2d");
+  }, []);
+
+  const selectCameraPreset = (preset: CameraPresetId) => {
+    setCameraPreset(preset);
+    setCameraPresetNonce((n) => n + 1);
+  };
 
   const { scrollYProgress } = useScroll({
     target: labRef,
@@ -563,7 +580,7 @@ export function InteractiveBiomechanicsLab({
           </button>
         </div>
 
-        {/* Main Lab Viewport: Clean exercise photo + toggleable live 2D skeleton */}
+        {/* Main Lab Viewport: 3D Gym Studio (lazy) with automatic 2D Canvas/SVG fallback */}
         <div
           role="tabpanel"
           aria-label={t(`Khung phân tích ${current.name}`, `${current.name} analysis viewport`)}
@@ -571,148 +588,223 @@ export function InteractiveBiomechanicsLab({
           style={{
             aspectRatio: "16 / 9",
             maxHeight: 460,
+            minHeight: 320,
             background: "var(--lab-void)",
           }}
         >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={current.id}
-              initial={reduced ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? undefined : { opacity: 0, y: -6 }}
-              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute inset-0 w-full h-full"
-            >
-              <img
-                src={current.image}
-                alt={current.alt}
-                className="w-full h-full object-cover block"
-                style={{
-                  opacity: aiEnabled ? 0.78 : 0.96,
-                  filter: aiEnabled ? "saturate(0.84) contrast(1.06)" : "none",
-                  transition: "opacity var(--ease-view), filter var(--ease-view)",
-                }}
-              />
-              <div
-                aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  background: aiEnabled
-                    ? "linear-gradient(180deg, rgba(10,10,10,0.22) 0%, rgba(10,10,10,0.56) 100%)"
-                    : "linear-gradient(180deg, rgba(10,10,10,0.04) 0%, rgba(10,10,10,0.22) 100%)",
-                }}
-              />
-
-              {aiEnabled && (
-                <svg
-                  viewBox="0 0 600 360"
-                  preserveAspectRatio="xMidYMid slice"
-                  aria-hidden="true"
-                  className="absolute inset-0 w-full h-full pointer-events-none"
-                >
-                  {/* Plumb reference */}
-                  <line
-                    x1={livePoints[0].cx}
-                    y1="28"
-                    x2={livePoints[0].cx}
-                    y2="334"
-                    stroke="rgba(184, 242, 44, 0.24)"
-                    strokeWidth="1.2"
-                    strokeDasharray="4 5"
-                  />
-
-                  {/* Dynamic 2D skeleton connecting tempo/shoulder -> hip -> knee/elbow -> anchor */}
-                  <line
-                    x1={livePoints[2].cx}
-                    y1={livePoints[2].cy}
-                    x2={livePoints[0].cx}
-                    y2={livePoints[0].cy}
-                    stroke={livePoints[0].isFaultActive ? "#F87171" : "#B8F22C"}
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                  />
-                  <line
-                    x1={livePoints[0].cx}
-                    y1={livePoints[0].cy}
-                    x2={livePoints[1].cx}
-                    y2={livePoints[1].cy}
-                    stroke={livePoints[1].isFaultActive ? "#F87171" : "#B8F22C"}
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                  />
-                  <line
-                    x1={livePoints[1].cx}
-                    y1={livePoints[1].cy}
-                    x2={anchorX}
-                    y2={anchorY}
-                    stroke="#B8F22C"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                  />
-
-                  {/* Anchor foot/shoulder dot */}
-                  <circle cx={anchorX} cy={anchorY} r="4.5" fill="#E5E5E5" stroke="#0A0A0A" strokeWidth="1.4" />
-
-                  {/* Joint markers + collision-free pill labels (dx >= 26px from cx) */}
-                  {livePoints.map((pt, idx) => {
-                    const isSelected = idx === selectedMetricIdx;
-                    const fill = isSelected ? "#0099FF" : pt.isFaultActive ? "#F87171" : "#B8F22C";
-                    const labelText = `${pt.liveText} ${pt.label}`;
-                    const pillW = Math.max(82, labelText.length * 7.6 + 18);
-                    const pillH = 24;
-                    const isLeft = pt.labelSide === "left";
-                    const pillX = isLeft ? pt.cx - 26 - pillW : pt.cx + 26;
-                    const pillY = pt.cy - pillH / 2;
-
+          {/* Floating 3D Camera Preset Bar & 3D/2D Toggle */}
+          <div
+            className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none"
+          >
+            <div className="inline-flex items-center gap-1.5 pointer-events-auto">
+              {viewMode === "3d" && (
+                <>
+                  {(
+                    [
+                      { id: "front", vi: "Chính diện", en: "Front" },
+                      { id: "side", vi: "Nghiêng 90°", en: "Side 90°" },
+                      { id: "threeQuarter", vi: "Góc 3/4", en: "3/4 View" },
+                    ] as const
+                  ).map((cam) => {
+                    const active = cameraPreset === cam.id;
                     return (
-                      <g key={pt.id}>
-                        {isSelected && (
+                      <button
+                        key={cam.id}
+                        type="button"
+                        onClick={() => selectCameraPreset(cam.id)}
+                        className="rounded-md border px-2.5 text-xs font-medium cursor-pointer"
+                        style={{
+                          height: 28,
+                          minHeight: 28,
+                          background: active ? "rgba(184, 242, 44, 0.16)" : "rgba(18, 18, 18, 0.86)",
+                          borderColor: active ? "var(--brand-volt)" : "rgba(255, 255, 255, 0.14)",
+                          color: active ? "var(--brand-volt)" : "#E5E5E5",
+                        }}
+                      >
+                        {isEn ? cam.en : cam.vi}
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setViewMode((m) => (m === "3d" ? "2d" : "3d"))}
+              className="pointer-events-auto rounded-md border px-2.5 text-xs font-medium cursor-pointer"
+              style={{
+                height: 28,
+                minHeight: 28,
+                background: "rgba(18, 18, 18, 0.86)",
+                borderColor: "rgba(255, 255, 255, 0.16)",
+                color: "#F5F5F4",
+              }}
+            >
+              {viewMode === "3d" ? t("Chế độ 2D", "2D Fallback") : t("Phòng Lab 3D", "3D Studio")}
+            </button>
+          </div>
+
+          {viewMode === "3d" ? (
+            <Suspense
+              fallback={
+                <div
+                  className="w-full h-full flex items-center justify-center text-xs"
+                  style={{ color: "#A1A1AA", background: "#0A0A0A" }}
+                >
+                  {t("Đang nạp phòng Lab 3D…", "Loading 3D Gym Studio…")}
+                </div>
+              }
+            >
+              <GymLab3D
+                exercise={activeId}
+                repPhase={repPhase}
+                aiEnabled={aiEnabled}
+                selectedJointId={activeMetric.id}
+                faults={{
+                  kneeValgus: activeId === "squat" && atFaultZone,
+                  elbowFlare: activeId === "bench" && atFaultZone,
+                  backRounding: activeId === "deadlift" && atFaultZone,
+                }}
+                cameraPreset={cameraPreset}
+                cameraPresetNonce={cameraPresetNonce}
+                onWebGLFallback={handleWebGLFallback}
+              />
+            </Suspense>
+          ) : (
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={current.id}
+                initial={reduced ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? undefined : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute inset-0 w-full h-full"
+              >
+                <img
+                  src={current.image}
+                  alt={current.alt}
+                  className="w-full h-full object-cover block"
+                  style={{
+                    opacity: aiEnabled ? 0.78 : 0.96,
+                    filter: aiEnabled ? "saturate(0.84) contrast(1.06)" : "none",
+                    transition: "opacity var(--ease-view), filter var(--ease-view)",
+                  }}
+                />
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: aiEnabled
+                      ? "linear-gradient(180deg, rgba(10,10,10,0.22) 0%, rgba(10,10,10,0.56) 100%)"
+                      : "linear-gradient(180deg, rgba(10,10,10,0.04) 0%, rgba(10,10,10,0.22) 100%)",
+                  }}
+                />
+
+                {aiEnabled && (
+                  <svg
+                    viewBox="0 0 600 360"
+                    preserveAspectRatio="xMidYMid slice"
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full pointer-events-none"
+                  >
+                    <line
+                      x1={livePoints[0].cx}
+                      y1="28"
+                      x2={livePoints[0].cx}
+                      y2="334"
+                      stroke="rgba(184, 242, 44, 0.24)"
+                      strokeWidth="1.2"
+                      strokeDasharray="4 5"
+                    />
+                    <line
+                      x1={livePoints[2].cx}
+                      y1={livePoints[2].cy}
+                      x2={livePoints[0].cx}
+                      y2={livePoints[0].cy}
+                      stroke={livePoints[0].isFaultActive ? "#F87171" : "#B8F22C"}
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1={livePoints[0].cx}
+                      y1={livePoints[0].cy}
+                      x2={livePoints[1].cx}
+                      y2={livePoints[1].cy}
+                      stroke={livePoints[1].isFaultActive ? "#F87171" : "#B8F22C"}
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1={livePoints[1].cx}
+                      y1={livePoints[1].cy}
+                      x2={anchorX}
+                      y2={anchorY}
+                      stroke="#B8F22C"
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                    />
+                    <circle cx={anchorX} cy={anchorY} r="4.5" fill="#E5E5E5" stroke="#0A0A0A" strokeWidth="1.4" />
+                    {livePoints.map((pt, idx) => {
+                      const isSelected = idx === selectedMetricIdx;
+                      const fill = isSelected ? "#0099FF" : pt.isFaultActive ? "#F87171" : "#B8F22C";
+                      const labelText = `${pt.liveText} ${pt.label}`;
+                      const pillW = Math.max(82, labelText.length * 7.6 + 18);
+                      const pillH = 24;
+                      const isLeft = pt.labelSide === "left";
+                      const pillX = isLeft ? pt.cx - 26 - pillW : pt.cx + 26;
+                      const pillY = pt.cy - pillH / 2;
+
+                      return (
+                        <g key={pt.id}>
+                          {isSelected && (
+                            <circle
+                              cx={pt.cx}
+                              cy={pt.cy}
+                              r="17"
+                              fill="rgba(0, 153, 255, 0.16)"
+                              stroke="#0099FF"
+                              strokeWidth="1.8"
+                            />
+                          )}
                           <circle
                             cx={pt.cx}
                             cy={pt.cy}
-                            r="17"
-                            fill="rgba(0, 153, 255, 0.16)"
-                            stroke="#0099FF"
-                            strokeWidth="1.8"
+                            r={isSelected ? "6.5" : "5.2"}
+                            fill={fill}
+                            stroke="#0A0A0A"
+                            strokeWidth="1.6"
                           />
-                        )}
-                        <circle
-                          cx={pt.cx}
-                          cy={pt.cy}
-                          r={isSelected ? "6.5" : "5.2"}
-                          fill={fill}
-                          stroke="#0A0A0A"
-                          strokeWidth="1.6"
-                        />
-                        <rect
-                          x={pillX}
-                          y={pillY}
-                          width={pillW}
-                          height={pillH}
-                          rx="6"
-                          fill="rgba(18, 18, 18, 0.92)"
-                          stroke={isSelected ? "#0099FF" : "rgba(255, 255, 255, 0.16)"}
-                          strokeWidth="1"
-                        />
-                        <text
-                          x={pillX + pillW / 2}
-                          y={pillY + pillH / 2 + 4}
-                          textAnchor="middle"
-                          fill={isSelected ? "#0099FF" : "#F5F5F4"}
-                          fontSize="11.5"
-                          fontWeight="600"
-                          fontFamily="Inter, system-ui, sans-serif"
-                        >
-                          {labelText}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              )}
-            </motion.div>
-          </AnimatePresence>
+                          <rect
+                            x={pillX}
+                            y={pillY}
+                            width={pillW}
+                            height={pillH}
+                            rx="6"
+                            fill="rgba(18, 18, 18, 0.92)"
+                            stroke={isSelected ? "#0099FF" : "rgba(255, 255, 255, 0.16)"}
+                            strokeWidth="1"
+                          />
+                          <text
+                            x={pillX + pillW / 2}
+                            y={pillY + pillH / 2 + 4}
+                            textAnchor="middle"
+                            fill={isSelected ? "#0099FF" : "#F5F5F4"}
+                            fontSize="11.5"
+                            fontWeight="600"
+                            fontFamily="Inter, system-ui, sans-serif"
+                          >
+                            {labelText}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          )}
         </div>
 
         {/* Rep Timeline Scrubber (Play/Pause + 0%-100%) */}
