@@ -6,6 +6,7 @@ import { Button } from "../../shared/components/Button";
 import { StatusChip } from "../../shared/components/StatusChip";
 import { Toast, type ToastVariant } from "../../shared/components/Toast";
 import { MESSAGES, type MessageCode } from "../../shared/constants/messages";
+import { useLocale } from "../../shared/i18n/LocaleContext";
 import mediaManifestRaw from "../atlas/gymflowMediaManifest.json";
 import {
   DEFAULT_KB_EXERCISE_CODE,
@@ -43,10 +44,10 @@ const LEGACY_LABELS: Record<ExerciseType, string> = {
   DEADLIFT: "Deadlift",
 };
 
-function formatDateTimeVi(iso: string): string {
+function formatDateTimeLocale(iso: string, isEn: boolean): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat("vi-VN", {
+  return new Intl.DateTimeFormat(isEn ? "en-US" : "vi-VN", {
     timeZone: "Asia/Ho_Chi_Minh",
     day: "2-digit",
     month: "2-digit",
@@ -56,11 +57,15 @@ function formatDateTimeVi(iso: string): string {
   }).format(d);
 }
 
-function formatMeasure(val: number | null, unit: string | null): string {
+function formatMeasure(val: number | null, unit: string | null, isEn: boolean): string {
   if (val == null) return "—";
   if (unit === "°") return `${Math.round(val)}°`;
-  if (unit === "ms") return `${(val / 1000).toFixed(1).replace(".", ",")}s`;
-  return val.toFixed(2).replace(".", ",");
+  if (unit === "ms") {
+    const num = (val / 1000).toFixed(1);
+    return `${isEn ? num : num.replace(".", ",")}s`;
+  }
+  const num = val.toFixed(2);
+  return isEn ? num : num.replace(".", ",");
 }
 
 function resolveVisualMedia(kb: KbExercise | null, exercise: ExerciseType): string | null {
@@ -103,6 +108,8 @@ function inferSuggestedExerciseType(frames: FrameKeypoints[]): ExerciseType {
 }
 
 export function VideoAnalysisPage() {
+  const { locale, t } = useLocale();
+  const isEn = locale === "en";
   const [searchParams] = useSearchParams();
   const [legacyExercise, setLegacyExercise] = useState<ExerciseType>("SQUAT");
   const [kbExercises, setKbExercises] = useState<KbExercise[]>([]);
@@ -204,14 +211,26 @@ export function VideoAnalysisPage() {
         const flagged = res.data.reps.find((r) => r.aiFlagged) ?? res.data.reps[0];
         setSelectedRepIndex(flagged ? flagged.repIndex : 1);
         setToast({
-          code: res.data.status === "PENDING_REVIEW" ? "MSG-06" : "MSG-10",
+          message:
+            res.data.status === "PENDING_REVIEW"
+              ? t(
+                  MESSAGES["MSG-06"],
+                  "Analysis submitted and flagged for trainer review."
+                )
+              : t(MESSAGES["MSG-10"], "Video technique analysis completed."),
           variant: "success",
         });
         void loadHistory();
       }
     } catch (err) {
       setToast({
-        message: err instanceof ApiError ? err.message : "Không thể kết nối máy chủ phân tích video.",
+        message:
+          err instanceof ApiError
+            ? err.message
+            : t(
+                "Không thể kết nối máy chủ phân tích video.",
+                "Cannot connect to video analysis server."
+              ),
         variant: "error",
       });
     } finally {
@@ -239,8 +258,10 @@ export function VideoAnalysisPage() {
       setExtracting(false);
       setFrames([]);
       setToast({
-        code: err instanceof VideoPoseExtractionError ? "MSG-02" : undefined,
-        message: err instanceof VideoPoseExtractionError ? undefined : MESSAGES["MSG-02"],
+        message: t(
+          MESSAGES["MSG-02"],
+          "Could not extract valid pose keypoints from the video."
+        ),
         variant: "error",
       });
     }
@@ -277,13 +298,21 @@ export function VideoAnalysisPage() {
   };
 
   const busy = extracting || analyzing;
-  const activeName = kbReady && selectedKb ? selectedKb.nameVi : LEGACY_LABELS[exercise];
+  const activeName =
+    kbReady && selectedKb
+      ? isEn
+        ? selectedKb.nameEn || selectedKb.nameVi
+        : selectedKb.nameVi
+      : LEGACY_LABELS[exercise];
 
   return (
     <AppShell
       role="MEMBER"
-      title="Phân tích video kỹ thuật"
-      subtitle="AI tự gợi ý nhóm bài từ chuyển động khung xương, xử lý tại trình duyệt và không tải video gốc lên máy chủ."
+      title={t("Phân tích video kỹ thuật", "Video technique analysis")}
+      subtitle={t(
+        "AI tự gợi ý nhóm bài từ chuyển động khung xương, xử lý tại trình duyệt và không tải video gốc lên máy chủ.",
+        "AI infers exercise pattern from skeleton motion in your browser without uploading raw video."
+      )}
     >
       <input
         ref={fileInputRef}
@@ -291,20 +320,24 @@ export function VideoAnalysisPage() {
         accept="video/mp4,video/quicktime,video/webm"
         onChange={handleVideoFileChange}
         style={{ display: "none" }}
-        aria-label="Chọn video tập luyện"
+        aria-label={t("Chọn video tập luyện", "Select workout video")}
       />
 
-      <div className="gymai-toolbar-compact" role="region" aria-label="Thanh công cụ chọn bài và nguồn video">
+      <div
+        className="gymai-toolbar-compact"
+        role="region"
+        aria-label={t("Thanh công cụ chọn bài và nguồn video", "Exercise and video source toolbar")}
+      >
         <div className="gymai-toolbar-compact__group">
           <input
             type="search"
             className="gymai-input"
             style={{ width: 180 }}
-            placeholder="Lọc tên bài / máy..."
+            placeholder={t("Lọc tên bài / máy...", "Filter exercise / machine...")}
             value={searchTerm}
             disabled={busy}
             onChange={(e) => setSearchTerm(e.target.value)}
-            aria-label="Tìm nhanh bài tập hoặc máy tập"
+            aria-label={t("Tìm nhanh bài tập hoặc máy tập", "Quick search exercise or machine")}
           />
 
           {kbReady ? (
@@ -313,7 +346,7 @@ export function VideoAnalysisPage() {
               style={{ minWidth: 240 }}
               value={exerciseCode}
               disabled={busy}
-              aria-label="Chọn bài tập hoặc máy tập"
+              aria-label={t("Chọn bài tập hoặc máy tập", "Choose exercise or machine")}
               onChange={(e) => {
                 setExerciseCode(e.target.value);
                 clearState();
@@ -323,7 +356,7 @@ export function VideoAnalysisPage() {
                 <optgroup key={g.patternCode} label={g.patternNameVi}>
                   {g.items.map((it) => (
                     <option key={it.code} value={it.code}>
-                      {it.nameVi}
+                      {isEn ? it.nameEn || it.nameVi : it.nameVi}
                     </option>
                   ))}
                 </optgroup>
@@ -351,7 +384,9 @@ export function VideoAnalysisPage() {
 
         <div className="gymai-toolbar-compact__group">
           <Button variant="primary" onClick={() => fileInputRef.current?.click()} loading={extracting} disabled={analyzing}>
-            {extracting ? `Đang trích xuất (${extractProgress}%)` : "Chọn video"}
+            {extracting
+              ? t(`Đang trích xuất (${extractProgress}%)`, `Extracting (${extractProgress}%)`)
+              : t("Chọn video", "Choose video")}
           </Button>
           <Button
             variant="secondary"
@@ -359,11 +394,11 @@ export function VideoAnalysisPage() {
             loading={analyzing && !extracting}
             disabled={extracting || !sampleSupported}
           >
-            Dùng video mẫu
+            {t("Dùng video mẫu", "Use sample video")}
           </Button>
           {result && (
             <Button variant="ghost" onClick={clearState} disabled={busy}>
-              Đặt lại
+              {t("Đặt lại", "Reset")}
             </Button>
           )}
         </div>
@@ -383,11 +418,14 @@ export function VideoAnalysisPage() {
           }}
         >
           <span style={{ fontSize: 14 }}>
-            AI nhận diện quỹ đạo chuyển động của video giống nhóm{" "}
+            {t(
+              "AI nhận diện quỹ đạo chuyển động của video giống nhóm",
+              "AI detected movement trajectory matching"
+            )}{" "}
             <strong>{LEGACY_LABELS[suggestedType]}</strong>.
           </span>
           <Button type="button" variant="secondary" size="sm" onClick={() => void applySuggestedExercise()}>
-            Chuyển sang {LEGACY_LABELS[suggestedType]}
+            {t(`Chuyển sang ${LEGACY_LABELS[suggestedType]}`, `Switch to ${LEGACY_LABELS[suggestedType]}`)}
           </Button>
         </div>
       )}
@@ -424,56 +462,62 @@ export function VideoAnalysisPage() {
                 style={{ width: "100%", height: "100%", objectFit: "contain" }}
               />
             ) : (
-              <span style={{ fontSize: 14, color: "var(--text-secondary)" }}>Chưa có ảnh minh họa</span>
+              <span style={{ fontSize: 14, color: "var(--text-secondary)" }}>
+                {t("Chưa có ảnh minh họa", "No preview image yet")}
+              </span>
             )}
           </div>
 
           {kbReady && selectedKb && (
             <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 14, lineHeight: 1.5, color: "var(--text-secondary)" }}>
-              <div><strong style={{ fontWeight: 500, color: "var(--text-primary)" }}>Nhóm cơ:</strong> {selectedKb.primaryMusclesVi}</div>
-              <div><strong style={{ fontWeight: 500, color: "var(--text-primary)" }}>Kỹ thuật chuẩn:</strong> {selectedKb.cuesVi}</div>
+              <div><strong style={{ fontWeight: 500, color: "var(--text-primary)" }}>{t("Nhóm cơ:", "Muscles:")}</strong> {selectedKb.primaryMusclesVi}</div>
+              <div><strong style={{ fontWeight: 500, color: "var(--text-primary)" }}>{t("Kỹ thuật chuẩn:", "Form cues:")}</strong> {selectedKb.cuesVi}</div>
               {selectedKb.commonMistakesVi && (
-                <div><strong style={{ fontWeight: 500, color: "var(--text-primary)" }}>Lỗi thường gặp:</strong> {selectedKb.commonMistakesVi}</div>
+                <div><strong style={{ fontWeight: 500, color: "var(--text-primary)" }}>{t("Lỗi thường gặp:", "Common mistakes:")}</strong> {selectedKb.commonMistakesVi}</div>
               )}
               {selectedKb.safetyNotesVi && (
-                <div><strong style={{ fontWeight: 500, color: "var(--text-primary)" }}>An toàn thiết bị:</strong> {selectedKb.safetyNotesVi}</div>
+                <div><strong style={{ fontWeight: 500, color: "var(--text-primary)" }}>{t("An toàn thiết bị:", "Equipment safety:")}</strong> {selectedKb.safetyNotesVi}</div>
               )}
             </div>
           )}
 
           <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
-            Số khung mốc trích xuất: {frames.length > 0 ? `${frames.length} khung` : "0 khung"} · 0 video gửi lên máy chủ.
+            {t("Số khung mốc trích xuất:", "Extracted pose frames:")}{" "}
+            {frames.length > 0 ? t(`${frames.length} khung`, `${frames.length} frames`) : t("0 khung", "0 frames")} ·{" "}
+            {t("0 video gửi lên máy chủ.", "0 videos uploaded to server.")}
           </div>
         </section>
 
         <section className="gymai-posture-results">
           {!result ? (
             <article className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Thông số bài tập</h2>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+                {t("Thông số bài tập", "Exercise parameters")}
+              </h2>
               <div className="gymai-table-wrap">
                 <table className="gymai-table">
                   <thead>
                     <tr>
-                      <th>Thuộc tính</th>
-                      <th>Giá trị</th>
+                      <th>{t("Thuộc tính", "Property")}</th>
+                      <th>{t("Giá trị", "Value")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td style={{ fontWeight: 500 }}>Bài tập / máy tập</td>
+                      <td style={{ fontWeight: 500 }}>{t("Bài tập / máy tập", "Exercise / machine")}</td>
                       <td>{activeName}</td>
                     </tr>
                     <tr>
-                      <td style={{ fontWeight: 500 }}>Khớp chính &amp; góc chuẩn</td>
+                      <td style={{ fontWeight: 500 }}>{t("Khớp chính & góc chuẩn", "Primary joint & target angle")}</td>
                       <td className="tabular-nums">
                         {kbReady && selectedKb
                           ? `${selectedKb.primaryJointVi} · ${Math.round(selectedKb.targetAngleDeg)}°`
-                          : "Khớp chính · Chuẩn kỹ thuật"}
+                          : t("Khớp chính · Chuẩn kỹ thuật", "Primary joint · Standard form")}
                       </td>
                     </tr>
                     <tr>
-                      <td style={{ fontWeight: 500 }}>Góc đặt máy</td>
-                      <td>{kbReady && selectedKb ? selectedKb.cameraView : "Chính diện / Nghiêng"}</td>
+                      <td style={{ fontWeight: 500 }}>{t("Góc đặt máy", "Camera angle")}</td>
+                      <td>{kbReady && selectedKb ? selectedKb.cameraView : t("Chính diện / Nghiêng", "Front / Side")}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -483,7 +527,7 @@ export function VideoAnalysisPage() {
             <article className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                 <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-                  Chi tiết từng lần lặp ({result.repCount} lần)
+                  {t(`Chi tiết từng lần lặp (${result.repCount} lần)`, `Rep-by-rep breakdown (${result.repCount} reps)`)}
                 </h2>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {result.reps.map((rep) => (
@@ -493,7 +537,7 @@ export function VideoAnalysisPage() {
                       className={`gymai-voice-box__pill ${rep.repIndex === selectedRep?.repIndex ? "gymai-voice-box__pill--active" : ""}`}
                       onClick={() => setSelectedRepIndex(rep.repIndex)}
                     >
-                      Lần {rep.repIndex}
+                      {t(`Lần ${rep.repIndex}`, `Rep ${rep.repIndex}`)}
                     </button>
                   ))}
                 </div>
@@ -504,10 +548,10 @@ export function VideoAnalysisPage() {
                   <table className="gymai-table">
                     <thead>
                       <tr>
-                        <th>Lỗi / Tiêu chí</th>
-                        <th>Đo được</th>
-                        <th>Ngưỡng</th>
-                        <th>Cách sửa</th>
+                        <th>{t("Lỗi / Tiêu chí", "Fault / Criterion")}</th>
+                        <th>{t("Đo được", "Measured")}</th>
+                        <th>{t("Ngưỡng", "Threshold")}</th>
+                        <th>{t("Cách sửa", "Correction")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -521,8 +565,8 @@ export function VideoAnalysisPage() {
                         (selectedRep.faults ?? []).map((fault) => (
                           <tr key={fault.errorType}>
                             <td style={{ fontWeight: 500 }}>{fault.nameVi}</td>
-                            <td className="tabular-nums">{formatMeasure(fault.measuredValue, fault.unit)}</td>
-                            <td className="tabular-nums">{formatMeasure(fault.thresholdValue, fault.unit)}</td>
+                            <td className="tabular-nums">{formatMeasure(fault.measuredValue, fault.unit, isEn)}</td>
+                            <td className="tabular-nums">{formatMeasure(fault.thresholdValue, fault.unit, isEn)}</td>
                             <td>{fault.fixVi ?? "—"}</td>
                           </tr>
                         ))
@@ -552,28 +596,28 @@ export function VideoAnalysisPage() {
         </section>
       </div>
 
-      <section className="gymai-card gymai-video-history" aria-label="Lịch sử phân tích video">
+      <section className="gymai-card gymai-video-history" aria-label={t("Lịch sử phân tích video", "Video analysis history")}>
         <div className="gymai-video-history__head">
-          <h2 className="gymai-video-history__title">Lịch sử phân tích</h2>
+          <h2 className="gymai-video-history__title">{t("Lịch sử phân tích", "Analysis history")}</h2>
           <Button variant="ghost" size="sm" onClick={() => void loadHistory()} disabled={loadingHistory}>
-            Làm mới
+            {t("Làm mới", "Refresh")}
           </Button>
         </div>
 
         {loadingHistory ? (
-          <p className="gymai-explainable-empty">Đang tải lịch sử...</p>
+          <p className="gymai-explainable-empty">{t("Đang tải lịch sử...", "Loading history...")}</p>
         ) : history.length === 0 ? (
-          <p className="gymai-explainable-empty">Chưa có bản ghi phân tích video nào.</p>
+          <p className="gymai-explainable-empty">{t("Chưa có bản ghi phân tích video nào.", "No video analysis records yet.")}</p>
         ) : (
           <div className="gymai-table-wrap">
             <table className="gymai-table">
               <thead>
                 <tr>
-                  <th>Bài tập</th>
-                  <th>Số lần</th>
-                  <th>Trạng thái</th>
-                  <th>Thời gian</th>
-                  <th style={{ textAlign: "right" }}>Thao tác</th>
+                  <th>{t("Bài tập", "Exercise")}</th>
+                  <th>{t("Số lần", "Reps")}</th>
+                  <th>{t("Trạng thái", "Status")}</th>
+                  <th>{t("Thời gian", "Timestamp")}</th>
+                  <th style={{ textAlign: "right" }}>{t("Thao tác", "Actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -582,10 +626,10 @@ export function VideoAnalysisPage() {
                     <td style={{ fontWeight: 500 }}>{item.exerciseNameVi ?? LEGACY_LABELS[item.exercise]}</td>
                     <td className="tabular-nums">{item.repCount}</td>
                     <td><StatusChip status={item.status} /></td>
-                    <td className="tabular-nums">{formatDateTimeVi(item.createdAt)}</td>
+                    <td className="tabular-nums">{formatDateTimeLocale(item.createdAt, isEn)}</td>
                     <td style={{ textAlign: "right" }}>
                       <Button variant="secondary" size="sm" onClick={() => handleOpenHistory(item)}>
-                        Xem lại
+                        {t("Xem lại", "Review")}
                       </Button>
                     </td>
                   </tr>

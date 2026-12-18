@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { apiRequest } from "../api/httpClient";
+import { useLocale } from "../i18n/LocaleContext";
 import { Button } from "./Button";
 
 interface ChatTurn {
@@ -7,22 +8,30 @@ interface ChatTurn {
   text: string;
 }
 
-const QUICK_QUESTIONS = [
-  "Tuần này tôi tập thế nào?",
-  "Lỗi Squat gần nhất của tôi là gì?",
-  "1RM Epley và cảnh báo hiện tại?",
-];
+const QUICK_QUESTIONS = {
+  vi: [
+    "Tuần này tôi tập thế nào?",
+    "Lỗi Squat gần nhất của tôi là gì?",
+    "1RM Epley và cảnh báo hiện tại?",
+  ],
+  en: [
+    "How was my training this week?",
+    "What was my latest Squat fault?",
+    "Current Epley 1RM & alerts?",
+  ],
+} as const;
 
 export function FloatingCoachChat() {
+  const { locale, t } = useLocale();
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
-  const [turns, setTurns] = useState<ChatTurn[]>([
-    {
-      role: "assistant",
-      text: "Chào bạn. Hãy hỏi về lịch tập, chỉ số 1RM, lỗi từng rep hoặc cảnh báo tiến độ.",
-    },
-  ]);
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
+
+  const welcomeText = t(
+    "Chào bạn. Hãy hỏi về lịch tập, chỉ số 1RM, lỗi từng rep hoặc cảnh báo tiến độ.",
+    "Hi there. Ask about your workout schedule, Epley 1RM, rep faults, or progress alerts."
+  );
 
   const sendQuestion = async (raw: string) => {
     const q = raw.trim();
@@ -39,7 +48,7 @@ export function FloatingCoachChat() {
         ...prev,
         {
           role: "assistant",
-          text: res.data?.answer || "Chưa có dữ liệu phản hồi cho câu hỏi này.",
+          text: res.data?.answer || t("Chưa có dữ liệu phản hồi cho câu hỏi này.", "No response data for this question yet."),
         },
       ]);
     } catch {
@@ -47,7 +56,10 @@ export function FloatingCoachChat() {
         ...prev,
         {
           role: "assistant",
-          text: "Vui lòng đăng nhập tài khoản Hội viên để truy vấn dữ liệu 1RM và lịch sử lỗi của bạn.",
+          text: t(
+            "Vui lòng đăng nhập tài khoản Hội viên để truy vấn dữ liệu 1RM và lịch sử lỗi của bạn.",
+            "Please sign in as a Member to query your live 1RM metrics and rep fault history."
+          ),
         },
       ]);
     } finally {
@@ -64,7 +76,7 @@ export function FloatingCoachChat() {
     <>
       {open && (
         <section
-          aria-label="Cửa sổ Trợ lý GymAI"
+          aria-label={t("Cửa sổ Trợ lý GymAI", "GymAI Assistant Window")}
           style={{
             position: "fixed",
             right: 24,
@@ -92,11 +104,11 @@ export function FloatingCoachChat() {
               gap: 8,
             }}
           >
-            <span style={{ fontSize: 14, fontWeight: 600 }}>Trợ lý GymAI</span>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>{t("Trợ lý GymAI", "GymAI Assistant")}</span>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Đóng khung chat"
+              aria-label={t("Đóng khung chat", "Close chat")}
               style={{
                 background: "transparent",
                 border: "1px solid var(--border-subtle)",
@@ -107,7 +119,7 @@ export function FloatingCoachChat() {
                 cursor: "pointer",
               }}
             >
-              Đóng
+              {t("Đóng", "Close")}
             </button>
           </header>
 
@@ -121,7 +133,20 @@ export function FloatingCoachChat() {
               flex: 1,
             }}
           >
-            {turns.map((t, idx) => (
+            <div
+              style={{
+                padding: "10px 12px",
+                borderRadius: 8,
+                fontSize: 14,
+                lineHeight: 1.5,
+                background: "var(--bg-surface)",
+                border: "1px solid var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+            >
+              {welcomeText}
+            </div>
+            {turns.map((turn, idx) => (
               <div
                 key={idx}
                 style={{
@@ -129,12 +154,12 @@ export function FloatingCoachChat() {
                   borderRadius: 8,
                   fontSize: 14,
                   lineHeight: 1.5,
-                  background: t.role === "user" ? "var(--bg-demo-box)" : "var(--bg-surface)",
+                  background: turn.role === "user" ? "var(--bg-demo-box)" : "var(--bg-surface)",
                   border: "1px solid var(--border-subtle)",
                   color: "var(--text-primary)",
                 }}
               >
-                {t.text}
+                {turn.text}
               </div>
             ))}
           </div>
@@ -149,7 +174,7 @@ export function FloatingCoachChat() {
               background: "var(--bg-surface)",
             }}
           >
-            {QUICK_QUESTIONS.map((item) => (
+            {QUICK_QUESTIONS[locale].map((item) => (
               <button
                 key={item}
                 type="button"
@@ -175,12 +200,12 @@ export function FloatingCoachChat() {
             <input
               type="text"
               className="gymai-input"
-              placeholder="Nhập câu hỏi..."
+              placeholder={t("Nhập câu hỏi...", "Ask a question...")}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
             />
             <Button type="submit" variant="primary" size="sm" loading={loading}>
-              Gửi
+              {t("Gửi", "Send")}
             </Button>
           </form>
         </section>
@@ -189,7 +214,7 @@ export function FloatingCoachChat() {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        aria-label="Mở Trợ lý GymAI"
+        aria-label={t("Mở Trợ lý GymAI", "Open GymAI Assistant")}
         style={{
           position: "fixed",
           right: 24,

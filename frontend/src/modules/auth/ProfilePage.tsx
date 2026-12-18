@@ -28,7 +28,7 @@ interface MemberProfileData {
 type ProfileTab = "INFO" | "BODY" | "SCHEDULE" | "SECURITY";
 
 export function ProfilePage() {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const isEn = locale === "en";
   const { user, refreshMe } = useAuth();
   const [tab, setTab] = useState<ProfileTab>("INFO");
@@ -91,11 +91,11 @@ export function ProfilePage() {
         }),
       });
       await refreshMe();
-      setToast({ variant: "success", message: "Đã lưu thông tin tài khoản." });
+      setToast({ variant: "success", message: t("Đã lưu thông tin tài khoản.", "Account details saved.") });
     } catch (err) {
       setToast({
         variant: "error",
-        message: err instanceof ApiError ? err.message : "Không thể cập nhật tài khoản.",
+        message: err instanceof ApiError ? err.message : t("Không thể cập nhật tài khoản.", "Could not update account."),
       });
     } finally {
       setSaving(false);
@@ -119,11 +119,11 @@ export function ProfilePage() {
         }),
       });
       await loadProfile();
-      setToast({ variant: "success", message: "Đã cập nhật hồ sơ thể trạng & mục tiêu." });
+      setToast({ variant: "success", message: t("Đã cập nhật hồ sơ thể trạng & mục tiêu.", "Body metrics & goals updated.") });
     } catch (err) {
       setToast({
         variant: "error",
-        message: err instanceof ApiError ? err.message : "Không thể cập nhật chỉ số cơ thể.",
+        message: err instanceof ApiError ? err.message : t("Không thể cập nhật chỉ số cơ thể.", "Could not update body metrics."),
       });
     } finally {
       setSaving(false);
@@ -133,7 +133,7 @@ export function ProfilePage() {
   const handleChangePassword = async (e: FormEvent) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
-      setToast({ variant: "error", message: "Mật khẩu nhập lại chưa khớp." });
+      setToast({ variant: "error", message: t("Mật khẩu nhập lại chưa khớp.", "Passwords do not match.") });
       return;
     }
     setSaving(true);
@@ -146,11 +146,11 @@ export function ProfilePage() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setToast({ variant: "success", message: "Đã đổi mật khẩu thành công." });
+      setToast({ variant: "success", message: t("Đã đổi mật khẩu thành công.", "Password changed successfully.") });
     } catch (err) {
       setToast({
         variant: "error",
-        message: err instanceof ApiError ? err.message : "Không thể đổi mật khẩu.",
+        message: err instanceof ApiError ? err.message : t("Không thể đổi mật khẩu.", "Could not change password."),
       });
     } finally {
       setSaving(false);
@@ -167,8 +167,11 @@ export function ProfilePage() {
   return (
     <AppShell
       role={shellRole}
-      title="Hồ sơ cá nhân"
-      subtitle="Quản lý thông tin tài khoản, chỉ số cơ thể, mục tiêu tập luyện và bảo mật."
+      title={t("Hồ sơ cá nhân", "My Profile")}
+      subtitle={t(
+        "Quản lý thông tin tài khoản, chỉ số cơ thể, mục tiêu tập luyện và bảo mật.",
+        "Manage your account details, body measurements, training goals, and security."
+      )}
     >
       {toast && (
         <div style={{ marginBottom: 16 }}>
@@ -194,7 +197,7 @@ export function ProfilePage() {
       >
         <div>
           <h2 style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 600 }}>
-            {user?.fullName ?? "Thành viên GymAI"}
+            {user?.fullName ?? t("Thành viên GymAI", "GymAI Member")}
           </h2>
           <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
             {user?.email}
@@ -205,7 +208,7 @@ export function ProfilePage() {
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
           {member?.code && (
             <div>
-              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Mã hội viên</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{t("Mã hội viên", "Member ID")}</div>
               <div className="tabular-nums" style={{ fontSize: 14, fontWeight: 600 }}>
                 {member.code}
               </div>
@@ -213,7 +216,7 @@ export function ProfilePage() {
           )}
           {member?.joinedAt && (
             <div>
-              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Ngày tham gia</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{t("Ngày tham gia", "Joined on")}</div>
               <div className="tabular-nums" style={{ fontSize: 14, fontWeight: 600 }}>
                 {member.joinedAt}
               </div>
@@ -221,9 +224,9 @@ export function ProfilePage() {
           )}
           {user?.role === "MEMBER" && (
             <div>
-              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>PT phụ trách</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{t("PT phụ trách", "Assigned Coach")}</div>
               <div style={{ fontSize: 14, fontWeight: 600 }}>
-                {member?.trainerName ?? "Chưa phân công"}
+                {member?.trainerName ?? t("Chưa phân công", "Unassigned")}
               </div>
             </div>
           )}
@@ -252,7 +255,7 @@ export function ProfilePage() {
 
       {loading ? (
         <div className="gymai-card" style={{ padding: 20 }}>
-          Đang tải hồ sơ...
+          {t("Đang tải hồ sơ...", "Loading profile...")}
         </div>
       ) : tab === "INFO" ? (
         <form
@@ -260,10 +263,10 @@ export function ProfilePage() {
           className="gymai-card"
           style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16, maxWidth: 680 }}
         >
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Thông tin tài khoản</h3>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t("Thông tin tài khoản", "Account Information")}</h3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
             <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-              <span style={{ fontWeight: 500 }}>Họ và tên</span>
+              <span style={{ fontWeight: 500 }}>{t("Họ và tên", "Full name")}</span>
               <input
                 type="text"
                 className="gymai-input"
@@ -273,7 +276,7 @@ export function ProfilePage() {
               />
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-              <span style={{ fontWeight: 500 }}>Số điện thoại</span>
+              <span style={{ fontWeight: 500 }}>{t("Số điện thoại", "Phone number")}</span>
               <input
                 type="tel"
                 className="gymai-input"
@@ -284,12 +287,12 @@ export function ProfilePage() {
             </label>
           </div>
           <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-            <span style={{ fontWeight: 500 }}>Email đăng nhập</span>
+            <span style={{ fontWeight: 500 }}>{t("Email đăng nhập", "Sign-in email")}</span>
             <input type="email" className="gymai-input" value={user?.email ?? ""} disabled />
           </label>
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <Button type="submit" variant="primary" loading={saving}>
-              Lưu thông tin
+              {t("Lưu thông tin", "Save info")}
             </Button>
           </div>
         </form>
@@ -299,10 +302,10 @@ export function ProfilePage() {
           className="gymai-card"
           style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16, maxWidth: 680 }}
         >
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Thể trạng &amp; Mục tiêu tập luyện</h3>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t("Thể trạng & Mục tiêu tập luyện", "Body Metrics & Training Goals")}</h3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
             <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-              <span style={{ fontWeight: 500 }}>Ngày sinh</span>
+              <span style={{ fontWeight: 500 }}>{t("Ngày sinh", "Date of birth")}</span>
               <input
                 type="date"
                 className="gymai-input"
@@ -311,20 +314,20 @@ export function ProfilePage() {
               />
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-              <span style={{ fontWeight: 500 }}>Giới tính</span>
+              <span style={{ fontWeight: 500 }}>{t("Giới tính", "Gender")}</span>
               <select
                 className="gymai-select"
                 value={gender}
                 onChange={(e) => setGender(e.target.value)}
               >
-                <option value="">Chọn giới tính</option>
-                <option value="MALE">Nam</option>
-                <option value="FEMALE">Nữ</option>
-                <option value="OTHER">Khác</option>
+                <option value="">{t("Chọn giới tính", "Select gender")}</option>
+                <option value="MALE">{t("Nam", "Male")}</option>
+                <option value="FEMALE">{t("Nữ", "Female")}</option>
+                <option value="OTHER">{t("Khác", "Other")}</option>
               </select>
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-              <span style={{ fontWeight: 500 }}>Chiều cao (cm)</span>
+              <span style={{ fontWeight: 500 }}>{t("Chiều cao (cm)", "Height (cm)")}</span>
               <input
                 type="number"
                 min={80}
@@ -337,29 +340,29 @@ export function ProfilePage() {
               />
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-              <span style={{ fontWeight: 500 }}>Mục tiêu</span>
+              <span style={{ fontWeight: 500 }}>{t("Mục tiêu", "Goals")}</span>
               <input
                 type="text"
                 className="gymai-input"
                 value={goal}
                 onChange={(e) => setGoal(e.target.value)}
-                placeholder="Tăng cơ, cải thiện kỹ thuật Squat"
+                placeholder={t("Tăng cơ, cải thiện kỹ thuật Squat", "Build muscle, improve Squat technique")}
               />
             </label>
           </div>
           <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-            <span style={{ fontWeight: 500 }}>Địa chỉ</span>
+            <span style={{ fontWeight: 500 }}>{t("Địa chỉ", "Address")}</span>
             <input
               type="text"
               className="gymai-input"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="Quận / Huyện, Tỉnh / Thành phố"
+              placeholder={t("Quận / Huyện, Tỉnh / Thành phố", "District, City")}
             />
           </label>
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <Button type="submit" variant="primary" loading={saving}>
-              Lưu thể trạng
+              {t("Lưu thể trạng", "Save body profile")}
             </Button>
           </div>
         </form>
@@ -374,9 +377,9 @@ export function ProfilePage() {
           className="gymai-card"
           style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16, maxWidth: 520 }}
         >
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Đổi mật khẩu</h3>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t("Đổi mật khẩu", "Change Password")}</h3>
           <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-            <span style={{ fontWeight: 500 }}>Mật khẩu hiện tại</span>
+            <span style={{ fontWeight: 500 }}>{t("Mật khẩu hiện tại", "Current password")}</span>
             <input
               type="password"
               className="gymai-input"
@@ -386,7 +389,7 @@ export function ProfilePage() {
             />
           </label>
           <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-            <span style={{ fontWeight: 500 }}>Mật khẩu mới</span>
+            <span style={{ fontWeight: 500 }}>{t("Mật khẩu mới", "New password")}</span>
             <input
               type="password"
               className="gymai-input"
@@ -414,12 +417,12 @@ export function ProfilePage() {
                 />
               ))}
               <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                {pwScore >= 4 ? "Mạnh" : pwScore >= 3 ? "Khá" : "Yếu"}
+                {pwScore >= 4 ? t("Mạnh", "Strong") : pwScore >= 3 ? t("Khá", "Fair") : t("Yếu", "Weak")}
               </span>
             </div>
           )}
           <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-            <span style={{ fontWeight: 500 }}>Nhập lại mật khẩu mới</span>
+            <span style={{ fontWeight: 500 }}>{t("Nhập lại mật khẩu mới", "Confirm new password")}</span>
             <input
               type="password"
               className="gymai-input"
@@ -430,7 +433,7 @@ export function ProfilePage() {
           </label>
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <Button type="submit" variant="primary" loading={saving}>
-              Cập nhật mật khẩu
+              {t("Cập nhật mật khẩu", "Update password")}
             </Button>
           </div>
         </form>

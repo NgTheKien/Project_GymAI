@@ -5,6 +5,7 @@ import { ApiError, apiRequest } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
+import { useLocale } from "../../shared/i18n/LocaleContext";
 import { useAuth } from "../auth/AuthContext";
 
 interface PeerMember {
@@ -45,6 +46,7 @@ interface ForumTopic {
 
 export function CommunityPage() {
   const { user } = useAuth();
+  const { t } = useLocale();
   const [section, setSection] = useState<"MESSAGES" | "FRIENDS" | "FORUM">("MESSAGES");
 
   const [peers, setPeers] = useState<PeerMember[]>([]);
@@ -73,7 +75,10 @@ export function CommunityPage() {
     } catch (err) {
       setToast({
         variant: "error",
-        message: err instanceof ApiError ? err.message : "Không thể tải danh sách kết nối.",
+        message:
+          err instanceof ApiError
+            ? err.message
+            : t("Không thể tải danh sách kết nối.", "Could not load peers list."),
       });
     }
   };
@@ -111,19 +116,34 @@ export function CommunityPage() {
     try {
       if (peer.friendshipStatus === "PENDING" && !peer.outgoingRequest) {
         await apiRequest(`/api/v1/community/friends/${peer.id}/accept`, { method: "PATCH" });
-        setToast({ variant: "success", message: `Đã chấp nhận kết bạn với ${peer.fullName}.` });
+        setToast({
+          variant: "success",
+          message: t(
+            `Đã chấp nhận kết bạn với ${peer.fullName}.`,
+            `Accepted friend request from ${peer.fullName}.`
+          ),
+        });
       } else {
         await apiRequest("/api/v1/community/friends", {
           method: "POST",
           body: JSON.stringify({ targetUserId: peer.id }),
         });
-        setToast({ variant: "success", message: `Đã gửi lời mời kết bạn tới ${peer.fullName}.` });
+        setToast({
+          variant: "success",
+          message: t(
+            `Đã gửi lời mời kết bạn tới ${peer.fullName}.`,
+            `Sent friend request to ${peer.fullName}.`
+          ),
+        });
       }
       await loadPeers();
     } catch (err) {
       setToast({
         variant: "error",
-        message: err instanceof ApiError ? err.message : "Thao tác kết bạn thất bại.",
+        message:
+          err instanceof ApiError
+            ? err.message
+            : t("Thao tác kết bạn thất bại.", "Friend action failed."),
       });
     }
   };
@@ -141,7 +161,10 @@ export function CommunityPage() {
     } catch (err) {
       setToast({
         variant: "error",
-        message: err instanceof ApiError ? err.message : "Không gửi được tin nhắn.",
+        message:
+          err instanceof ApiError
+            ? err.message
+            : t("Không gửi được tin nhắn.", "Could not send message."),
       });
     }
   };
@@ -156,12 +179,18 @@ export function CommunityPage() {
       });
       setNewTitle("");
       setNewBody("");
-      setToast({ variant: "success", message: "Đã đăng chủ đề thảo luận." });
+      setToast({
+        variant: "success",
+        message: t("Đã đăng chủ đề thảo luận.", "Discussion topic published."),
+      });
       await loadForum();
     } catch (err) {
       setToast({
         variant: "error",
-        message: err instanceof ApiError ? err.message : "Không thể đăng chủ đề.",
+        message:
+          err instanceof ApiError
+            ? err.message
+            : t("Không thể đăng chủ đề.", "Could not publish topic."),
       });
     }
   };
@@ -179,7 +208,10 @@ export function CommunityPage() {
     } catch (err) {
       setToast({
         variant: "error",
-        message: err instanceof ApiError ? err.message : "Không thể gửi phản hồi.",
+        message:
+          err instanceof ApiError
+            ? err.message
+            : t("Không thể gửi phản hồi.", "Could not post reply."),
       });
     }
   };
@@ -190,8 +222,11 @@ export function CommunityPage() {
   return (
     <AppShell
       role={shellRole}
-      title="Cộng đồng"
-      subtitle="Kết bạn, nhắn tin trao đổi và thảo luận kinh nghiệm tập luyện."
+      title={t("Cộng đồng", "Community")}
+      subtitle={t(
+        "Kết bạn, nhắn tin trao đổi và thảo luận kinh nghiệm tập luyện.",
+        "Connect with members, chat directly, and discuss training techniques."
+      )}
     >
       {toast && (
         <div style={{ marginBottom: 16 }}>
@@ -211,7 +246,7 @@ export function CommunityPage() {
           className={`gymai-segmented__btn ${section === "MESSAGES" ? "gymai-segmented__btn--active" : ""}`}
           onClick={() => setSection("MESSAGES")}
         >
-          Nhắn tin
+          {t("Nhắn tin", "Messages")}
         </button>
         <button
           type="button"
@@ -220,7 +255,7 @@ export function CommunityPage() {
           className={`gymai-segmented__btn ${section === "FRIENDS" ? "gymai-segmented__btn--active" : ""}`}
           onClick={() => setSection("FRIENDS")}
         >
-          Kết bạn
+          {t("Kết bạn", "Friends")}
         </button>
         <button
           type="button"
@@ -229,14 +264,16 @@ export function CommunityPage() {
           className={`gymai-segmented__btn ${section === "FORUM" ? "gymai-segmented__btn--active" : ""}`}
           onClick={() => setSection("FORUM")}
         >
-          Diễn đàn
+          {t("Diễn đàn", "Forum")}
         </button>
       </div>
 
       {section === "MESSAGES" && (
         <div className="gymai-community-split">
           <section className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <h2 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>Danh sách trao đổi</h2>
+            <h2 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>
+              {t("Danh sách trao đổi", "Contacts")}
+            </h2>
             <div className="gymai-peer-list">
               {peers.map((p) => (
                 <button
@@ -254,7 +291,8 @@ export function CommunityPage() {
 
           <section className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-              {peers.find((p) => p.id === selectedPeerId)?.fullName ?? "Chọn người để nhắn tin"}
+              {peers.find((p) => p.id === selectedPeerId)?.fullName ??
+                t("Chọn người để nhắn tin", "Select a contact to message")}
             </h2>
             <div
               style={{
@@ -272,7 +310,10 @@ export function CommunityPage() {
             >
               {messages.length === 0 ? (
                 <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 14 }}>
-                  Chưa có tin nhắn nào trong hội thoại này.
+                  {t(
+                    "Chưa có tin nhắn nào trong hội thoại này.",
+                    "No messages in this conversation yet."
+                  )}
                 </p>
               ) : (
                 messages.map((m) => (
@@ -296,12 +337,12 @@ export function CommunityPage() {
               <input
                 type="text"
                 className="gymai-input"
-                placeholder="Nhập nội dung tin nhắn..."
+                placeholder={t("Nhập nội dung tin nhắn...", "Write a message...")}
                 value={msgText}
                 onChange={(e) => setMsgText(e.target.value)}
               />
               <Button type="submit" variant="primary" size="md">
-                Gửi
+                {t("Gửi", "Send")}
               </Button>
             </form>
           </section>
@@ -310,15 +351,17 @@ export function CommunityPage() {
 
       {section === "FRIENDS" && (
         <section className="gymai-card">
-          <h2 style={{ margin: "0 0 16px", fontSize: 16, fontWeight: 600 }}>Kết bạn hội viên &amp; HLV</h2>
+          <h2 style={{ margin: "0 0 16px", fontSize: 16, fontWeight: 600 }}>
+            {t("Kết bạn hội viên & HLV", "Connect with members & trainers")}
+          </h2>
           <div className="gymai-table-wrap">
             <table className="gymai-table">
               <thead>
                 <tr>
-                  <th>Họ tên</th>
-                  <th>Vai trò</th>
-                  <th>Trạng thái</th>
-                  <th style={{ textAlign: "right" }}>Thao tác</th>
+                  <th>{t("Họ tên", "Name")}</th>
+                  <th>{t("Vai trò", "Role")}</th>
+                  <th>{t("Trạng thái", "Status")}</th>
+                  <th style={{ textAlign: "right" }}>{t("Thao tác", "Action")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -328,10 +371,10 @@ export function CommunityPage() {
                     <td>{p.role}</td>
                     <td>
                       {p.friendshipStatus === "ACCEPTED"
-                        ? "Bạn bè"
+                        ? t("Bạn bè", "Friends")
                         : p.friendshipStatus === "PENDING"
-                          ? "Đang chờ"
-                          : "Chưa kết bạn"}
+                          ? t("Đang chờ", "Pending")
+                          : t("Chưa kết bạn", "Not connected")}
                     </td>
                     <td style={{ textAlign: "right" }}>
                       {p.friendshipStatus !== "ACCEPTED" && (
@@ -343,10 +386,10 @@ export function CommunityPage() {
                           onClick={() => void handleFriendAction(p)}
                         >
                           {p.friendshipStatus === "PENDING" && !p.outgoingRequest
-                            ? "Chấp nhận"
+                            ? t("Chấp nhận", "Accept")
                             : p.friendshipStatus === "PENDING"
-                              ? "Đã gửi"
-                              : "Kết bạn"}
+                              ? t("Đã gửi", "Requested")
+                              : t("Kết bạn", "Add friend")}
                         </Button>
                       )}
                     </td>
@@ -365,13 +408,15 @@ export function CommunityPage() {
             className="gymai-card"
             style={{ display: "flex", flexDirection: "column", gap: 12 }}
           >
-            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Đăng chủ đề mới</h2>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+              {t("Đăng chủ đề mới", "Post a new topic")}
+            </h2>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <input
                 type="text"
                 className="gymai-input"
                 style={{ flex: "2 1 240px" }}
-                placeholder="Tiêu đề thảo luận"
+                placeholder={t("Tiêu đề thảo luận", "Discussion title")}
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
               />
@@ -381,35 +426,42 @@ export function CommunityPage() {
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
               >
-                <option value="Kỹ thuật">Kỹ thuật</option>
-                <option value="Dinh dưỡng">Dinh dưỡng</option>
-                <option value="Phục hồi">Phục hồi</option>
+                <option value="Kỹ thuật">{t("Kỹ thuật", "Technique")}</option>
+                <option value="Dinh dưỡng">{t("Dinh dưỡng", "Nutrition")}</option>
+                <option value="Phục hồi">{t("Phục hồi", "Recovery")}</option>
               </select>
             </div>
             <textarea
               rows={3}
               className="gymai-input"
-              placeholder="Nội dung chi tiết..."
+              placeholder={t("Nội dung chi tiết...", "Detailed post...")}
               value={newBody}
               onChange={(e) => setNewBody(e.target.value)}
             />
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
               <Button type="submit" variant="primary" size="md">
-                Đăng bài
+                {t("Đăng bài", "Publish")}
               </Button>
             </div>
           </form>
 
           <div className="gymai-toolbar-compact" style={{ marginBottom: 0 }}>
-            <div className="gymai-segmented" role="group" aria-label="Lọc danh mục">
-              {(["ALL", "Kỹ thuật", "Dinh dưỡng", "Phục hồi"] as const).map((cat) => (
+            <div className="gymai-segmented" role="group" aria-label={t("Lọc danh mục", "Filter category")}>
+              {(
+                [
+                  { id: "ALL", label: t("Tất cả", "All") },
+                  { id: "Kỹ thuật", label: t("Kỹ thuật", "Technique") },
+                  { id: "Dinh dưỡng", label: t("Dinh dưỡng", "Nutrition") },
+                  { id: "Phục hồi", label: t("Phục hồi", "Recovery") },
+                ] as const
+              ).map((cat) => (
                 <button
-                  key={cat}
+                  key={cat.id}
                   type="button"
-                  className={`gymai-segmented__btn ${forumFilter === cat ? "gymai-segmented__btn--active" : ""}`}
-                  onClick={() => setForumFilter(cat)}
+                  className={`gymai-segmented__btn ${forumFilter === cat.id ? "gymai-segmented__btn--active" : ""}`}
+                  onClick={() => setForumFilter(cat.id)}
                 >
-                  {cat === "ALL" ? "Tất cả" : cat}
+                  {cat.label}
                 </button>
               ))}
             </div>
@@ -417,7 +469,7 @@ export function CommunityPage() {
               type="search"
               className="gymai-input"
               style={{ maxWidth: 260 }}
-              placeholder="Tìm chủ đề..."
+              placeholder={t("Tìm chủ đề...", "Search topics...")}
               value={forumQuery}
               onChange={(e) => setForumQuery(e.target.value)}
             />
@@ -425,28 +477,28 @@ export function CommunityPage() {
 
           {topics
             .filter(
-              (t) =>
-                (forumFilter === "ALL" || t.category === forumFilter) &&
+              (topic) =>
+                (forumFilter === "ALL" || topic.category === forumFilter) &&
                 (!forumQuery.trim() ||
-                  t.title.toLowerCase().includes(forumQuery.trim().toLowerCase()) ||
-                  t.body.toLowerCase().includes(forumQuery.trim().toLowerCase()))
+                  topic.title.toLowerCase().includes(forumQuery.trim().toLowerCase()) ||
+                  topic.body.toLowerCase().includes(forumQuery.trim().toLowerCase()))
             )
-            .map((t) => (
+            .map((topic) => (
               <article
-                key={t.id}
+                key={topic.id}
                 className="gymai-card"
                 style={{ display: "flex", flexDirection: "column", gap: 12 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t.title}</h3>
-                  <span className="gymai-chip gymai-chip--info">{t.category}</span>
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{topic.title}</h3>
+                  <span className="gymai-chip gymai-chip--info">{topic.category}</span>
                 </div>
-                <div style={{ fontSize: 13, color: "var(--text-muted)" }}>{t.authorName}</div>
+                <div style={{ fontSize: 13, color: "var(--text-muted)" }}>{topic.authorName}</div>
                 <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--text-secondary)" }}>
-                  {t.body}
+                  {topic.body}
                 </p>
 
-                {t.replies.length > 0 && (
+                {topic.replies.length > 0 && (
                   <div
                     style={{
                       display: "flex",
@@ -456,7 +508,7 @@ export function CommunityPage() {
                       borderLeft: "1px solid var(--border-subtle)",
                     }}
                   >
-                    {t.replies.map((r) => (
+                    {topic.replies.map((r) => (
                       <div key={r.id} style={{ fontSize: 13.5 }}>
                         <strong style={{ fontWeight: 600 }}>{r.authorName}:</strong> {r.body}
                       </div>
@@ -468,33 +520,42 @@ export function CommunityPage() {
                   <input
                     type="text"
                     className="gymai-input"
-                    placeholder="Viết trả lời..."
-                    value={replyDrafts[t.id] ?? ""}
+                    placeholder={t("Viết trả lời...", "Write a reply...")}
+                    value={replyDrafts[topic.id] ?? ""}
                     onChange={(e) =>
-                      setReplyDrafts((prev) => ({ ...prev, [t.id]: e.target.value }))
+                      setReplyDrafts((prev) => ({ ...prev, [topic.id]: e.target.value }))
                     }
                   />
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
-                    onClick={() => void handleReply(t.id)}
+                    onClick={() => void handleReply(topic.id)}
                   >
-                    Trả lời
+                    {t("Trả lời", "Reply")}
                   </Button>
                 </div>
               </article>
             ))}
         </div>
       )}
-    
+
       <section className="gymai-card" style={{ padding: 16, marginTop: 20, display: "flex", flexDirection: "column", gap: 8 }}>
-        <strong style={{ fontSize: 14, fontWeight: 600 }}>Quy tắc trao đổi & thu hồi tin nhắn</strong>
+        <strong style={{ fontSize: 14, fontWeight: 600 }}>
+          {t("Quy tắc trao đổi & thu hồi tin nhắn", "Messaging & recall policy")}
+        </strong>
         <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
-          Tin nhắn gửi trong vòng 15 phút có thể thu hồi (mẫu 5 phút trước: {canRecallWithin15Minutes(new Date(Date.now() - 5 * 60 * 1000).toISOString()) ? "trong hạn 15 phút" : "hết hạn"}).
+          {t("Tin nhắn gửi trong vòng 15 phút có thể thu hồi (mẫu 5 phút trước:", "Messages sent within 15 minutes can be recalled (5m sample:")}{" "}
+          {canRecallWithin15Minutes(new Date(Date.now() - 5 * 60 * 1000).toISOString())
+            ? t("trong hạn 15 phút", "within 15-min window")
+            : t("hết hạn", "expired")}
+          ).
         </p>
         <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-          {splitSearchHighlight("Chia sẻ kinh nghiệm tập luyện và phục hồi cơ", "tập luyện").map((part, idx) =>
+          {splitSearchHighlight(
+            t("Chia sẻ kinh nghiệm tập luyện và phục hồi cơ", "Share training and muscle recovery insights"),
+            t("tập luyện", "training")
+          ).map((part, idx) =>
             part.hit ? (
               <mark key={idx} style={{ background: "color-mix(in srgb, var(--brand-orange) 22%, transparent)", color: "inherit", padding: "0 2px", borderRadius: 3 }}>
                 {part.text}

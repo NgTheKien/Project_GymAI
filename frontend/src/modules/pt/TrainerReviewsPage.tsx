@@ -17,7 +17,7 @@ function reviewLabel(item: PtVideoReviewItem): string {
 }
 
 export function TrainerReviewsPage() {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const isEn = locale === "en";
   const [pageTab, setPageTab] = useState<ReviewsTab>("QUEUE");
   const [reviews, setReviews] = useState<PtVideoReviewItem[]>([]);
@@ -40,7 +40,7 @@ export function TrainerReviewsPage() {
         }
       })
       .catch((err) => {
-        setToast({ variant: "error", message: err instanceof ApiError ? err.message : "Không thể tải danh sách bài tập." });
+        setToast({ variant: "error", message: err instanceof ApiError ? err.message : t("Không thể tải danh sách bài tập.", "Could not load video review queue.") });
       })
       .finally(() => setLoading(false));
   }, []);
@@ -55,17 +55,24 @@ export function TrainerReviewsPage() {
       const res = await ptApi.submitReview(activeItem.id, decision, feedbackNote);
       if (res.data) {
         setReviews((prev) => prev.map((r) => (r.id === activeItem.id ? res.data! : r)));
-        setToast({ variant: "success", message: `Đã cập nhật trạng thái phiên #${activeItem.id} thành ${decision}.` });
+        setToast({ variant: "success", message: t(`Đã cập nhật trạng thái phiên #${activeItem.id} thành ${decision}.`, `Updated session #${activeItem.id} status to ${decision}.`) });
       }
     } catch (err) {
-      setToast({ variant: "error", message: err instanceof ApiError ? err.message : "Không thể gửi kết quả duyệt." });
+      setToast({ variant: "error", message: err instanceof ApiError ? err.message : t("Không thể gửi kết quả duyệt.", "Could not submit review decision.") });
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <AppShell role="TRAINER" title="Duyệt kỹ thuật bài tập" subtitle="Xem lại khung xương 2D từng nhịp tập, đối chiếu kết quả Rule Engine và xác nhận, chỉnh góp ý hoặc từ chối.">
+    <AppShell
+      role="TRAINER"
+      title={t("Duyệt kỹ thuật bài tập", "Exercise Form Review")}
+      subtitle={t(
+        "Xem lại khung xương 2D từng nhịp tập, đối chiếu kết quả Rule Engine và xác nhận, chỉnh góp ý hoặc từ chối.",
+        "Replay 2D skeletons rep-by-rep, compare Rule Engine outputs, and Approve, Revise, or Reject."
+      )}
+    >
       {toast && <div style={{ marginBottom: 18 }}><Toast variant={toast.variant} message={toast.message} onClose={() => setToast(null)} /></div>}
 
       <div className="gf-workspace">
@@ -97,16 +104,16 @@ export function TrainerReviewsPage() {
               className={`gymai-segmented__btn ${filter === st ? "gymai-segmented__btn--active" : ""}`}
               onClick={() => setFilter(st)}
             >
-              {st === "ALL" ? "Tất cả" : st}
+              {st === "ALL" ? t("Tất cả", "All") : st}
             </button>
           ))}
         </div>
       </div>
 
       {loading ? (
-        <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>Đang tải hàng chờ duyệt...</p>
+        <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>{t("Đang tải hàng chờ duyệt...", "Loading review queue...")}</p>
       ) : !activeItem ? (
-        <div className="gymai-card"><div className="gymai-auth-notice">Không có phiên bài tập nào trong bộ lọc này.</div></div>
+        <div className="gymai-card"><div className="gymai-auth-notice">{t("Không có phiên bài tập nào trong bộ lọc này.", "No video sessions in this filter.")}</div></div>
       ) : (
         <div className="gymai-posture-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -143,22 +150,22 @@ export function TrainerReviewsPage() {
           <section className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div>
               <div style={{ fontSize: 12, fontWeight: 600, color: "var(--brand-orange)", marginBottom: 4 }}>
-                PHIÊN #{activeItem.id} · {activeItem.memberName} ({activeItem.memberEmail})
+                {t("PHIÊN", "SESSION")} #{activeItem.id} · {activeItem.memberName} ({activeItem.memberEmail})
               </div>
               <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>
                 {reviewLabel(activeItem)} · {activeItem.repCount} rep
               </h2>
             </div>
 
-            <PtSkeletonCanvas frames={activeItem.frames} fps={activeItem.fps} label={`Khung xương 2D · ${activeItem.memberName}`} />
+            <PtSkeletonCanvas frames={activeItem.frames} fps={activeItem.fps} label={`${t("Khung xương 2D", "2D Skeleton")} · ${activeItem.memberName}`} />
 
             <div className="gymai-auth-notice">
-              <strong>Tóm tắt Rule Engine / AI:</strong>
-              <p style={{ margin: "6px 0 0" }}>{activeItem.aiFeedback ?? "Chưa có nhận xét AI."}</p>
+              <strong>{t("Tóm tắt Rule Engine / AI:", "Rule Engine / AI Summary:")}</strong>
+              <p style={{ margin: "6px 0 0" }}>{activeItem.aiFeedback ?? t("Chưa có nhận xét AI.", "No AI feedback yet.")}</p>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <strong style={{ fontSize: 13 }}>Chi tiết từng nhịp (Rep):</strong>
+              <strong style={{ fontSize: 13 }}>{t("Chi tiết từng nhịp (Rep):", "Per-Rep Breakdown:")}</strong>
               {activeItem.reps.map((rep) => (
                 <div
                   key={rep.repIndex}
@@ -171,12 +178,12 @@ export function TrainerReviewsPage() {
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                     <span>{rep.summaryVi}</span>
                     <span className={`gymai-chip gymai-chip--${rep.aiFlagged ? "warning" : "success"}`}>
-                      {rep.aiFlagged ? "Cần lưu ý" : "Đạt chuẩn"}
+                      {rep.aiFlagged ? t("Cần lưu ý", "Flagged") : t("Đạt chuẩn", "Clean")}
                     </span>
                   </div>
                   {(rep.faults ?? []).map((fault) => (
                     <span key={fault.errorType} style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                      {fault.nameVi}: đo {fault.unit === "ms" && fault.measuredValue != null ? `${(fault.measuredValue / 1000).toFixed(1).replace(".", ",")}s` : `${fault.measuredValue ?? "—"}${fault.unit === "°" ? "°" : ` ${fault.unit ?? ""}`}`}, ngưỡng{" "}
+                      {fault.nameVi}: {t("đo", "measured")} {fault.unit === "ms" && fault.measuredValue != null ? `${(fault.measuredValue / 1000).toFixed(1).replace(".", ",")}s` : `${fault.measuredValue ?? "—"}${fault.unit === "°" ? "°" : ` ${fault.unit ?? ""}`}`}, {t("ngưỡng", "threshold")}{" "}
                       {fault.unit === "ms" && fault.thresholdValue != null ? `${(fault.thresholdValue / 1000).toFixed(1).replace(".", ",")}s` : `${fault.thresholdValue ?? "—"}${fault.unit === "°" ? "°" : ` ${fault.unit ?? ""}`}`}
                     </span>
                   ))}
@@ -186,24 +193,24 @@ export function TrainerReviewsPage() {
 
             <div className="gymai-field">
               <label htmlFor="pt-final-feedback" className="gymai-label">
-                Ghi chú chuyên môn của Huấn luyện viên (bắt buộc nếu Chỉnh sửa hoặc Từ chối)
+                {t("Ghi chú chuyên môn của Huấn luyện viên (bắt buộc nếu Chỉnh sửa hoặc Từ chối)", "Trainer Clinical Notes (required for Revise or Reject)")}
               </label>
               <textarea
                 id="pt-final-feedback" rows={3} className="gymai-input"
                 value={feedbackNote} onChange={(e) => setFeedbackNote(e.target.value)}
-                placeholder="Nhập hướng dẫn chỉnh kỹ thuật hoặc lý do yêu cầu quay lại..."
+                placeholder={t("Nhập hướng dẫn chỉnh kỹ thuật hoặc lý do yêu cầu quay lại...", "Enter coaching cues or reason for re-recording...")}
               />
             </div>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
               <Button type="button" variant="primary" size="md" loading={submitting} onClick={() => void handleDecision("APPROVED")}>
-                ✓ Xác nhận đạt (APPROVED)
+                {t("✓ Xác nhận đạt (APPROVED)", "✓ Approve (APPROVED)")}
               </Button>
               <Button type="button" variant="secondary" size="md" loading={submitting} onClick={() => void handleDecision("REVISED")}>
-                ✎ Chỉnh góp ý (REVISED)
+                {t("✎ Chỉnh góp ý (REVISED)", "✎ Revise Feedback (REVISED)")}
               </Button>
               <Button type="button" variant="danger" size="md" loading={submitting} onClick={() => void handleDecision("REJECTED")}>
-                ✕ Từ chối (REJECTED)
+                {t("✕ Từ chối (REJECTED)", "✕ Reject (REJECTED)")}
               </Button>
             </div>
           </section>

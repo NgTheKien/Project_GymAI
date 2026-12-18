@@ -780,6 +780,19 @@
   line-height: 1.5;
 }
 
+.gymai-theme-icon-btn,
+.gymai-lang-toggle__btn,
+.gf-tab,
+.gf-btn--sm {
+  min-height: 30px;
+}
+
+.gymai-theme-icon-btn {
+  min-height: 34px;
+  height: 34px;
+  width: 34px;
+}
+
 @media (max-width: 768px) {
   .gf-card {
     padding: 16px;

@@ -6,6 +6,7 @@ import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
+import { LanguageToggle, useLocale } from "../../shared/i18n/LocaleContext";
 import { useAuth } from "./AuthContext";
 import { validateEmail } from "./passwordValidation";
 import { getHomeRouteForRole } from "./roleRoutes";
@@ -22,6 +23,7 @@ const DEMO_ACCOUNTS = [
 ] as const;
 
 export function LoginPage() {
+  const { t } = useLocale();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -38,7 +40,7 @@ export function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | undefined>();
   const [registeredNotice, setRegisteredNotice] = useState<string | undefined>(
     state?.registeredEmail
-      ? "Đăng ký thành công. Vui lòng nhập mật khẩu để đăng nhập."
+      ? t("Đăng ký thành công. Vui lòng nhập mật khẩu để đăng nhập.", "Registration succeeded. Please enter your password to sign in.")
       : undefined
   );
 
@@ -57,7 +59,7 @@ export function LoginPage() {
     setErrorMessage(undefined);
 
     const nextEmailError = validateEmail(email);
-    const nextPasswordError = password ? undefined : "Vui lòng nhập mật khẩu.";
+    const nextPasswordError = password ? undefined : t("Vui lòng nhập mật khẩu.", "Please enter your password.");
     setEmailError(nextEmailError);
     setPasswordError(nextPasswordError);
 
@@ -132,7 +134,7 @@ export function LoginPage() {
               marginBottom: 14,
             }}
           >
-            Phân tích 33 khớp trực tiếp trên trình duyệt
+            {t("Phân tích 33 khớp trực tiếp trên trình duyệt", "Browser-native 33-joint pose analysis")}
           </div>
           <h2
             style={{
@@ -143,12 +145,16 @@ export function LoginPage() {
               letterSpacing: "-0.03em",
             }}
           >
-            Mỗi rep chuẩn xác,{" "}
-            <span style={{ color: "var(--brand-orange)" }}>mỗi buổi tập tiến bộ.</span>
+            {t("Mỗi rep chuẩn xác,", "Every rep with precision,")}{" "}
+            <span style={{ color: "var(--brand-orange)" }}>
+              {t("mỗi buổi tập tiến bộ.", "every session progressing.")}
+            </span>
           </h2>
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.65, color: "var(--text-secondary)" }}>
-            Đăng nhập để tiếp tục theo dõi nhật ký tập luyện, chỉ số 1RM và nhận góp ý trực
-            tiếp từ huấn luyện viên phụ trách.
+            {t(
+              "Đăng nhập để tiếp tục theo dõi nhật ký tập luyện, chỉ số 1RM và nhận góp ý trực tiếp từ huấn luyện viên phụ trách.",
+              "Sign in to track your workout journal, Epley 1RM metrics, and direct technique feedback from your coach."
+            )}
           </p>
         </div>
       </aside>
@@ -156,6 +162,7 @@ export function LoginPage() {
       {/* Right Obsidian Auth Panel */}
       <main className="gymai-auth-panel">
         <div className="gymai-auth-corner">
+          <LanguageToggle />
           <ThemeToggle />
         </div>
 
@@ -167,14 +174,17 @@ export function LoginPage() {
 
         <section className="gymai-card gymai-auth-card">
           <Link to="/" className="gymai-auth-back">
-            ← Trang chủ
+            ← {t("Trang chủ", "Home")}
           </Link>
 
           <h1 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 600 }}>
-            Đăng nhập tài khoản
+            {t("Đăng nhập tài khoản", "Sign in to GymAI")}
           </h1>
           <p style={{ margin: "0 0 24px", fontSize: 14, color: "var(--text-secondary)" }}>
-            Chào mừng bạn quay lại hành trình tập luyện chuẩn kỹ thuật.
+            {t(
+              "Chào mừng bạn quay lại hành trình tập luyện chuẩn kỹ thuật.",
+              "Welcome back to structured, form-first strength training."
+            )}
           </p>
 
           {registeredNotice && (
@@ -236,7 +246,7 @@ export function LoginPage() {
 
             <div className="gymai-field">
               <label className="gymai-label" htmlFor="login-password">
-                Mật khẩu
+                {t("Mật khẩu", "Password")}
               </label>
               <div className="gymai-input-wrap">
                 <input
@@ -244,7 +254,7 @@ export function LoginPage() {
                   id="login-password"
                   type={showPassword ? "text" : "password"}
                   className={`gymai-input ${passwordError ? "gymai-input--invalid" : ""}`}
-                  placeholder="Nhập mật khẩu"
+                  placeholder={t("Nhập mật khẩu", "Enter password")}
                   autoComplete="current-password"
                   aria-invalid={Boolean(passwordError)}
                   aria-describedby={passwordError ? "login-password-error" : undefined}
@@ -261,14 +271,18 @@ export function LoginPage() {
                   type="button"
                   className="gymai-input-toggle"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  aria-label={
+                    showPassword
+                      ? t("Ẩn mật khẩu", "Hide password")
+                      : t("Hiện mật khẩu", "Show password")
+                  }
                 >
-                  {showPassword ? "Ẩn" : "Hiện"}
+                  {showPassword ? t("Ẩn", "Hide") : t("Hiện", "Show")}
                 </button>
               </div>
               {capsLockOn && (
                 <p className="gymai-field-warn" role="status">
-                  Caps Lock đang bật.
+                  {t("Caps Lock đang bật.", "Caps Lock is on.")}
                 </p>
               )}
               {passwordError && (
@@ -280,19 +294,25 @@ export function LoginPage() {
 
             <div style={{ marginTop: 6 }}>
               <Button type="submit" variant="primary" size="lg" fullWidth loading={submitting}>
-                Đăng nhập
+                {t("Đăng nhập", "Sign in")}
               </Button>
             </div>
           </form>
 
-          <div className="gf-demo-panel" aria-label="Tài khoản mẫu dùng thử">
+          <div className="gf-demo-panel" aria-label={t("Tài khoản mẫu dùng thử", "Quick demo accounts")}>
             <div className="gf-demo-panel__head">
-              <span className="gf-demo-panel__title">Tài khoản mẫu kiểm thử nhanh</span>
-              <span className="gf-demo-panel__hint">Bấm để điền sẵn email &amp; mật khẩu</span>
+              <span className="gf-demo-panel__title">{t("Tài khoản mẫu kiểm thử nhanh", "Quick Demo Accounts")}</span>
+              <span className="gf-demo-panel__hint">{t("Bấm để điền sẵn email & mật khẩu", "Click to autofill email & password")}</span>
             </div>
             <div className="gf-demo-grid">
               {DEMO_ACCOUNTS.map((acc) => {
                 const isSelected = email.trim().toLowerCase() === acc.email;
+                const roleLabel =
+                  acc.badge === "MEMBER"
+                    ? t("Hội viên", "Member")
+                    : acc.badge === "TRAINER"
+                      ? t("Huấn luyện viên", "Trainer")
+                      : t("Quản trị", "Admin");
                 return (
                   <button
                     key={acc.email}
@@ -307,7 +327,7 @@ export function LoginPage() {
                       setErrorMessage(undefined);
                     }}
                   >
-                    <span className="gf-demo-card__role">{acc.role}</span>
+                    <span className="gf-demo-card__role">{roleLabel}</span>
                     <span className="gf-demo-card__email">{acc.email}</span>
                   </button>
                 );
@@ -323,9 +343,9 @@ export function LoginPage() {
               color: "var(--text-secondary)",
             }}
           >
-            Chưa có tài khoản?{" "}
+            {t("Chưa có tài khoản?", "Don't have an account?")}{" "}
             <Link to="/register" style={{ color: "var(--brand-orange-light)", fontWeight: 600 }}>
-              Đăng ký ngay
+              {t("Đăng ký ngay", "Sign up now")}
             </Link>
           </p>
         </section>

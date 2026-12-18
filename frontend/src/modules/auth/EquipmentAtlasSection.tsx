@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
   ATLAS_EXERCISES,
   countExercisesForEquipment,
@@ -7,6 +8,7 @@ import {
 } from "../atlas/trainingAtlasData";
 
 export function EquipmentAtlasSection() {
+  const { t } = useLocale();
   return (
     <section
       id="dung-cu"
@@ -38,8 +40,10 @@ export function EquipmentAtlasSection() {
               marginBottom: 8,
             }}
           >
-            Thư viện Dụng cụ &amp; Giải phẫu · {ATLAS_EXERCISES.length} bài tập ·{" "}
-            {MUSCLE_GROUPS.length} nhóm cơ · {EQUIPMENT_LIST.length} dụng cụ
+            {t(
+              `Thư viện Dụng cụ & Giải phẫu · ${ATLAS_EXERCISES.length} bài tập · ${MUSCLE_GROUPS.length} nhóm cơ · ${EQUIPMENT_LIST.length} dụng cụ`,
+              `Equipment & Anatomy Library · ${ATLAS_EXERCISES.length} exercises · ${MUSCLE_GROUPS.length} muscle groups · ${EQUIPMENT_LIST.length} equipment types`
+            )}
           </div>
           <h2
             style={{
@@ -49,7 +53,7 @@ export function EquipmentAtlasSection() {
               letterSpacing: "-0.03em",
             }}
           >
-            Khám phá đầy đủ 13 loại dụng cụ tập Gym
+            {t("Khám phá đầy đủ 13 loại dụng cụ tập Gym", "Explore all 13 Gym equipment types")}
           </h2>
           <p
             style={{
@@ -60,8 +64,10 @@ export function EquipmentAtlasSection() {
               lineHeight: 1.6,
             }}
           >
-            Chọn bất kỳ dụng cụ nào bên dưới để xem danh sách bài tập tương ứng, bản đồ giải phẫu
-            22 nhóm cơ và lưu lịch tập A/B miễn phí trên trình duyệt.
+            {t(
+              "Chọn bất kỳ dụng cụ nào bên dưới để xem danh sách bài tập tương ứng, bản đồ giải phẫu 22 nhóm cơ và lưu lịch tập A/B miễn phí trên trình duyệt.",
+              "Select any equipment below to inspect matching exercises, 22-muscle anatomy maps, and save free A/B splits in your browser."
+            )}
           </p>
         </div>
 
@@ -73,7 +79,7 @@ export function EquipmentAtlasSection() {
             color: "var(--brand-orange-light)",
           }}
         >
-          Mở toàn bộ Thư viện 57 bài tập →
+          {t("Mở toàn bộ Thư viện 57 bài tập →", "Open full 57-exercise library →")}
         </Link>
       </div>
 
@@ -87,11 +93,13 @@ export function EquipmentAtlasSection() {
             <div className="gymai-atlas-card__top">
               <span className="gymai-atlas-card__tag">{item.name}</span>
               <span className="gymai-atlas-card__badge tabular-nums">
-                {countExercisesForEquipment(item.id)} bài tập
+                {countExercisesForEquipment(item.id)} {t("bài tập", "exercises")}
               </span>
             </div>
             <p className="gymai-atlas-card__desc">{item.description}</p>
-            <div className="gymai-atlas-card__rule">An toàn: {item.safetyNote}</div>
+            <div className="gymai-atlas-card__rule">
+              {t("An toàn:", "Safety:")} {item.safetyNote}
+            </div>
           </Link>
         ))}
       </div>

@@ -14,14 +14,14 @@ import { adminApi, type AdminUserItem } from "./adminApi";
 
 type AdminUsersTab = "USERS" | "AUDIT";
 
-const ROLE_LABEL: Record<UserRole, string> = {
-  MEMBER: "Hội viên",
-  TRAINER: "Huấn luyện viên",
-  ADMIN: "Quản trị viên",
+const ROLE_LABEL: Record<UserRole, { vi: string; en: string }> = {
+  MEMBER: { vi: "Hội viên", en: "Member" },
+  TRAINER: { vi: "Huấn luyện viên", en: "Trainer" },
+  ADMIN: { vi: "Quản trị viên", en: "Admin" },
 };
 
 export function AdminUsersPage() {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const isEn = locale === "en";
   const [pageTab, setPageTab] = useState<AdminUsersTab>("USERS");
   const [users, setUsers] = useState<AdminUserItem[]>([]);
@@ -50,12 +50,12 @@ export function AdminUsersPage() {
       setToastMessage(
         err instanceof ApiError
           ? err.message
-          : "Không thể tải danh sách tài khoản."
+          : t("Không thể tải danh sách tài khoản.", "Could not load accounts.")
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadUsers();
@@ -101,7 +101,7 @@ export function AdminUsersPage() {
       setToastMessage(
         err instanceof ApiError
           ? err.message
-          : "Không thể cập nhật trạng thái tài khoản."
+          : t("Không thể cập nhật trạng thái tài khoản.", "Could not update account status.")
       );
     } finally {
       setBusyUserId(null);
@@ -130,7 +130,7 @@ export function AdminUsersPage() {
       setToastMessage(
         err instanceof ApiError
           ? err.message
-          : "Không thể lưu phân công huấn luyện viên."
+          : t("Không thể lưu phân công huấn luyện viên.", "Could not save trainer assignment.")
       );
     } finally {
       setAssigning(false);
@@ -140,8 +140,11 @@ export function AdminUsersPage() {
   return (
     <AppShell
       role="ADMIN"
-      title="Quản lý tài khoản & Phân công PT"
-      subtitle="Kiểm soát trạng thái hoạt động của tài khoản và gán huấn luyện viên phụ trách cho từng hội viên."
+      title={t("Quản lý tài khoản & Phân công PT", "Account Management & PT Assignment")}
+      subtitle={t(
+        "Kiểm soát trạng thái hoạt động của tài khoản và gán huấn luyện viên phụ trách cho từng hội viên.",
+        "Control account activation status and assign Personal Trainers to members."
+      )}
     >
       {(toastCode || toastMessage) && (
         <div style={{ marginBottom: 20 }}>
@@ -181,10 +184,13 @@ export function AdminUsersPage() {
       {/* PT Assignment Form */}
       <section className="gymai-card" style={{ marginBottom: 24 }}>
         <h2 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 600 }}>
-          Phân công huấn luyện viên
+          {t("Phân công huấn luyện viên", "Assign Personal Trainer")}
         </h2>
         <p style={{ margin: "0 0 18px", fontSize: 13, color: "var(--text-muted)" }}>
-          Chọn hội viên và huấn luyện viên phụ trách. Để trống huấn luyện viên nếu muốn gỡ phân công.
+          {t(
+            "Chọn hội viên và huấn luyện viên phụ trách. Để trống huấn luyện viên nếu muốn gỡ phân công.",
+            "Select a member and assigned coach. Leave trainer blank to unassign."
+          )}
         </p>
 
         <form
@@ -198,7 +204,7 @@ export function AdminUsersPage() {
         >
           <div className="gymai-field">
             <label className="gymai-label" htmlFor="assign-member">
-              Hội viên
+              {t("Hội viên", "Member")}
             </label>
             <select
               id="assign-member"
@@ -207,7 +213,7 @@ export function AdminUsersPage() {
               onChange={(e) => setSelectedMemberId(e.target.value)}
               required
             >
-              <option value="">Chọn hội viên...</option>
+              <option value="">{t("Chọn hội viên...", "Select member...")}</option>
               {members.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.fullName} ({m.email})
@@ -218,7 +224,7 @@ export function AdminUsersPage() {
 
           <div className="gymai-field">
             <label className="gymai-label" htmlFor="assign-trainer">
-              Huấn luyện viên phụ trách
+              {t("Huấn luyện viên phụ trách", "Assigned Trainer")}
             </label>
             <select
               id="assign-trainer"
@@ -226,10 +232,10 @@ export function AdminUsersPage() {
               value={selectedTrainerId}
               onChange={(e) => setSelectedTrainerId(e.target.value)}
             >
-              <option value="">Chưa gán (Tự động duyệt)</option>
-              {trainers.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.fullName} ({t.email})
+              <option value="">{t("Chưa gán (Tự động duyệt)", "Unassigned (Auto-approve)")}</option>
+              {trainers.map((tr) => (
+                <option key={tr.id} value={tr.id}>
+                  {tr.fullName} ({tr.email})
                 </option>
               ))}
             </select>
@@ -242,7 +248,7 @@ export function AdminUsersPage() {
               loading={assigning}
               disabled={!selectedMemberId}
             >
-              Lưu phân công
+              {t("Lưu phân công", "Save Assignment")}
             </Button>
           </div>
         </form>
@@ -261,7 +267,7 @@ export function AdminUsersPage() {
           }}
         >
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
-            Danh sách tài khoản ({filteredUsers.length})
+            {t("Danh sách tài khoản", "Accounts")} ({filteredUsers.length})
           </h2>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
@@ -269,22 +275,22 @@ export function AdminUsersPage() {
               type="search"
               className="gymai-input"
               style={{ width: 240 }}
-              placeholder="Tìm theo tên hoặc email..."
+              placeholder={t("Tìm theo tên hoặc email...", "Search by name or email...")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              aria-label="Tìm kiếm tài khoản"
+              aria-label={t("Tìm kiếm tài khoản", "Search accounts")}
             />
             <select
               className="gymai-select"
               style={{ width: 170 }}
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value as UserRole | "")}
-              aria-label="Lọc theo vai trò"
+              aria-label={t("Lọc theo vai trò", "Filter by role")}
             >
-              <option value="">Tất cả vai trò</option>
-              <option value="MEMBER">Hội viên</option>
-              <option value="TRAINER">Huấn luyện viên</option>
-              <option value="ADMIN">Quản trị viên</option>
+              <option value="">{t("Tất cả vai trò", "All roles")}</option>
+              <option value="MEMBER">{t("Hội viên", "Member")}</option>
+              <option value="TRAINER">{t("Huấn luyện viên", "Trainer")}</option>
+              <option value="ADMIN">{t("Quản trị viên", "Admin")}</option>
             </select>
           </div>
         </div>
@@ -293,25 +299,25 @@ export function AdminUsersPage() {
           <table className="gymai-table">
             <thead>
               <tr>
-                <th>Họ và tên</th>
+                <th>{t("Họ và tên", "Full Name")}</th>
                 <th>Email</th>
-                <th>Vai trò</th>
-                <th>PT phụ trách</th>
-                <th>Trạng thái</th>
-                <th style={{ textAlign: "right" }}>Thao tác</th>
+                <th>{t("Vai trò", "Role")}</th>
+                <th>{t("PT phụ trách", "Assigned PT")}</th>
+                <th>{t("Trạng thái", "Status")}</th>
+                <th style={{ textAlign: "right" }}>{t("Thao tác", "Actions")}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={6} style={{ textAlign: "center", color: "var(--text-muted)", padding: 28 }}>
-                    Đang tải danh sách tài khoản...
+                    {t("Đang tải danh sách tài khoản...", "Loading accounts...")}
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
                   <td colSpan={6} style={{ textAlign: "center", color: "var(--text-muted)", padding: 28 }}>
-                    Không tìm thấy tài khoản phù hợp.
+                    {t("Không tìm thấy tài khoản phù hợp.", "No matching accounts found.")}
                   </td>
                 </tr>
               ) : (
@@ -319,10 +325,10 @@ export function AdminUsersPage() {
                   <tr key={u.id}>
                     <td style={{ fontWeight: 600 }}>{u.fullName}</td>
                     <td style={{ color: "var(--text-secondary)" }}>{u.email}</td>
-                    <td>{ROLE_LABEL[u.role]}</td>
+                    <td>{isEn ? ROLE_LABEL[u.role].en : ROLE_LABEL[u.role].vi}</td>
                     <td style={{ color: "var(--text-secondary)" }}>
                       {u.role === "MEMBER"
-                        ? u.trainerName ?? "Chưa phân công"
+                        ? u.trainerName ?? t("Chưa phân công", "Unassigned")
                         : "—"}
                     </td>
                     <td>
@@ -336,7 +342,7 @@ export function AdminUsersPage() {
                         disabled={u.role === "ADMIN"}
                         onClick={() => setPendingToggleUser(u)}
                       >
-                        {u.status === "ACTIVE" ? "Khóa" : "Mở khóa"}
+                        {u.status === "ACTIVE" ? t("Khóa", "Lock") : t("Mở khóa", "Unlock")}
                       </Button>
                     </td>
                   </tr>
@@ -351,16 +357,22 @@ export function AdminUsersPage() {
         open={pendingToggleUser !== null}
         title={
           pendingToggleUser?.status === "ACTIVE"
-            ? "Xác nhận khóa tài khoản"
-            : "Xác nhận mở khóa tài khoản"
+            ? t("Xác nhận khóa tài khoản", "Confirm Account Lock")
+            : t("Xác nhận mở khóa tài khoản", "Confirm Account Unlock")
         }
         description={
           pendingToggleUser?.status === "ACTIVE"
-            ? `Bạn có chắc muốn khóa tài khoản "${pendingToggleUser.fullName}" (${pendingToggleUser.email})? Người dùng sẽ không thể đăng nhập cho đến khi được mở khóa.`
-            : `Bạn có chắc muốn mở khóa tài khoản "${pendingToggleUser?.fullName ?? ""}" (${pendingToggleUser?.email ?? ""}) để tiếp tục sử dụng hệ thống?`
+            ? t(
+                `Bạn có chắc muốn khóa tài khoản "${pendingToggleUser.fullName}" (${pendingToggleUser.email})? Người dùng sẽ không thể đăng nhập cho đến khi được mở khóa.`,
+                `Lock account "${pendingToggleUser.fullName}" (${pendingToggleUser.email})? The user will not be able to sign in until unlocked.`
+              )
+            : t(
+                `Bạn có chắc muốn mở khóa tài khoản "${pendingToggleUser?.fullName ?? ""}" (${pendingToggleUser?.email ?? ""}) để tiếp tục sử dụng hệ thống?`,
+                `Unlock account "${pendingToggleUser?.fullName ?? ""}" (${pendingToggleUser?.email ?? ""})?`
+              )
         }
-        confirmLabel={pendingToggleUser?.status === "ACTIVE" ? "Khóa tài khoản" : "Mở khóa"}
-        cancelLabel="Hủy"
+        confirmLabel={pendingToggleUser?.status === "ACTIVE" ? t("Khóa tài khoản", "Lock Account") : t("Mở khóa", "Unlock")}
+        cancelLabel={t("Hủy", "Cancel")}
         variant={pendingToggleUser?.status === "ACTIVE" ? "danger" : "primary"}
         loading={pendingToggleUser !== null && busyUserId === pendingToggleUser.id}
         onCancel={() => setPendingToggleUser(null)}

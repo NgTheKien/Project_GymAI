@@ -6,6 +6,7 @@ import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
+import { LanguageToggle, useLocale } from "../../shared/i18n/LocaleContext";
 import { authApi } from "./authApi";
 import {
   evaluatePasswordStrength,
@@ -14,6 +15,7 @@ import {
 } from "./passwordValidation";
 
 export function RegisterPage() {
+  const { t } = useLocale();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState("");
@@ -41,14 +43,14 @@ export function RegisterPage() {
   const strength = evaluatePasswordStrength(password);
 
   const validateFullName = (value: string): string | undefined => {
-    if (!value.trim()) return "Vui lòng nhập họ và tên.";
-    if (value.trim().length < 2) return "Họ và tên cần tối thiểu 2 ký tự.";
+    if (!value.trim()) return t("Vui lòng nhập họ và tên.", "Please enter your full name.");
+    if (value.trim().length < 2) return t("Họ và tên cần tối thiểu 2 ký tự.", "Full name must be at least 2 characters.");
     return undefined;
   };
 
   const validateConfirm = (value: string, original: string): string | undefined => {
-    if (!value) return "Vui lòng nhập lại mật khẩu.";
-    if (value !== original) return "Mật khẩu nhập lại chưa khớp.";
+    if (!value) return t("Vui lòng nhập lại mật khẩu.", "Please confirm your password.");
+    if (value !== original) return t("Mật khẩu nhập lại chưa khớp.", "Passwords do not match.");
     return undefined;
   };
 
@@ -111,7 +113,7 @@ export function RegisterPage() {
           setErrorMessage(err.message);
         }
       } else {
-        setErrorMessage("Không thể đăng ký lúc này. Vui lòng thử lại.");
+        setErrorMessage(t("Không thể đăng ký lúc này. Vui lòng thử lại.", "Registration failed. Please try again."));
       }
     } finally {
       setSubmitting(false);
@@ -151,7 +153,7 @@ export function RegisterPage() {
               marginBottom: 14,
             }}
           >
-            Bảo mật video gốc ngay trên thiết bị
+            {t("Bảo mật video gốc ngay trên thiết bị", "Raw video stays private on your device")}
           </div>
           <h2
             style={{
@@ -162,12 +164,16 @@ export function RegisterPage() {
               letterSpacing: "-0.03em",
             }}
           >
-            Xây dựng nền tảng sức mạnh{" "}
-            <span style={{ color: "var(--brand-orange)" }}>an toàn &amp; bền vững.</span>
+            {t("Xây dựng nền tảng sức mạnh", "Build a strength foundation")}{" "}
+            <span style={{ color: "var(--brand-orange)" }}>
+              {t("an toàn & bền vững.", "safely & sustainably.")}
+            </span>
           </h2>
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.65, color: "var(--text-secondary)" }}>
-            Tạo tài khoản hội viên để bắt đầu kiểm tra tư thế, phân tích Squat, Bench Press,
-            Deadlift và lưu tiến độ tập luyện mỗi tuần.
+            {t(
+              "Tạo tài khoản hội viên để bắt đầu kiểm tra tư thế, phân tích Squat, Bench Press, Deadlift và lưu tiến độ tập luyện mỗi tuần.",
+              "Create a member account to check posture, analyze Squat, Bench Press, and Deadlift, and track weekly strength progress."
+            )}
           </p>
         </div>
       </aside>
@@ -175,6 +181,7 @@ export function RegisterPage() {
       {/* Right Obsidian Auth Panel */}
       <main className="gymai-auth-panel">
         <div className="gymai-auth-corner">
+          <LanguageToggle />
           <ThemeToggle />
         </div>
 
@@ -186,19 +193,24 @@ export function RegisterPage() {
 
         <section className="gymai-card gymai-auth-card">
           <Link to="/" className="gymai-auth-back">
-            ← Trang chủ
+            ← {t("Trang chủ", "Home")}
           </Link>
 
           <h1 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 600 }}>
-            Tạo tài khoản mới
+            {t("Tạo tài khoản mới", "Create a new account")}
           </h1>
           <p style={{ margin: "0 0 18px", fontSize: 14, color: "var(--text-secondary)" }}>
-            Đăng ký hội viên để bắt đầu phân tích kỹ thuật và lưu tiến độ tập luyện.
+            {t(
+              "Đăng ký hội viên để bắt đầu phân tích kỹ thuật và lưu tiến độ tập luyện.",
+              "Register as a member to start technique analysis and progress tracking."
+            )}
           </p>
 
           <div className="gymai-auth-notice" style={{ marginBottom: 18 }}>
-            Tài khoản tự đăng ký luôn là <strong>hội viên</strong>. Tài khoản PT và quản trị viên do
-            hệ thống cấp.
+            {t(
+              "Tài khoản tự đăng ký luôn là hội viên. Tài khoản PT và quản trị viên do hệ thống cấp.",
+              "Self-registered accounts are always Member accounts. Trainer and Admin accounts are provisioned by the system."
+            )}
           </div>
 
           {(errorCode || errorMessage) && (
@@ -215,13 +227,13 @@ export function RegisterPage() {
               />
               {duplicateEmail && (
                 <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-                  Bạn đã có tài khoản với email này?{" "}
+                  {t("Bạn đã có tài khoản với email này?", "Already have an account with this email?")}{" "}
                   <Link
                     to="/login"
                     state={{ registeredEmail: email.trim() }}
                     style={{ color: "var(--brand-orange-light)", fontWeight: 600 }}
                   >
-                    Đăng nhập ngay →
+                    {t("Đăng nhập ngay", "Sign in now")}
                   </Link>
                 </p>
               )}
@@ -235,14 +247,14 @@ export function RegisterPage() {
           >
             <div className="gymai-field">
               <label className="gymai-label" htmlFor="register-name">
-                Họ và tên
+                {t("Họ và tên", "Full name")}
               </label>
               <input
                 ref={nameRef}
                 id="register-name"
                 type="text"
                 className={`gymai-input ${nameError ? "gymai-input--invalid" : ""}`}
-                placeholder="Nguyễn Văn An"
+                placeholder={t("Nguyễn Văn An", "Alex Nguyen")}
                 autoComplete="name"
                 aria-invalid={Boolean(nameError)}
                 aria-describedby={nameError ? "register-name-error" : undefined}
@@ -291,7 +303,7 @@ export function RegisterPage() {
 
             <div className="gymai-field">
               <label className="gymai-label" htmlFor="register-password">
-                Mật khẩu
+                {t("Mật khẩu", "Password")}
               </label>
               <div className="gymai-input-wrap">
                 <input
@@ -299,7 +311,7 @@ export function RegisterPage() {
                   id="register-password"
                   type={showPassword ? "text" : "password"}
                   className={`gymai-input ${passwordError ? "gymai-input--invalid" : ""}`}
-                  placeholder="Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số"
+                  placeholder={t("Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số", "At least 8 characters with uppercase, lowercase, and a number")}
                   autoComplete="new-password"
                   aria-invalid={Boolean(passwordError)}
                   aria-describedby={passwordError ? "register-password-error" : "register-password-hint"}
@@ -322,9 +334,9 @@ export function RegisterPage() {
                   type="button"
                   className="gymai-input-toggle"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  aria-label={showPassword ? t("Ẩn mật khẩu", "Hide password") : t("Hiện mật khẩu", "Show password")}
                 >
-                  {showPassword ? "Ẩn" : "Hiện"}
+                  {showPassword ? t("Ẩn", "Hide") : t("Hiện", "Show")}
                 </button>
               </div>
 
@@ -340,13 +352,13 @@ export function RegisterPage() {
                       />
                     ))}
                   </div>
-                  <span className="gymai-pw-meter__label">Độ mạnh mật khẩu: {strength.label}</span>
+                  <span className="gymai-pw-meter__label">{t("Độ mạnh mật khẩu:", "Password strength:")} {strength.label}</span>
                 </div>
               )}
 
               {capsLockOn && (
                 <p className="gymai-field-warn" role="status">
-                  Caps Lock đang bật.
+                  {t("Caps Lock đang bật.", "Caps Lock is on.")}
                 </p>
               )}
 
@@ -356,14 +368,14 @@ export function RegisterPage() {
                 </p>
               ) : (
                 <p id="register-password-hint" className="gymai-field-hint">
-                  Tối thiểu 8 ký tự, bao gồm chữ hoa, chữ thường và chữ số.
+                  {t("Tối thiểu 8 ký tự, bao gồm chữ hoa, chữ thường và chữ số.", "At least 8 characters, including uppercase, lowercase, and a number.")}
                 </p>
               )}
             </div>
 
             <div className="gymai-field">
               <label className="gymai-label" htmlFor="register-confirm-password">
-                Nhập lại mật khẩu
+                {t("Nhập lại mật khẩu", "Confirm password")}
               </label>
               <div className="gymai-input-wrap">
                 <input
@@ -371,7 +383,7 @@ export function RegisterPage() {
                   id="register-confirm-password"
                   type={showConfirm ? "text" : "password"}
                   className={`gymai-input ${confirmError ? "gymai-input--invalid" : ""}`}
-                  placeholder="Nhập lại mật khẩu vừa tạo"
+                  placeholder={t("Nhập lại mật khẩu vừa tạo", "Re-enter your password")}
                   autoComplete="new-password"
                   aria-invalid={Boolean(confirmError)}
                   aria-describedby={confirmError ? "register-confirm-error" : undefined}
@@ -387,9 +399,9 @@ export function RegisterPage() {
                   type="button"
                   className="gymai-input-toggle"
                   onClick={() => setShowConfirm((prev) => !prev)}
-                  aria-label={showConfirm ? "Ẩn mật khẩu nhập lại" : "Hiện mật khẩu nhập lại"}
+                  aria-label={showConfirm ? t("Ẩn mật khẩu nhập lại", "Hide confirm password") : t("Hiện mật khẩu nhập lại", "Show confirm password")}
                 >
-                  {showConfirm ? "Ẩn" : "Hiện"}
+                  {showConfirm ? t("Ẩn", "Hide") : t("Hiện", "Show")}
                 </button>
               </div>
               {confirmError && (
@@ -401,7 +413,7 @@ export function RegisterPage() {
 
             <div style={{ marginTop: 6 }}>
               <Button type="submit" variant="primary" size="lg" fullWidth loading={submitting}>
-                Đăng ký hội viên
+                {t("Đăng ký hội viên", "Create Member Account")}
               </Button>
             </div>
           </form>
@@ -414,9 +426,9 @@ export function RegisterPage() {
               color: "var(--text-secondary)",
             }}
           >
-            Đã có tài khoản?{" "}
+            {t("Đã có tài khoản?", "Already have an account?")}{" "}
             <Link to="/login" style={{ color: "var(--brand-orange-light)", fontWeight: 600 }}>
-              Đăng nhập
+              {t("Đăng nhập", "Sign in")}
             </Link>
           </p>
         </section>

@@ -16,12 +16,14 @@ interface LocaleContextValue {
   locale: Locale;
   setLocale: (next: Locale) => void;
   toggleLocale: () => void;
+  t: (vi: string, en: string) => string;
 }
 
 const LocaleContext = createContext<LocaleContextValue>({
   locale: "vi",
   setLocale: () => {},
   toggleLocale: () => {},
+  t: (vi) => vi,
 });
 
 function readStoredLocale(): Locale {
@@ -83,9 +85,11 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     setLocale(locale === "vi" ? "en" : "vi");
   }, [locale, setLocale]);
 
+  const t = useCallback((vi: string, en: string) => (locale === "en" ? en : vi), [locale]);
+
   const value = useMemo(
-    () => ({ locale, setLocale, toggleLocale }),
-    [locale, setLocale, toggleLocale]
+    () => ({ locale, setLocale, toggleLocale, t }),
+    [locale, setLocale, toggleLocale, t]
   );
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;

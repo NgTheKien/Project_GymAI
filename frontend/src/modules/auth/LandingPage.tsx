@@ -133,62 +133,122 @@ const COPY: Record<
   },
 };
 
-const TRUST_STATS = [
-  { target: 0, suffix: " video rời máy", label: "MediaPipe Pose chạy ngay trên trình duyệt" },
-  { target: 3, suffix: " bài tập cốt lõi", label: "Squat, Bench Press & Deadlift" },
-  { target: 2, suffix: " lớp kiểm tra", label: "Rule Engine chấm & PT thật duyệt lại" },
-  { target: 33, suffix: " điểm khớp 2D", label: "Chỉ lưu tọa độ nhẹ, bảo mật video gốc" },
-];
+const TRUST_STATS_BY_LOCALE: Record<Locale, Array<{ target: number; suffix: string; label: string }>> = {
+  vi: [
+    { target: 0, suffix: " video rời máy", label: "MediaPipe Pose chạy ngay trên trình duyệt" },
+    { target: 3, suffix: " bài tập cốt lõi", label: "Squat, Bench Press & Deadlift" },
+    { target: 2, suffix: " lớp kiểm tra", label: "Rule Engine chấm & PT thật duyệt lại" },
+    { target: 33, suffix: " điểm khớp 2D", label: "Chỉ lưu tọa độ nhẹ, bảo mật video gốc" },
+  ],
+  en: [
+    { target: 0, suffix: " raw uploads", label: "MediaPipe Pose runs in your browser" },
+    { target: 3, suffix: " core lifts", label: "Squat, Bench Press & Deadlift" },
+    { target: 2, suffix: " review layers", label: "Rule Engine scoring & real PT review" },
+    { target: 33, suffix: " 2D joints", label: "Lightweight coordinates only, raw video private" },
+  ],
+};
 
-const WHY_GYMAI = [
-  {
-    num: "01",
-    title: "Riêng tư tuyệt đối trên thiết bị",
-    description:
-      "Nhận diện 33 điểm khớp diễn ra trực tiếp trên trình duyệt. Video và ảnh tập luyện gốc không bao giờ rời khỏi máy hay bị tải lên máy chủ.",
-  },
-  {
-    num: "02",
-    title: "Đo góc khớp minh bạch bằng Rule Engine",
-    description:
-      "Thay vì chấm điểm cảm tính, hệ thống đo rõ góc gối, khuỷu tay, lưng dưới theo ngưỡng cố định và giải thích cụ thể từng nhịp cần chỉnh.",
-  },
-  {
-    num: "03",
-    title: "Ghi buổi tập nhanh & tính 1RM tự động",
-    description:
-      "Lưu bài tập, mức tạ, số nhịp và RPE gọn gàng trong hồ sơ hội viên, tự động ước tính 1RM theo công thức Epley để theo dõi tiến bộ hàng tuần.",
-  },
-  {
-    num: "04",
-    title: "Huấn luyện viên đồng hành duyệt từng phiên",
-    description:
-      "Hội viên chưa có PT được duyệt tự động tức thì; khi đã phân công PT, huấn luyện viên xem lại khung xương 2D để xác nhận hoặc góp ý chuyên sâu.",
-  },
-];
+const WHY_GYMAI_BY_LOCALE: Record<Locale, Array<{ num: string; title: string; description: string }>> = {
+  vi: [
+    {
+      num: "01",
+      title: "Riêng tư tuyệt đối trên thiết bị",
+      description:
+        "Nhận diện 33 điểm khớp diễn ra trực tiếp trên trình duyệt. Video và ảnh tập luyện gốc không bao giờ rời khỏi máy hay bị tải lên máy chủ.",
+    },
+    {
+      num: "02",
+      title: "Đo góc khớp minh bạch bằng Rule Engine",
+      description:
+        "Thay vì chấm điểm cảm tính, hệ thống đo rõ góc gối, khuỷu tay, lưng dưới theo ngưỡng cố định và giải thích cụ thể từng nhịp cần chỉnh.",
+    },
+    {
+      num: "03",
+      title: "Ghi buổi tập nhanh & tính 1RM tự động",
+      description:
+        "Lưu bài tập, mức tạ, số nhịp và RPE gọn gàng trong hồ sơ hội viên, tự động ước tính 1RM theo công thức Epley để theo dõi tiến bộ hàng tuần.",
+    },
+    {
+      num: "04",
+      title: "Huấn luyện viên đồng hành duyệt từng phiên",
+      description:
+        "Hội viên chưa có PT được duyệt tự động tức thì; khi đã phân công PT, huấn luyện viên xem lại khung xương 2D để xác nhận hoặc góp ý chuyên sâu.",
+    },
+  ],
+  en: [
+    {
+      num: "01",
+      title: "100% On-Device Video Privacy",
+      description:
+        "All 33-joint pose detection runs inside your browser. Raw workout photos and videos never leave your device or get uploaded to any server.",
+    },
+    {
+      num: "02",
+      title: "Transparent Rule Engine Angles",
+      description:
+        "Instead of opaque black-box scores, GymAI measures exact knee, elbow, and torso angles against biomechanical thresholds for every rep.",
+    },
+    {
+      num: "03",
+      title: "Fast Workout Logging & Auto 1RM",
+      description:
+        "Log exercises, loads, reps, and RPE cleanly in your member profile with automatic Epley 1RM tracking and weekly progression.",
+    },
+    {
+      num: "04",
+      title: "Real Personal Trainer Co-Review",
+      description:
+        "Members without an assigned PT get instant auto-approval; assigned trainers replay 2D skeletons to verify or annotate technique cues.",
+    },
+  ],
+};
 
-const FAQ_ITEMS = [
-  {
-    question: "Video tập luyện của tôi có bị tải lên máy chủ không?",
-    answer:
-      "Không. Việc nhận diện khung xương diễn ra trực tiếp trên trình duyệt của bạn. Hệ thống chỉ lưu tọa độ khớp 2D gọn nhẹ để phân tích và cho huấn luyện viên xem lại.",
-  },
-  {
-    question: "GymAI hiện hỗ trợ phân tích những bài tập nào?",
-    answer:
-      "GymAI tập trung chuyên sâu vào kiểm tra tư thế đứng và 3 bài tập sức mạnh nền tảng: Squat, Bench Press và Deadlift.",
-  },
-  {
-    question: "Nếu tôi chưa có Huấn luyện viên phụ trách thì sao?",
-    answer:
-      "Bạn vẫn sử dụng đầy đủ tính năng chấm lỗi kỹ thuật, ghi nhật ký tập luyện và theo dõi sức mạnh tăng mỗi tuần. Kết quả của bạn sẽ được duyệt tự động ngay lập tức.",
-  },
-  {
-    question: "PT duyệt kết quả phân tích AI như thế nào?",
-    answer:
-      "Khi đã có PT phụ trách, phiên tập sẽ ở trạng thái Chờ PT duyệt. PT xem lại khung xương 2D và chỉ số góc khớp để Xác nhận, Chỉnh sửa hoặc Từ chối kèm ghi chú.",
-  },
-];
+const FAQ_ITEMS_BY_LOCALE: Record<Locale, Array<{ question: string; answer: string }>> = {
+  vi: [
+    {
+      question: "Video tập luyện của tôi có bị tải lên máy chủ không?",
+      answer:
+        "Không. Việc nhận diện khung xương diễn ra trực tiếp trên trình duyệt của bạn. Hệ thống chỉ lưu tọa độ khớp 2D gọn nhẹ để phân tích và cho huấn luyện viên xem lại.",
+    },
+    {
+      question: "GymAI hiện hỗ trợ phân tích những bài tập nào?",
+      answer:
+        "GymAI tập trung chuyên sâu vào kiểm tra tư thế đứng và 3 bài tập sức mạnh nền tảng: Squat, Bench Press và Deadlift.",
+    },
+    {
+      question: "Nếu tôi chưa có Huấn luyện viên phụ trách thì sao?",
+      answer:
+        "Bạn vẫn sử dụng đầy đủ tính năng chấm lỗi kỹ thuật, ghi nhật ký tập luyện và theo dõi sức mạnh tăng mỗi tuần. Kết quả của bạn sẽ được duyệt tự động ngay lập tức.",
+    },
+    {
+      question: "PT duyệt kết quả phân tích AI như thế nào?",
+      answer:
+        "Khi đã có PT phụ trách, phiên tập sẽ ở trạng thái Chờ PT duyệt. PT xem lại khung xương 2D và chỉ số góc khớp để Xác nhận, Chỉnh sửa hoặc Từ chối kèm ghi chú.",
+    },
+  ],
+  en: [
+    {
+      question: "Is my workout video uploaded to the server?",
+      answer:
+        "No. Skeleton extraction runs locally in your browser. Only lightweight 2D joint coordinates are stored for analysis and coach review.",
+    },
+    {
+      question: "Which exercises does GymAI analyze?",
+      answer:
+        "GymAI specializes in standing posture assessment plus the 3 foundational compound lifts: Squat, Bench Press, and Deadlift.",
+    },
+    {
+      question: "What if I do not have an assigned Personal Trainer yet?",
+      answer:
+        "You still get full Rule Engine fault detection, workout logging, and weekly 1RM tracking. Your sessions are automatically approved right away.",
+    },
+    {
+      question: "How does a trainer review AI analysis results?",
+      answer:
+        "When a PT is assigned, sessions enter Pending Review. Your coach replays the 2D skeleton and joint metrics to Approve, Revise, or Reject with feedback.",
+    },
+  ],
+};
 
 export function LandingPage() {
   const { user } = useAuth();
@@ -298,7 +358,7 @@ export function LandingPage() {
               {t.nav.faq}
             </a>
             <Link to="/atlas" onClick={() => setMobileMenuOpen(false)}>
-              Thư viện &amp; Lịch tập
+              {locale === "en" ? "Exercise Atlas" : "Thư viện bài tập"}
             </Link>
             <div className="gymai-mobile-drawer__cta">
               {userHome ? (
@@ -375,7 +435,7 @@ export function LandingPage() {
 
             {/* Modern Animated 4-Column Trust Strip (100% real system facts) */}
             <div className="gymai-hero-cinematic__trust gymai-trust-glide">
-              {TRUST_STATS.map((stat, index) => (
+              {TRUST_STATS_BY_LOCALE[locale].map((stat, index) => (
                 <div
                   key={stat.label}
                   className="gymai-trust-card"
@@ -483,7 +543,7 @@ export function LandingPage() {
             </div>
 
             <div className="gymai-why-grid">
-              {WHY_GYMAI.map((item) => (
+              {WHY_GYMAI_BY_LOCALE[locale].map((item) => (
                 <article key={item.num} className="gymai-why-card">
                   <div className="gymai-why-card__num">{item.num}</div>
                   <h3
@@ -551,7 +611,7 @@ export function LandingPage() {
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {FAQ_ITEMS.map((item, idx) => {
+            {FAQ_ITEMS_BY_LOCALE[locale].map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
                 <div
@@ -626,13 +686,14 @@ export function LandingPage() {
           <div>
             <LogoWordmark size="sm" />
             <p className="gymai-rich-footer__desc">
-              Hệ thống phân tích kỹ thuật tập gym bằng AI trên trình duyệt, đồng hành cùng huấn
-              luyện viên thật.
+              {locale === "en"
+                ? "Browser-native AI gym biomechanics platform paired with real certified Personal Trainers."
+                : "Hệ thống phân tích kỹ thuật tập gym bằng AI trên trình duyệt, đồng hành cùng huấn luyện viên thật."}
             </p>
           </div>
 
           <div>
-            <div className="gymai-rich-footer__heading">Khám phá</div>
+            <div className="gymai-rich-footer__heading">{locale === "en" ? "Explore" : "Khám phá"}</div>
             <ul className="gymai-rich-footer__list">
               <li>
                 <a href="#bai-tap">{t.nav.demo}</a>
@@ -650,7 +711,7 @@ export function LandingPage() {
           </div>
 
           <div>
-            <div className="gymai-rich-footer__heading">Tài khoản</div>
+            <div className="gymai-rich-footer__heading">{locale === "en" ? "Account" : "Tài khoản"}</div>
             <ul className="gymai-rich-footer__list">
               <li>
                 <Link to="/login">{t.auth.login}</Link>
@@ -665,11 +726,17 @@ export function LandingPage() {
           </div>
 
           <div>
-            <div className="gymai-rich-footer__heading">Quyền riêng tư &amp; Liên hệ</div>
+            <div className="gymai-rich-footer__heading">
+              {locale === "en" ? "Privacy & Scope" : "Quyền riêng tư & Phạm vi"}
+            </div>
             <ul className="gymai-rich-footer__list">
-              <li>Xử lý 100% MediaPipe tại thiết bị</li>
-              <li>Không lưu ảnh &amp; video gốc</li>
-              <li>Chỉ mang tính tham khảo tập luyện, không thay thế tư vấn y tế</li>
+              <li>{locale === "en" ? "100% client-side MediaPipe processing" : "Xử lý 100% MediaPipe tại thiết bị"}</li>
+              <li>{locale === "en" ? "Zero raw photos or videos stored" : "Không lưu ảnh & video gốc"}</li>
+              <li>
+                {locale === "en"
+                  ? "Training guidance only, not medical advice"
+                  : "Chỉ mang tính tham khảo tập luyện, không thay thế tư vấn y tế"}
+              </li>
             </ul>
           </div>
         </div>

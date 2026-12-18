@@ -4,8 +4,13 @@ import { act } from "react";
 import { LOCALE_STORAGE_KEY, LanguageToggle, LocaleProvider, useLocale } from "./LocaleContext";
 
 function Probe() {
-  const { locale } = useLocale();
-  return <span data-testid="locale-val">{locale}</span>;
+  const { locale, t } = useLocale();
+  return (
+    <>
+      <span data-testid="locale-val">{locale}</span>
+      <span data-testid="locale-text">{t("Xin chào", "Hello")}</span>
+    </>
+  );
 }
 
 describe("LocaleProvider & LanguageToggle", () => {
@@ -42,7 +47,9 @@ describe("LocaleProvider & LanguageToggle", () => {
     });
 
     const probe = container.querySelector('[data-testid="locale-val"]');
+    const textProbe = container.querySelector('[data-testid="locale-text"]');
     expect(probe?.textContent).toBe("vi");
+    expect(textProbe?.textContent).toBe("Xin chào");
 
     const enBtn = Array.from(container.querySelectorAll("button")).find(
       (b) => b.textContent?.trim() === "EN"
@@ -54,6 +61,7 @@ describe("LocaleProvider & LanguageToggle", () => {
     });
 
     expect(probe?.textContent).toBe("en");
+    expect(textProbe?.textContent).toBe("Hello");
     if (hasStorage) {
       expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("en");
       expect(window.localStorage.getItem("gymai_lang")).toBe("en");

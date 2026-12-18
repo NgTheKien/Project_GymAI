@@ -1,4 +1,5 @@
 import { useEffect, useState, type MouseEvent } from "react";
+import { useLocale } from "../i18n/LocaleContext";
 
 export type ThemeMode = "dark" | "light";
 export const THEME_STORAGE_KEY = "gymai.theme";
@@ -51,6 +52,7 @@ type DocWithViewTransition = Document & {
 };
 
 export function ThemeToggle() {
+  const { t } = useLocale();
   const [theme, setTheme] = useState<ThemeMode>(resolveInitialTheme);
 
   useEffect(() => {
@@ -93,21 +95,25 @@ export function ThemeToggle() {
       applyTheme(next);
     });
 
-    transition.ready.then(() => {
-      document.documentElement.animate(
-        {
-          clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${r}px at ${x}px ${y}px)`,
-          ],
-        },
-        {
-          duration: 520,
-          easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-          pseudoElement: "::view-transition-new(root)",
-        }
-      );
-    });
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${r}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 520,
+            easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          }
+        );
+      })
+      .catch(() => {
+        // Ignore aborted view transitions on rapid toggles or unsupported browsers.
+      });
   };
 
   const isDark = theme === "dark";
@@ -118,8 +124,12 @@ export function ThemeToggle() {
       className="gymai-theme-icon-btn"
       onClick={toggleTheme}
       aria-pressed={!isDark}
-      aria-label={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
-      title={isDark ? "Chế độ sáng" : "Chế độ tối"}
+      aria-label={
+        isDark
+          ? t("Chuyển sang giao diện sáng", "Switch to light mode")
+          : t("Chuyển sang giao diện tối", "Switch to dark mode")
+      }
+      title={isDark ? t("Chế độ sáng", "Light mode") : t("Chế độ tối", "Dark mode")}
     >
       {isDark ? (
         <svg
