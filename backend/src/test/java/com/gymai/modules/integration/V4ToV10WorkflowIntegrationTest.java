@@ -269,6 +269,18 @@ class V4ToV10WorkflowIntegrationTest {
                         .header("Authorization", "Bearer " + trainer2Token))
                 .andExpect(status().isForbidden());
 
+        mockMvc.perform(get("/api/v1/member/pose-sessions/compare-latest")
+                        .header("Authorization", "Bearer " + member1Token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(true))
+                .andExpect(jsonPath("$.data.first.memberId").value(member1Id))
+                .andExpect(jsonPath("$.data.second.memberId").value(member1Id));
+
+        mockMvc.perform(get("/api/v1/member/pose-sessions/compare-latest")
+                        .header("Authorization", "Bearer " + member2Token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(false));
+
         mockMvc.perform(post("/api/v1/pt/blind-consensus")
                         .header("Authorization", "Bearer " + trainer1Token)
                         .contentType(MediaType.APPLICATION_JSON)

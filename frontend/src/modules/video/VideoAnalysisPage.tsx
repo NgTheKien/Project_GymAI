@@ -7,6 +7,7 @@ import { StatusChip } from "../../shared/components/StatusChip";
 import { Toast, type ToastVariant } from "../../shared/components/Toast";
 import { MESSAGES, type MessageCode } from "../../shared/constants/messages";
 import { useLocale } from "../../shared/i18n/LocaleContext";
+import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
 import mediaManifestRaw from "../atlas/gymflowMediaManifest.json";
 import {
   DEFAULT_KB_EXERCISE_CODE,
@@ -18,9 +19,11 @@ import {
 } from "./kbApi";
 import {
   analyzeVideo,
+  getLatestPoseComparison,
   listVideoAnalyses,
   type ExerciseType,
   type FrameKeypoints,
+  type MemberPoseCompareResponse,
   type RepResultItem,
   type VideoAnalysisResult,
 } from "./videoApi";
@@ -119,6 +122,11 @@ export function VideoAnalysisPage() {
 
   const [frames, setFrames] = useState<FrameKeypoints[]>([]);
   const [result, setResult] = useState<VideoAnalysisResult | null>(null);
+  const [resultTab, setResultTab] = useState<"OVERVIEW" | "REPLAY" | "COMPARE">("OVERVIEW");
+  const [compareState, setCompareState] = useState<{
+    available: boolean;
+    data?: MemberPoseCompareResponse;
+  } | null>(null);
   const [selectedRepIndex, setSelectedRepIndex] = useState<number>(1);
   const [extracting, setExtracting] = useState(false);
   const [extractProgress, setExtractProgress] = useState(0);
@@ -208,8 +216,10 @@ export function VideoAnalysisPage() {
       if (res.data) {
         setFrames(res.data.frames && res.data.frames.length > 0 ? res.data.frames : extractedFrames);
         setResult(res.data);
+        setResultTab("OVERVIEW");
         const flagged = res.data.reps.find((r) => r.aiFlagged) ?? res.data.reps[0];
         setSelectedRepIndex(flagged ? flagged.repIndex : 1);
+        void getLatestPoseComparison(res.data.exerciseNameVi ?? res.data.exercise).then(setCompareState);
         setToast({
           message:
             res.data.status === "PENDING_REVIEW"
@@ -293,8 +303,10 @@ export function VideoAnalysisPage() {
     setExerciseCode(item.exerciseCode ?? LEGACY_EXERCISE_CODES[item.exercise]);
     setFrames(item.frames && item.frames.length > 0 ? item.frames : getSampleVideoFrames(item.exercise).frames);
     setResult(item);
+    setResultTab("OVERVIEW");
     setSelectedRepIndex(item.reps[0]?.repIndex ?? 1);
     setToast(null);
+    void getLatestPoseComparison(item.exerciseNameVi ?? item.exercise).then(setCompareState);
   };
 
   const busy = extracting || analyzing;
@@ -527,68 +539,223 @@ export function VideoAnalysisPage() {
             <article className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                 <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-                  {t(`Chi tiết từng lần lặp (${result.repCount} lần)`, `Rep-by-rep breakdown (${result.repCount} reps)`)}
+                  {t(`Kết quả phân tích (${result.repCount} lần lặp)`, `Analysis result (${result.repCount} reps)`)}
                 </h2>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {result.reps.map((rep) => (
-                    <button
-                      key={rep.repIndex}
-                      type="button"
-                      className={`gymai-voice-box__pill ${rep.repIndex === selectedRep?.repIndex ? "gymai-voice-box__pill--active" : ""}`}
-                      onClick={() => setSelectedRepIndex(rep.repIndex)}
-                    >
-                      {t(`Lần ${rep.repIndex}`, `Rep ${rep.repIndex}`)}
-                    </button>
-                  ))}
-                </div>
+                <StatusChip status={result.status} />
               </div>
 
-              {selectedRep && (
-                <div className="gymai-table-wrap">
-                  <table className="gymai-table">
-                    <thead>
-                      <tr>
-                        <th>{t("Lỗi / Tiêu chí", "Fault / Criterion")}</th>
-                        <th>{t("Đo được", "Measured")}</th>
-                        <th>{t("Ngưỡng", "Threshold")}</th>
-                        <th>{t("Cách sửa", "Correction")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(selectedRep.faults ?? []).length === 0 ? (
-                        <tr>
-                          <td colSpan={4} style={{ color: "var(--status-success)" }}>
-                            {selectedRep.summaryVi}
-                          </td>
-                        </tr>
-                      ) : (
-                        (selectedRep.faults ?? []).map((fault) => (
-                          <tr key={fault.errorType}>
-                            <td style={{ fontWeight: 500 }}>{fault.nameVi}</td>
-                            <td className="tabular-nums">{formatMeasure(fault.measuredValue, fault.unit, isEn)}</td>
-                            <td className="tabular-nums">{formatMeasure(fault.thresholdValue, fault.unit, isEn)}</td>
-                            <td>{fault.fixVi ?? "—"}</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {(result.finalFeedback || result.aiFeedback) && (
+              {result.status === "PENDING_REVIEW" && (
                 <div
                   style={{
-                    padding: 16,
+                    padding: "10px 12px",
                     borderRadius: 8,
-                    background: "var(--bg-surface)",
                     border: "1px solid var(--border-subtle)",
-                    fontSize: 14,
-                    lineHeight: 1.55,
+                    background: "var(--bg-surface)",
+                    fontSize: 13,
                     color: "var(--text-secondary)",
                   }}
                 >
-                  {result.finalFeedback || result.aiFeedback}
+                  {t(
+                    "Đang chờ PT xác nhận — bên dưới là kết quả nháp do AI & Rule Engine tính toán.",
+                    "Pending PT confirmation — below is the draft analysis from AI & Rule Engine."
+                  )}
+                </div>
+              )}
+
+              <SegmentedTabs
+                active={resultTab}
+                onChange={setResultTab}
+                tabs={[
+                  { key: "OVERVIEW", label: t("Tổng quan & Điểm rep", "Overview & Reps") },
+                  {
+                    key: "REPLAY",
+                    label: t("Replay rep lỗi", "Faulty Rep Replay"),
+                    badge: result.reps.filter((r) => r.aiFlagged).length || undefined,
+                  },
+                  { key: "COMPARE", label: t("So sánh lần trước", "Compare Previous") },
+                ]}
+              />
+
+              {resultTab === "OVERVIEW" && (
+                <>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {result.reps.map((rep) => (
+                      <button
+                        key={rep.repIndex}
+                        type="button"
+                        className={`gymai-voice-box__pill ${rep.repIndex === selectedRep?.repIndex ? "gymai-voice-box__pill--active" : ""}`}
+                        onClick={() => setSelectedRepIndex(rep.repIndex)}
+                      >
+                        {t(`Lần ${rep.repIndex}`, `Rep ${rep.repIndex}`)}
+                      </button>
+                    ))}
+                  </div>
+
+                  {selectedRep && (
+                    <div className="gymai-table-wrap">
+                      <table className="gymai-table">
+                        <thead>
+                          <tr>
+                            <th>{t("Lỗi / Tiêu chí", "Fault / Criterion")}</th>
+                            <th>{t("Đo được", "Measured")}</th>
+                            <th>{t("Ngưỡng", "Threshold")}</th>
+                            <th>{t("Cách sửa", "Correction")}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(selectedRep.faults ?? []).length === 0 ? (
+                            <tr>
+                              <td colSpan={4} style={{ color: "var(--status-success)" }}>
+                                {selectedRep.summaryVi}
+                              </td>
+                            </tr>
+                          ) : (
+                            (selectedRep.faults ?? []).map((fault) => (
+                              <tr key={fault.errorType}>
+                                <td style={{ fontWeight: 500 }}>{fault.nameVi}</td>
+                                <td className="tabular-nums">{formatMeasure(fault.measuredValue, fault.unit, isEn)}</td>
+                                <td className="tabular-nums">{formatMeasure(fault.thresholdValue, fault.unit, isEn)}</td>
+                                <td>{fault.fixVi ?? "—"}</td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {(result.finalFeedback || result.aiFeedback) && (
+                    <div
+                      style={{
+                        padding: 16,
+                        borderRadius: 8,
+                        background: "var(--bg-surface)",
+                        border: "1px solid var(--border-subtle)",
+                        fontSize: 14,
+                        lineHeight: 1.55,
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      {result.finalFeedback || result.aiFeedback}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {resultTab === "REPLAY" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
+                    {t(
+                      "Chọn nhanh rep có lỗi để kiểm tra khung hình đáy rep (trough) và chỉ số lệch.",
+                      "Jump directly to a flagged rep to inspect its bottom-position frame and fault metrics."
+                    )}
+                  </p>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {result.reps.filter((r) => r.aiFlagged).length === 0 ? (
+                      <div style={{ fontSize: 13, color: "var(--status-success)" }}>
+                        {t("Tất cả các rep đều đạt chuẩn kỹ thuật.", "All reps passed form criteria.")}
+                      </div>
+                    ) : (
+                      result.reps
+                        .filter((r) => r.aiFlagged)
+                        .map((rep) => (
+                          <button
+                            key={rep.repIndex}
+                            type="button"
+                            onClick={() => setSelectedRepIndex(rep.repIndex)}
+                            style={{
+                              textAlign: "left",
+                              padding: "10px 12px",
+                              borderRadius: 8,
+                              border: `1px solid ${rep.repIndex === selectedRep?.repIndex ? "var(--accent-primary)" : "var(--border-subtle)"}`,
+                              background: "var(--bg-surface)",
+                              color: "var(--text-primary)",
+                              cursor: "pointer",
+                            }}
+                          >
+                            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600 }}>
+                              <span>{t(`Rep ${rep.repIndex} cần sửa`, `Rep ${rep.repIndex} flagged`)}</span>
+                              <span className="tabular-nums" style={{ color: "var(--text-muted)" }}>
+                                {t(`Frame #${rep.peakFrameIndex}`, `Frame #${rep.peakFrameIndex}`)}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 4 }}>
+                              {rep.summaryVi}
+                            </div>
+                          </button>
+                        ))
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {resultTab === "COMPARE" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {!compareState?.available || !compareState.data ? (
+                    <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+                      {t(
+                        "Chưa đủ 2 buổi phân tích cho bài tập này để so sánh tiến bộ. Hãy phân tích thêm 1 buổi nữa.",
+                        "At least 2 analyzed sessions for this exercise are needed to compare progress."
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="gymai-table-wrap">
+                        <table className="gymai-table">
+                          <thead>
+                            <tr>
+                              <th>{t("Chỉ số", "Metric")}</th>
+                              <th>{t("Lần trước", "Previous")}</th>
+                              <th>{t("Mới nhất", "Latest")}</th>
+                              <th>{t("Thay đổi", "Delta")}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td style={{ fontWeight: 500 }}>{t("Điểm kỹ thuật", "Form score")}</td>
+                              <td className="tabular-nums">{compareState.data.first.overallScore}/100</td>
+                              <td className="tabular-nums">{compareState.data.second.overallScore}/100</td>
+                              <td className="tabular-nums">
+                                {compareState.data.scoreDelta > 0 ? `+${compareState.data.scoreDelta}` : compareState.data.scoreDelta}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style={{ fontWeight: 500 }}>{t("Tỷ lệ rep lỗi", "Fault rate")}</td>
+                              <td className="tabular-nums">{compareState.data.first.faultRatePct}%</td>
+                              <td className="tabular-nums">{compareState.data.second.faultRatePct}%</td>
+                              <td className="tabular-nums">
+                                {compareState.data.faultRateDelta > 0 ? `+${compareState.data.faultRateDelta}%` : `${compareState.data.faultRateDelta}%`}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style={{ fontWeight: 500 }}>{t("Biên độ góc khớp", "Joint angle range")}</td>
+                              <td className="tabular-nums">
+                                {compareState.data.first.minAngleDeg}°–{compareState.data.first.maxAngleDeg}°
+                              </td>
+                              <td className="tabular-nums">
+                                {compareState.data.second.minAngleDeg}°–{compareState.data.second.maxAngleDeg}°
+                              </td>
+                              <td className="tabular-nums">
+                                {compareState.data.minAngleDelta > 0 ? `+${compareState.data.minAngleDelta}°` : `${compareState.data.minAngleDelta}°`}
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div
+                        style={{
+                          padding: 12,
+                          borderRadius: 8,
+                          background: "var(--bg-surface)",
+                          border: "1px solid var(--border-subtle)",
+                          fontSize: 13,
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {isEn ? compareState.data.summaryEn : compareState.data.summaryVi}
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </article>

@@ -8,4 +8,6 @@ public interface PoseSessionMetricRepository extends JpaRepository<PoseSessionMe
     List<PoseSessionMetric> findTop30ByOrderBySessionDateDescIdDesc();
     List<PoseSessionMetric> findTop30ByMemberIdOrderBySessionDateDescIdDesc(Long memberId);
     List<PoseSessionMetric> findTop30ByMemberIdInOrderBySessionDateDescIdDesc(Collection<Long> memberIds);
+    List<PoseSessionMetric> findTop2ByMemberIdAndExerciseNameIgnoreCaseOrderBySessionDateDescIdDesc(Long memberId, String exerciseName);
+    List<PoseSessionMetric> findTop2ByMemberIdOrderBySessionDateDescIdDesc(Long memberId);
 }

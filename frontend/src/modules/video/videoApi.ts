@@ -91,7 +91,50 @@ export function listVideoAnalyses(): Promise<ApiResponse<VideoAnalysisResult[]>>
   });
 }
 
+export interface PoseSessionSummaryItem {
+  id: number;
+  memberId: number;
+  memberName: string;
+  exerciseName: string;
+  sessionDate: string;
+  minAngleDeg: number;
+  maxAngleDeg: number;
+  repCount: number;
+  faultyReps: number;
+  faultRatePct: number;
+  faultCodes: string | null;
+  overallScore: number;
+  createdAt: string;
+}
+
+export interface MemberPoseCompareResponse {
+  first: PoseSessionSummaryItem;
+  second: PoseSessionSummaryItem;
+  scoreDelta: number;
+  faultRateDelta: number;
+  minAngleDelta: number;
+  maxAngleDelta: number;
+  summaryVi: string;
+  summaryEn: string;
+}
+
+export async function getLatestPoseComparison(
+  exercise?: string
+): Promise<{ available: boolean; data?: MemberPoseCompareResponse }> {
+  try {
+    const qs = exercise ? `?exercise=${encodeURIComponent(exercise)}` : "";
+    const res = await apiRequest<MemberPoseCompareResponse>(
+      `/api/v1/member/pose-sessions/compare-latest${qs}`,
+      { method: "GET" }
+    );
+    return res.data ? { available: true, data: res.data } : { available: false };
+  } catch {
+    return { available: false };
+  }
+}
+
 export const videoApi = {
   analyze: analyzeVideo,
   list: listVideoAnalyses,
+  compareLatest: getLatestPoseComparison,
 };

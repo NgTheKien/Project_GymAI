@@ -98,6 +98,22 @@ public class PoseReviewService {
         return compareSessions(firstId, secondId);
     }
 
+    @Transactional(readOnly = true)
+    public Optional<PoseReviewDtos.PoseCompareResponse> compareLatestForMember(Long memberId, String exerciseName) {
+        if (memberId == null) {
+            return Optional.empty();
+        }
+        List<PoseSessionMetric> rows = (exerciseName != null && !exerciseName.isBlank())
+                ? sessionRepository.findTop2ByMemberIdAndExerciseNameIgnoreCaseOrderBySessionDateDescIdDesc(
+                        memberId, exerciseName.trim())
+                : sessionRepository.findTop2ByMemberIdOrderBySessionDateDescIdDesc(memberId);
+        if (rows.size() < 2) {
+            return Optional.empty();
+        }
+        // rows.get(0) is latest, rows.get(1) is previous
+        return Optional.of(compareSessions(rows.get(1).getId(), rows.get(0).getId()));
+    }
+
     private Set<Long> assignedMemberIds(Long trainerId) {
         Set<Long> ids = new LinkedHashSet<>();
         for (MemberProfile p : memberProfileRepository.findByTrainerId(trainerId)) {

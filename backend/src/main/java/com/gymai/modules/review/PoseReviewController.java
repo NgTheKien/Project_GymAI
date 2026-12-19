@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1/pt")
 public class PoseReviewController {
 
     private final PoseReviewService service;
@@ -23,7 +22,7 @@ public class PoseReviewController {
         this.userResolver = userResolver;
     }
 
-    @GetMapping("/pose-reviews")
+    @GetMapping("/api/v1/pt/pose-reviews")
     public ResponseEntity<?> listSessions(
             Authentication auth,
             @RequestParam(name = "memberId", required = false) Long memberId
@@ -39,7 +38,7 @@ public class PoseReviewController {
         }
     }
 
-    @PostMapping("/pose-reviews")
+    @PostMapping("/api/v1/pt/pose-reviews")
     public ResponseEntity<?> createSession(
             Authentication auth,
             @RequestBody PoseReviewDtos.CreatePoseSessionRequest body
@@ -58,7 +57,7 @@ public class PoseReviewController {
         }
     }
 
-    @GetMapping("/pose-reviews/compare")
+    @GetMapping("/api/v1/pt/pose-reviews/compare")
     public ResponseEntity<?> compareSessions(
             Authentication auth,
             @RequestParam(name = "a") Long firstId,
@@ -77,14 +76,14 @@ public class PoseReviewController {
         }
     }
 
-    @GetMapping("/blind-consensus")
+    @GetMapping("/api/v1/pt/blind-consensus")
     public ResponseEntity<?> getConsensus(Authentication auth) {
         ResponseEntity<?> denied = guardTrainerOrAdmin(auth);
         if (denied != null) return denied;
         return ResponseEntity.ok(Map.of("data", service.getConsensusOverview()));
     }
 
-    @PostMapping("/blind-consensus")
+    @PostMapping("/api/v1/pt/blind-consensus")
     public ResponseEntity<?> submitVote(
             Authentication auth,
             @RequestBody PoseReviewDtos.SubmitBlindVoteRequest body
@@ -98,6 +97,18 @@ public class PoseReviewController {
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
         }
+    }
+
+    @GetMapping("/api/v1/member/pose-sessions/compare-latest")
+    public ResponseEntity<?> compareLatestForMember(
+            Authentication auth,
+            @RequestParam(name = "exercise", required = false) String exercise
+    ) {
+        Long memberId = userResolver.resolveUserId(auth).orElse(null);
+        if (memberId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(service.compareLatestForMember(memberId, exercise)
+                .<Map<String, Object>>map(res -> Map.of("available", true, "data", res))
+                .orElseGet(() -> Map.of("available", false)));
     }
 
     private ResponseEntity<?> guardTrainerOrAdmin(Authentication auth) {

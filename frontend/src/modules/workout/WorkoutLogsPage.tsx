@@ -1,3 +1,6 @@
+import { computeDeloadWeightKg } from "./deloadHelper";
+import { MemberTodayHubCard } from "./MemberTodayHubCard";
+import type { ReadinessStatus } from "../readiness/readinessApi";
 import { MemberTrainingWorkspace } from "./MemberTrainingWorkspace";
 import type { WorkoutTemplateItem } from "../template/workoutTemplateApi";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -228,6 +231,7 @@ export function WorkoutLogsPage() {
   const [filterExercise, setFilterExercise] = useState<"ALL" | WorkoutExerciseCode>("ALL");
   const [deleteTarget, setDeleteTarget] = useState<WorkoutSessionRecord | null>(null);
   const [deleting, setDeleting] = useState<boolean>(false);
+  const [readinessStatus, setReadinessStatus] = useState<ReadinessStatus | null>(null);
 
   const [toast, setToast] = useState<{
     variant: "success" | "error" | "warning" | "info";
@@ -518,11 +522,12 @@ export function WorkoutLogsPage() {
     for (const ex of template.exercises) {
       const code = mapExercise(ex.exerciseName);
       const count = Math.max(1, Math.min(8, ex.targetSets));
+      const adjustedWeight = computeDeloadWeightKg(ex.targetWeightKg, readinessStatus);
       for (let i = 0; i < count; i++) {
         nextRows.push(
           makeRow(
             code,
-            String(ex.targetWeightKg),
+            String(adjustedWeight),
             String(ex.targetReps),
             String(ex.targetRpe ?? 8)
           )
@@ -534,13 +539,39 @@ export function WorkoutLogsPage() {
       setEditingSessionId(null);
       setManualOpen(true);
       setPageTab("LOGS");
+      const deloadSuffix =
+        readinessStatus === "DELOAD"
+          ? isEn
+            ? " (adjusted -12.5% for Deload readiness)"
+            : " (đã tự giảm 12,5% tải theo mức phục hồi Deload)"
+          : "";
       setToast({
         variant: "success",
         message: isEn
-          ? `Applied template "${template.name}" (${nextRows.length} sets) to today's workout.`
-          : `Đã áp dụng giáo án "${template.name}" (${nextRows.length} hiệp) vào buổi tập hôm nay.`,
+          ? `Applied template "${template.name}" (${nextRows.length} sets)${deloadSuffix}.`
+          : `Đã áp dụng giáo án "${template.name}" (${nextRows.length} hiệp)${deloadSuffix}.`,
       });
     }
+  };
+
+  const handleApplyDeloadToDraft = () => {
+    setRows((prev) =>
+      prev.map((r) => {
+        const current = Number(r.weightKg);
+        if (!Number.isFinite(current) || current <= 0) return r;
+        return {
+          ...r,
+          weightKg: String(computeDeloadWeightKg(current, "DELOAD")),
+        };
+      })
+    );
+    setManualOpen(true);
+    setToast({
+      variant: "info",
+      message: isEn
+        ? "Adjusted today's draft sets by -12.5% (rounded to 2.5 kg) for recovery."
+        : "Đã giảm 12,5% mức tạ nháp hôm nay (làm tròn bậc 2,5 kg) để tối ưu phục hồi.",
+    });
   };
 
   return (
@@ -583,6 +614,12 @@ export function WorkoutLogsPage() {
           <MemberTrainingWorkspace onApplyTemplate={handleApplyTemplate} />
         ) : (
         <>
+      <MemberTodayHubCard
+        onReadinessChange={setReadinessStatus}
+        onApplyDeloadToDraft={handleApplyDeloadToDraft}
+        onOpenWorkspace={() => setPageTab("WORKSPACE")}
+      />
+
       {/* Top KPI Summary */}
       <div className="gymai-kpi-grid" style={{ marginBottom: 22 }}>
         <div className="gymai-kpi-card">
