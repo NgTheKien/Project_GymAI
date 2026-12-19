@@ -927,16 +927,23 @@
 .gf-topbar {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 25;
   height: 56px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
   padding: 0 28px;
   border-bottom: 1px solid var(--border-subtle);
   background: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
   backdrop-filter: blur(10px);
+}
+
+.gf-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .gf-topbar__cmdk {
@@ -1180,6 +1187,242 @@
   z-index: 1;
 }
 
+/* 21st.dev Primitives: TopNavbarMenu, BorderBeam, MorphingPageDots, Fernly Stat Strip */
+.gf-topnav {
+  display: none;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (min-width: 1280px) {
+  .gf-topnav {
+    display: flex;
+  }
+}
+
+.gf-topnav__item {
+  position: relative;
+}
+
+.gf-topnav__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.gf-topnav__trigger:hover,
+.gf-topnav__trigger.is-active {
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+}
+
+.gf-topnav__chev {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.gf-topnav__dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 248px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 30;
+}
+
+.gf-topnav__link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.gf-topnav__link:hover,
+.gf-topnav__link.is-active {
+  background: var(--bg-elevated);
+}
+
+.gf-topnav__link-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.gf-topnav__link.is-active .gf-topnav__link-title {
+  color: var(--brand-pine);
+}
+
+.gf-topnav__link-desc {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+@keyframes gf-beam-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.gf-border-beam {
+  position: relative;
+  border-radius: var(--gf-beam-radius, 12px);
+  padding: 1px;
+  overflow: hidden;
+}
+
+.gf-border-beam__track {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%) rotate(0deg);
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 290deg,
+    var(--brand-pine) 335deg,
+    transparent 360deg
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gf-border-beam--active .gf-border-beam__track {
+  opacity: 0.72;
+  animation: gf-beam-spin 7s linear infinite;
+}
+
+.gf-border-beam__inner {
+  position: relative;
+  z-index: 1;
+  border-radius: calc(var(--gf-beam-radius, 12px) - 1px);
+  background: var(--bg-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-border-beam--active .gf-border-beam__track {
+    animation: none;
+    opacity: 0.25;
+  }
+}
+
+.gf-page-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.gf-page-dots__nav {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.gf-page-dots__nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.gf-page-dots__list {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gf-page-dots__btn {
+  padding: 6px 2px;
+  min-height: 24px;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.gf-page-dots__dot {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background-color 180ms ease;
+}
+
+.gf-page-dots__dot.is-active {
+  background: var(--brand-pine);
+}
+
+.gf-fernly-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.gf-fernly-strip > .gymai-kpi-card,
+.gf-fernly-strip > .gf-stat-tile,
+.gf-fernly-strip > div {
+  border-radius: 0;
+  border: none;
+  border-right: 1px solid var(--border-subtle);
+  background: transparent;
+}
+
+.gf-fernly-strip > :last-child {
+  border-right: none;
+}
+
+@media (max-width: 900px) {
+  .gf-fernly-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gf-fernly-strip > div {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+}
+
 /* Round 4: Loading Skeleton Shimmer (#ECEAE5 Light / #1A1A1A Dark) */
 @keyframes gymai-shimmer {
   0% {
@@ -1374,87 +1617,48 @@ body {
   animation: gymai-wire-pulse 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-.gymai-orbit-stage {
-  display: none;
-  position: relative;
-  height: 316px;
-  padding-bottom: 12px;
-  perspective: 1120px;
-  overflow: hidden;
-  align-items: center;
-  justify-content: center;
-  user-select: none;
-}
-
-@media (min-width: 768px) {
-  .gymai-orbit-stage {
-    display: flex;
-  }
-}
-
-.gymai-orbit-ring {
-  position: relative;
-  width: 224px;
-  height: 184px;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-.gymai-orbit-card {
-  position: absolute;
-  inset: 0;
-  border-radius: 14px;
-  border: 1px solid var(--border-strong);
+/* Forge Interactive Training-Kit Board */
+.gymai-forge-board {
+  border-radius: 16px;
+  border: 1px solid var(--border-hairline);
   background: var(--bg-surface);
-  color: var(--ink-primary);
   padding: 16px;
+}
+
+.gymai-forge-tile {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  backface-visibility: visible;
-  transition: opacity 260ms ease, filter 260ms ease, border-color 200ms ease;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  padding: 11px;
+  cursor: pointer;
+  min-width: 0;
+  transition: opacity 180ms ease-out, border-color 180ms ease-out, transform 180ms ease-out, background-color 180ms ease-out;
 }
 
-.gymai-orbit-card.is-back {
-  opacity: 0.36;
-  filter: blur(1px);
+.gymai-forge-tile:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
 }
 
-.gymai-orbit-card:hover {
+.gymai-forge-tile.is-selected {
   border-color: var(--brand-pine);
+  background: color-mix(in srgb, var(--brand-pine-soft) 40%, var(--bg-surface));
 }
 
-:root[data-theme="dark"] .gymai-orbit-card:hover {
+:root[data-theme="dark"] .gymai-forge-tile.is-selected {
   border-color: var(--brand-volt);
+  background: rgba(184, 242, 44, 0.06);
 }
 
-.gymai-orbit-strip {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 6px;
+.gymai-forge-tile.is-dimmed {
+  opacity: 0.36;
 }
 
-@media (min-width: 768px) {
-  .gymai-orbit-strip {
-    display: none;
-  }
-}
-
-.gymai-orbit-strip__card {
-  flex: 0 0 232px;
-  scroll-snap-align: start;
-  border-radius: 14px;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-surface);
-  color: var(--ink-primary);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 156px;
+.gymai-forge-tile.is-dimmed:hover {
+  opacity: 0.72;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1462,5 +1666,11 @@ body {
   .gymai-voice-bar.is-active,
   .gymai-wire-pulse {
     animation: none;
+  }
+  .gymai-forge-tile {
+    transition: opacity 120ms ease, border-color 120ms ease;
+  }
+  .gymai-forge-tile:hover {
+    transform: none;
   }
 }

@@ -1,12 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../shared/i18n/LocaleContext";
 import { CircularStampBadge, VoiceWaveIndicator } from "../../shared/ui/MotionPrimitives";
-import { GymOrbitShowcase } from "./GymOrbitShowcase";
+import { ForgeTrainingKitSection } from "./ForgeTrainingKitSection";
 import { LegalPolicyPage } from "./LegalPolicyPage";
 
-describe("OrbitHero Motion & Legal Policy Pages", () => {
+vi.mock("./AuthContext", () => ({
+  useAuth: () => ({ user: null, token: null, loading: false }),
+}));
+
+describe("Forge Training Kit, Motion & Legal Policy Pages", () => {
   it("renders CircularStampBadge and VoiceWaveIndicator cleanly", () => {
     const html = renderToStaticMarkup(
       <div>
@@ -18,17 +22,21 @@ describe("OrbitHero Motion & Legal Policy Pages", () => {
     expect(html).toContain("gymai-voice-bar is-active");
   });
 
-  it("renders all 8 capability cards in GymOrbitShowcase", () => {
+  it("renders ForgeTrainingKitSection with all 5 session presets and 8 kit items", () => {
     const html = renderToStaticMarkup(
       <LocaleProvider>
-        <GymOrbitShowcase />
+        <MemoryRouter>
+          <ForgeTrainingKitSection />
+        </MemoryRouter>
       </LocaleProvider>
     );
-    expect(html).toContain("88°");
-    expect(html).toContain("55°");
-    expect(html).toContain("18°");
-    expect(html).toContain("1RM");
-    expect(html).toContain("BR-02");
+    expect(html).toContain("Ngày Chân · Squat");
+    expect(html).toContain("Ngày Đẩy · Bench");
+    expect(html).toContain("Ngày Kéo · Deadlift");
+    expect(html).toContain("Buổi đầu tiên");
+    expect(html).toContain("Thanh đòn &amp; Giá Squat");
+    expect(html).toContain("0 video lên server");
+    expect(html).toContain("PT duyệt khung xương");
   });
 
   it("renders LegalPolicyPage privacy (BR-02) and terms tabs", () => {

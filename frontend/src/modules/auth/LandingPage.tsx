@@ -8,7 +8,7 @@ import { BlurReveal, CircularStampBadge } from "../../shared/ui/MotionPrimitives
 import { InlineLogChips } from "../workout/InlineLogChips";
 import { useAuth } from "./AuthContext";
 import { EquipmentAtlasSection } from "./EquipmentAtlasSection";
-import { GymOrbitShowcase } from "./GymOrbitShowcase";
+import { ForgeTrainingKitSection } from "./ForgeTrainingKitSection";
 import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
 import { getHomeRouteForRole } from "./roleRoutes";
 
@@ -333,8 +333,8 @@ export function LandingPage() {
           <InteractiveBiomechanicsLab />
         </section>
 
-        {/* Beat 2B — 3D Cylindrical Orbit Stack Showcase */}
-        <GymOrbitShowcase />
+        {/* Beat 2B — Forge Interactive Training-Kit Builder */}
+        <ForgeTrainingKitSection />
 
         {/* Beat 3 — Pentagram 2-Column Equipment Directory */}
         <EquipmentAtlasSection />
