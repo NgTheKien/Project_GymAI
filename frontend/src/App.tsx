@@ -7,10 +7,16 @@ import { LandingPage } from "./modules/auth/LandingPage";
 import { LoginPage } from "./modules/auth/LoginPage";
 import { RegisterPage } from "./modules/auth/RegisterPage";
 import { getHomeRouteForRole } from "./modules/auth/roleRoutes";
+import { AppErrorBoundary } from "./shared/components/AppErrorBoundary";
 import { FloatingCoachChat } from "./shared/components/FloatingCoachChat";
 import { ModernMotionEffects } from "./shared/components/ModernMotionEffects";
+import { NotFoundPage } from "./shared/components/NotFoundPage";
 import { LocaleProvider } from "./shared/i18n/LocaleContext";
+import { LoadingSkeleton } from "./shared/ui/GymFlowPrimitives";
 
+const OnboardingFlow = lazy(() =>
+  import("./modules/auth/OnboardingFlow").then((m) => ({ default: m.OnboardingFlow }))
+);
 const TrainingAtlasPage = lazy(() =>
   import("./modules/atlas/TrainingAtlasPage").then((m) => ({ default: m.TrainingAtlasPage }))
 );
@@ -62,9 +68,19 @@ const AdminKbPage = lazy(() =>
 
 function RouteLoadingFallback() {
   return (
-    <div className="gymai-route-loader" role="status" aria-live="polite">
-      <span className="gymai-route-loader__spinner" aria-hidden="true" />
-      <span>Đang tải giao diện...</span>
+    <div
+      className="w-full mx-auto px-6 py-10 flex flex-col gap-4"
+      style={{ maxWidth: 1120 }}
+      role="status"
+      aria-live="polite"
+    >
+      <LoadingSkeleton variant="row" height={38} />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <LoadingSkeleton variant="card" height={120} />
+        <LoadingSkeleton variant="card" height={120} />
+        <LoadingSkeleton variant="card" height={120} />
+      </div>
+      <LoadingSkeleton variant="chart" height={240} />
     </div>
   );
 }
@@ -106,12 +122,14 @@ export function App() {
           <BrowserRouter>
         <ModernMotionEffects />
         <FloatingCoachChat />
+        <AppErrorBoundary>
         <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/atlas" element={<TrainingAtlasPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/onboarding" element={<OnboardingFlow />} />
 
           <Route
             path="/member/profile"
@@ -238,9 +256,10 @@ export function App() {
             }
           />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </Suspense>
+        </AppErrorBoundary>
         </BrowserRouter>
       </AuthProvider>
       </LocaleProvider>

@@ -103,9 +103,9 @@ export function RegisterPage() {
         email: email.trim(),
         password,
       });
-      navigate("/login", {
+      navigate("/onboarding", {
         replace: true,
-        state: { registeredEmail: email.trim() },
+        state: { registeredEmail: email.trim(), justRegistered: true },
       });
     } catch (err) {
       if (err instanceof ApiError) {

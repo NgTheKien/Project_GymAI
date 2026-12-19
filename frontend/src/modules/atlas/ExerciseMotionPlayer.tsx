@@ -160,17 +160,12 @@ export function ExerciseMotionPlayer({ exercise, compact = false }: ExerciseMoti
   if (compact) {
     return (
       <div
+        className="w-full aspect-[16/10] overflow-hidden relative"
         style={{
-          position: "relative",
-          height: 152,
           borderRadius: 10,
-          overflow: "hidden",
-          background: "linear-gradient(145deg, #0b0c0e 0%, #16181d 100%)",
-          border: "1px solid var(--border-subtle)",
+          background: "var(--bg-subtle)",
+          border: "1px solid var(--border-hairline)",
           marginBottom: 10,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
         }}
       >
         {activeVisualSrc ? (
@@ -178,17 +173,17 @@ export function ExerciseMotionPlayer({ exercise, compact = false }: ExerciseMoti
             src={activeVisualSrc}
             alt={exercise.name}
             onError={() => setImgError(true)}
+            className="w-full h-full object-cover block"
             style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
               objectPosition: "center 20%",
             }}
           />
         ) : (
-          <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
-            {exercise.englishName}
-          </span>
+          <div className="w-full h-full flex items-center justify-center">
+            <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
+              {exercise.englishName}
+            </span>
+          </div>
         )}
 
         <span
@@ -198,9 +193,9 @@ export function ExerciseMotionPlayer({ exercise, compact = false }: ExerciseMoti
             right: 8,
             padding: "4px 9px",
             borderRadius: 999,
-            background: "rgba(11, 12, 14, 0.86)",
-            border: "1px solid rgba(255, 90, 31, 0.48)",
-            color: "#ff8a5b",
+            background: "rgba(18, 18, 18, 0.88)",
+            border: "1px solid rgba(184, 242, 44, 0.42)",
+            color: "#B8F22C",
             fontSize: 11,
             fontWeight: 600,
           }}

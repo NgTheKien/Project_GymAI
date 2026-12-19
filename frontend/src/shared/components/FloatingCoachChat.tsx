@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import { apiRequest } from "../api/httpClient";
-import { useLocale } from "../i18n/LocaleContext";
+import { useLocale, type Locale } from "../i18n/LocaleContext";
 import { Button } from "./Button";
 
 interface ChatTurn {
@@ -9,35 +10,79 @@ interface ChatTurn {
   text: string;
 }
 
-const QUICK_QUESTIONS = {
-  vi: [
-    "Tuần này tôi tập thế nào?",
-    "Lỗi Squat gần nhất của tôi là gì?",
-    "1RM Epley và cảnh báo hiện tại?",
-  ],
-  en: [
-    "How was my training this week?",
-    "What was my latest Squat fault?",
-    "Current Epley 1RM & alerts?",
-  ],
-} as const;
+function getContextualPrompts(pathname: string, locale: Locale): string[] {
+  const isEn = locale === "en";
+  if (pathname.startsWith("/atlas")) {
+    return isEn
+      ? [
+          "How to set up camera for Squat?",
+          "Bench Press elbow angle target?",
+          "Deadlift bar path cue?",
+        ]
+      : [
+          "Cách đặt máy quay Squat?",
+          "Góc khuỷu tay Bench Press chuẩn?",
+          "Lưu ý đường đòn Deadlift?",
+        ];
+  }
+  if (pathname.startsWith("/app/logs")) {
+    return isEn
+      ? [
+          "Example natural-language workout log",
+          "How is Epley 1RM calculated?",
+          "When should I take a deload?",
+        ]
+      : [
+          "Ví dụ ghi nhật ký tiếng Việt",
+          "Công thức tính 1RM Epley?",
+          "Khi nào nên giảm tải (deload)?",
+        ];
+  }
+  if (pathname === "/") {
+    return isEn
+      ? [
+          "Does GymAI upload raw video to the server?",
+          "Which 3 lifts are scored in detail?",
+          "How does PT verification work?",
+        ]
+      : [
+          "GymAI có tải video gốc lên server không?",
+          "GymAI chấm chi tiết 3 bài nào?",
+          "Quy trình PT duyệt kỹ thuật ra sao?",
+        ];
+  }
+  return isEn
+    ? [
+        "How was my training this week?",
+        "What was my latest Squat fault?",
+        "Current Epley 1RM & alerts?",
+      ]
+    : [
+        "Tuần này tôi tập thế nào?",
+        "Lỗi Squat gần nhất của tôi là gì?",
+        "1RM Epley và cảnh báo hiện tại?",
+      ];
+}
 
 export function FloatingCoachChat() {
   const { pathname } = useLocation();
   const { locale, t } = useLocale();
+  const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
 
-  if (pathname === "/login" || pathname === "/register") {
+  if (pathname === "/login" || pathname === "/register" || pathname === "/onboarding") {
     return null;
   }
 
   const welcomeText = t(
-    "Chào bạn. Hãy hỏi về lịch tập, chỉ số 1RM, lỗi từng rep hoặc cảnh báo tiến độ.",
-    "Hi there. Ask about your workout schedule, Epley 1RM, rep faults, or progress alerts."
+    "Chào bạn. Hãy hỏi về lịch tập, chỉ số 1RM, lỗi từng rep hoặc cách đặt góc quay.",
+    "Hi there. Ask about your workout schedule, Epley 1RM, rep faults, or camera setup."
   );
+
+  const quickPrompts = getContextualPrompts(pathname, locale);
 
   const sendQuestion = async (raw: string) => {
     const q = raw.trim();
@@ -54,7 +99,12 @@ export function FloatingCoachChat() {
         ...prev,
         {
           role: "assistant",
-          text: res.data?.answer || t("Chưa có dữ liệu phản hồi cho câu hỏi này.", "No response data for this question yet."),
+          text:
+            res.data?.answer ||
+            t(
+              "Chưa có dữ liệu phản hồi cho câu hỏi này.",
+              "No response data for this question yet."
+            ),
         },
       ]);
     } catch {
@@ -80,160 +130,211 @@ export function FloatingCoachChat() {
 
   return (
     <>
-      {open && (
-        <section
-          className="gymai-coach-window"
-          aria-label={t("Cửa sổ Trợ lý GymAI", "GymAI Assistant Window")}
-          style={{
-            position: "fixed",
-            right: 24,
-            bottom: 84,
-            width: "min(380px, calc(100vw - 32px))",
-            maxHeight: 460,
-            borderRadius: 12,
-            background: "var(--bg-card)",
-            border: "1px solid var(--border-subtle)",
-            boxShadow: "var(--shadow-elevated)",
-            zIndex: 950,
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-          }}
-        >
-          <header
+      <AnimatePresence>
+        {open && (
+          <motion.section
+            key="gymai-coach-popover"
+            className="gymai-coach-window"
+            aria-label={t("Cửa sổ Trợ lý GymAI", "GymAI Assistant Window")}
+            initial={reduced ? false : { opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduced ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             style={{
-              padding: "12px 16px",
-              borderBottom: "1px solid var(--border-subtle)",
+              position: "fixed",
+              right: 24,
+              bottom: 84,
+              width: "min(390px, calc(100vw - 24px))",
+              maxHeight: 480,
+              borderRadius: 16,
               background: "var(--bg-surface)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 8,
-            }}
-          >
-            <span style={{ fontSize: 14, fontWeight: 600 }}>{t("Trợ lý GymAI", "GymAI Assistant")}</span>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label={t("Đóng khung chat", "Close chat")}
-              style={{
-                background: "transparent",
-                border: "1px solid var(--border-subtle)",
-                borderRadius: 8,
-                color: "var(--text-secondary)",
-                padding: "4px 10px",
-                fontSize: 13,
-                cursor: "pointer",
-              }}
-            >
-              {t("Đóng", "Close")}
-            </button>
-          </header>
-
-          <div
-            style={{
-              padding: 16,
-              overflowY: "auto",
+              border: "1px solid var(--border-hairline)",
+              boxShadow: "0 8px 28px rgba(20, 20, 19, 0.12)",
+              zIndex: 950,
               display: "flex",
               flexDirection: "column",
-              gap: 10,
-              flex: 1,
+              overflow: "hidden",
             }}
           >
-            <div
+            <header
               style={{
-                padding: "10px 12px",
-                borderRadius: 8,
-                fontSize: 14,
-                lineHeight: 1.5,
+                padding: "12px 16px",
+                borderBottom: "1px solid var(--border-hairline)",
                 background: "var(--bg-surface)",
-                border: "1px solid var(--border-subtle)",
-                color: "var(--text-primary)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
               }}
             >
-              {welcomeText}
-            </div>
-            {turns.map((turn, idx) => (
-              <div
-                key={idx}
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "9999px",
+                    background: "var(--brand-pine)",
+                  }}
+                />
+                <span style={{ fontSize: 14, fontWeight: 600, color: "var(--ink-primary)" }}>
+                  {t("Trợ lý GymAI", "GymAI Assistant")}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label={t("Đóng khung chat", "Close chat")}
                 style={{
-                  padding: "10px 12px",
+                  background: "transparent",
+                  border: "1px solid var(--border-hairline)",
                   borderRadius: 8,
-                  fontSize: 14,
-                  lineHeight: 1.5,
-                  background: turn.role === "user" ? "var(--bg-demo-box)" : "var(--bg-surface)",
-                  border: "1px solid var(--border-subtle)",
-                  color: "var(--text-primary)",
+                  color: "var(--ink-secondary)",
+                  padding: "4px 10px",
+                  fontSize: 12.5,
+                  fontWeight: 500,
+                  cursor: "pointer",
                 }}
               >
-                {turn.text}
-              </div>
-            ))}
-          </div>
-
-          <div
-            style={{
-              padding: "8px 16px",
-              borderTop: "1px solid var(--border-row)",
-              display: "flex",
-              gap: 6,
-              flexWrap: "wrap",
-              background: "var(--bg-surface)",
-            }}
-          >
-            {QUICK_QUESTIONS[locale].map((item) => (
-              <button
-                key={item}
-                type="button"
-                className="gymai-voice-box__pill"
-                style={{ fontSize: 12 }}
-                onClick={() => void sendQuestion(item)}
-              >
-                {item}
+                {t("Đóng", "Close")}
               </button>
-            ))}
-          </div>
+            </header>
 
-          <form
-            onSubmit={handleSubmit}
-            style={{
-              padding: 12,
-              borderTop: "1px solid var(--border-subtle)",
-              display: "flex",
-              gap: 8,
-              background: "var(--bg-card)",
-            }}
-          >
-            <input
-              type="text"
-              className="gymai-input"
-              placeholder={t("Nhập câu hỏi...", "Ask a question...")}
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-            />
-            <Button type="submit" variant="primary" size="sm" loading={loading}>
-              {t("Gửi", "Send")}
-            </Button>
-          </form>
-        </section>
-      )}
+            <div
+              style={{
+                padding: 16,
+                overflowY: "auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+                flex: 1,
+                background: "var(--bg-surface)",
+              }}
+            >
+              <div
+                style={{
+                  padding: "10px 12px",
+                  borderRadius: 10,
+                  fontSize: 13.5,
+                  lineHeight: 1.55,
+                  background: "var(--bg-canvas)",
+                  border: "1px solid var(--border-hairline)",
+                  color: "var(--ink-primary)",
+                }}
+              >
+                {welcomeText}
+              </div>
+
+              {turns.map((turn, idx) => {
+                const isUser = turn.role === "user";
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      alignSelf: isUser ? "flex-end" : "flex-start",
+                      maxWidth: "88%",
+                      padding: "9px 12px",
+                      borderRadius: 10,
+                      fontSize: 13.5,
+                      lineHeight: 1.5,
+                      background: isUser ? "var(--btn-primary)" : "var(--bg-canvas)",
+                      border: isUser ? "none" : "1px solid var(--border-hairline)",
+                      color: isUser ? "var(--btn-primary-ink)" : "var(--ink-primary)",
+                    }}
+                  >
+                    {turn.text}
+                  </div>
+                );
+              })}
+
+              {loading && (
+                <div
+                  className="inline-flex items-center gap-1.5 self-start rounded-lg border px-3 py-2 text-xs"
+                  style={{
+                    background: "var(--bg-canvas)",
+                    borderColor: "var(--border-hairline)",
+                    color: "var(--ink-muted)",
+                  }}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span aria-hidden="true">•••</span>
+                  <span>{t("Đang trả lời...", "Thinking...")}</span>
+                </div>
+              )}
+            </div>
+
+            <div
+              style={{
+                padding: "8px 14px",
+                borderTop: "1px solid var(--border-hairline)",
+                display: "flex",
+                gap: 6,
+                flexWrap: "wrap",
+                background: "var(--bg-surface)",
+              }}
+            >
+              {quickPrompts.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => void sendQuestion(item)}
+                  className="rounded-full border px-2.5 py-1 text-xs font-medium cursor-pointer text-left"
+                  style={{
+                    background: "var(--bg-canvas)",
+                    borderColor: "var(--border-hairline)",
+                    color: "var(--ink-secondary)",
+                    transition: "border-color var(--ease-ui), color var(--ease-ui)",
+                  }}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+
+            <form
+              onSubmit={handleSubmit}
+              style={{
+                padding: 12,
+                borderTop: "1px solid var(--border-hairline)",
+                display: "flex",
+                gap: 8,
+                background: "var(--bg-surface)",
+              }}
+            >
+              <input
+                type="text"
+                className="gymai-input"
+                placeholder={t("Nhập câu hỏi...", "Ask a question...")}
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+              />
+              <Button type="submit" variant="primary" size="sm" loading={loading}>
+                {t("Gửi", "Send")}
+              </Button>
+            </form>
+          </motion.section>
+        )}
+      </AnimatePresence>
 
       <button
         type="button"
+        data-volt-btn="true"
         className="gymai-coach-fab"
         onClick={() => setOpen((prev) => !prev)}
         aria-label={t("Mở Trợ lý GymAI", "Open GymAI Assistant")}
+        aria-expanded={open}
         style={{
           position: "fixed",
           right: 20,
           bottom: 20,
-          width: 44,
-          height: 44,
+          width: 48,
+          height: 48,
           borderRadius: "9999px",
           border: "1px solid var(--border-strong)",
           background: "var(--btn-primary)",
           color: "var(--btn-primary-ink)",
-          boxShadow: "var(--shadow-elevated)",
+          boxShadow: "0 6px 20px rgba(20, 20, 19, 0.16)",
           zIndex: 960,
           cursor: "pointer",
           display: "flex",

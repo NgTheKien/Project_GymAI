@@ -3,10 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
-import { CommandPalette } from "../../shared/components/CommandPalette";
+import { CommandPalette, normalizeViSearch } from "../../shared/components/CommandPalette";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { Toast } from "../../shared/components/Toast";
+import { LanguageToggle, useLocale } from "../../shared/i18n/LocaleContext";
+import { EmptyState } from "../../shared/ui/GymFlowPrimitives";
+import { GlidePillTabs } from "../../shared/ui/MotionPrimitives";
 import { useAuth } from "../auth/AuthContext";
 import fullCatalogRaw from "./gymflowFullCatalog.json";
 import extrasRaw from "./gymflowAtlasExtras.json";
@@ -90,6 +93,7 @@ const REGION_GROUPS: Array<{ id: MuscleRegionCategory; title: string }> = [
 ];
 
 export function TrainingAtlasPage() {
+  const { t } = useLocale();
   const [detailExercise, setDetailExercise] = useState<AtlasExerciseDetailItem | null>(null);
   const [selectedDayPattern, setSelectedDayPattern] = useState<"T2-T4-T6" | "T3-T5-T7" | "ALL">("T2-T4-T6");
   const { user } = useAuth();
@@ -152,13 +156,14 @@ export function TrainingAtlasPage() {
         return false;
       }
       if (q) {
-        const mName = getMuscleGroupMeta(ex.primaryMuscle).name.toLowerCase();
-        const eqNames = ex.equipment.map((id) => getEquipmentMeta(id).name.toLowerCase()).join(" ");
+        const nq = normalizeViSearch(q);
+        const mName = normalizeViSearch(getMuscleGroupMeta(ex.primaryMuscle).name);
+        const eqNames = normalizeViSearch(ex.equipment.map((id) => getEquipmentMeta(id).name).join(" "));
         return (
-          ex.name.toLowerCase().includes(q) ||
-          ex.englishName.toLowerCase().includes(q) ||
-          mName.includes(q) ||
-          eqNames.includes(q)
+          normalizeViSearch(ex.name).includes(nq) ||
+          normalizeViSearch(ex.englishName).includes(nq) ||
+          mName.includes(nq) ||
+          eqNames.includes(nq)
         );
       }
       return true;
@@ -282,7 +287,7 @@ export function TrainingAtlasPage() {
           <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 8 }}>
             {ex.englishName}
           </div>
-          <p className="gymai-atlas-card__desc">{ex.summary}</p>
+          <p className="gymai-atlas-card__desc line-clamp-2">{ex.summary}</p>
         </div>
 
         <div
@@ -290,8 +295,8 @@ export function TrainingAtlasPage() {
           style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
         >
           <span>{ex.equipment.map((id) => getEquipmentMeta(id).name).join(", ")}</span>
-          <span style={{ color: "var(--brand-orange-light)", fontWeight: 600, whiteSpace: "nowrap" }}>
-            Chi tiết →
+          <span style={{ color: "var(--brand-pine)", fontWeight: 600, whiteSpace: "nowrap" }}>
+            {t("Chi tiết →", "Details →")}
           </span>
         </div>
       </article>
@@ -306,7 +311,7 @@ export function TrainingAtlasPage() {
         </div>
       )}
 
-      {/* Sub-navigation bar matching GymATLAS 6 sections */}
+      {/* Sub-navigation bar matching Carbon & Volt Lab GlidePillTabs */}
       <div
         style={{
           display: "flex",
@@ -317,31 +322,20 @@ export function TrainingAtlasPage() {
           marginBottom: 22,
         }}
       >
-        <div className="gymai-segmented" role="tablist" aria-label="Chuyên mục GymATLAS">
-          {(
-            [
-              { id: "HOME", label: "Tổng quan" },
-              { id: "EXERCISES", label: `Thư viện bài tập (${ATLAS_EXERCISES.length})` },
-              { id: "MUSCLES", label: `Nhóm cơ (${MUSCLE_GROUPS.length})` },
-              { id: "EQUIPMENT", label: `Dụng cụ (${EQUIPMENT_LIST.length})` },
-              { id: "GUIDES", label: `Hướng dẫn (${TRAINING_GUIDES.length})` },
-              { id: "SCHEDULES", label: `Lịch tập (${schedule.A.length + schedule.B.length})` },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              className={`gymai-segmented__btn ${
-                activeTab === tab.id ? "gymai-segmented__btn--active" : ""
-              }`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <GlidePillTabs
+          ariaLabel={t("Chuyên mục GymATLAS", "GymATLAS sections")}
+          active={activeTab}
+          onChange={setActiveTab}
+          darkSurface={false}
+          options={[
+            { id: "HOME", label: t("Tổng quan", "Overview") },
+            { id: "EXERCISES", label: t(`Thư viện (${ATLAS_EXERCISES.length})`, `Exercises (${ATLAS_EXERCISES.length})`) },
+            { id: "MUSCLES", label: t(`Nhóm cơ (${MUSCLE_GROUPS.length})`, `Muscles (${MUSCLE_GROUPS.length})`) },
+            { id: "EQUIPMENT", label: t(`Dụng cụ (${EQUIPMENT_LIST.length})`, `Equipment (${EQUIPMENT_LIST.length})`) },
+            { id: "GUIDES", label: t(`Hướng dẫn (${TRAINING_GUIDES.length})`, `Guides (${TRAINING_GUIDES.length})`) },
+            { id: "SCHEDULES", label: t(`Lịch tập (${schedule.A.length + schedule.B.length})`, `Schedules (${schedule.A.length + schedule.B.length})`) },
+          ]}
+        />
       </div>
 
       {/* ====================================================================
@@ -356,7 +350,7 @@ export function TrainingAtlasPage() {
                 fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
-                color: "var(--brand-orange)",
+                color: "var(--brand-pine)",
                 marginBottom: 8,
               }}
             >
@@ -585,9 +579,21 @@ export function TrainingAtlasPage() {
             </div>
           </div>
 
-          <div className="gymai-atlas-grid" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
-            {filteredExercises.map(renderExerciseCard)}
-          </div>
+          {filteredExercises.length === 0 ? (
+            <EmptyState
+              title={t("Không tìm thấy bài tập phù hợp", "No matching exercises found")}
+              description={t(
+                "Thử đổi từ khóa tiếng Việt không dấu, tên tiếng Anh hoặc xóa bộ lọc hiện tại.",
+                "Try another Vietnamese/English keyword or reset active filters."
+              )}
+              actionLabel={t("Xóa bộ lọc", "Reset filters")}
+              onAction={resetFilters}
+            />
+          ) : (
+            <div className="gymai-atlas-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
+              {filteredExercises.map(renderExerciseCard)}
+            </div>
+          )}
         </div>
       )}
 
@@ -1079,24 +1085,50 @@ export function TrainingAtlasPage() {
               </div>
             )}
 
-            <div style={{ marginBottom: 14 }}>
-              <strong style={{ display: "block", fontSize: 13, color: "var(--status-success)", marginBottom: 8 }}>
-                Các bước thực hiện chuẩn kỹ thuật
-              </strong>
-              <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 6 }}>
-                {selectedExercise.steps.map((s, i) => (
-                  <li key={i} style={{ fontSize: 13.5, lineHeight: 1.55 }}>{s}</li>
-                ))}
-              </ol>
-            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+              <div
+                className="rounded-xl border p-4"
+                style={{
+                  background: "var(--bg-canvas)",
+                  borderColor: "var(--border-hairline)",
+                }}
+              >
+                <strong style={{ display: "block", fontSize: 13, color: "var(--brand-pine)", marginBottom: 8 }}>
+                  {t("1. Hướng dẫn kỹ thuật & góc đặt máy chuẩn", "1. Technique steps & camera setup")}
+                </strong>
+                {selectedExercise.coreAiExercise && (
+                  <p style={{ margin: "0 0 8px", fontSize: 12, color: "var(--ink-secondary)" }}>
+                    {t("Góc quay khuyên dùng:", "Recommended angle:")}{" "}
+                    <strong>
+                      {selectedExercise.coreAiExercise === "SQUAT"
+                        ? "FRONT / SIDE 90°"
+                        : "SIDE 90°"}
+                    </strong>
+                  </p>
+                )}
+                <ol style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
+                  {selectedExercise.steps.map((s, i) => (
+                    <li key={i} style={{ fontSize: 13.5, lineHeight: 1.55 }}>{s}</li>
+                  ))}
+                </ol>
+              </div>
 
-            <div className="gymai-auth-notice" style={{ marginBottom: 18 }}>
-              <strong style={{ color: "var(--brand-orange-light)" }}>Lỗi thường gặp cần tránh:</strong>
-              <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-                {selectedExercise.mistakes.map((m, i) => (
-                  <li key={i} style={{ marginBottom: 4 }}>{m}</li>
-                ))}
-              </ul>
+              <div
+                className="rounded-xl border p-4"
+                style={{
+                  background: "var(--bg-canvas)",
+                  borderColor: "var(--border-hairline)",
+                }}
+              >
+                <strong style={{ display: "block", fontSize: 13, color: "var(--status-err)", marginBottom: 8 }}>
+                  {t("2. Điểm lỗi hay gặp cần tránh", "2. Common technique faults")}
+                </strong>
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  {selectedExercise.mistakes.map((m, i) => (
+                    <li key={i} style={{ fontSize: 13.5, lineHeight: 1.55, marginBottom: 6 }}>{m}</li>
+                  ))}
+                </ul>
+              </div>
             </div>
 
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10 }}>
@@ -1357,15 +1389,16 @@ export function TrainingAtlasPage() {
               onClick={() => setCmdkOpen(true)}
               className="gymai-btn gymai-btn--secondary gymai-btn--sm"
               style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-              aria-label="Tìm nhanh bài tập (Cmd/Ctrl+K)"
+              aria-label={t("Tìm nhanh bài tập (Cmd/Ctrl+K)", "Quick search exercises (Cmd/Ctrl+K)")}
             >
-              <span>Tìm nhanh</span>
+              <span>{t("Tìm nhanh", "Quick Search")}</span>
               <kbd className="gymai-sidebar__cmdk-kbd">⌘K</kbd>
             </button>
+            <LanguageToggle />
             <ThemeToggle />
             <Link to="/login">
               <Button variant="primary" size="sm">
-                Đăng nhập
+                {t("Đăng nhập", "Sign in")}
               </Button>
             </Link>
           </div>

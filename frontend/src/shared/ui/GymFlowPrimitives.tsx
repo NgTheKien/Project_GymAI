@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 export type SemanticTone = "neutral" | "accent" | "ok" | "warn" | "danger";
 
@@ -115,14 +116,87 @@ export function SegmentedTabs<T extends string>({
 export function EmptyState({
   title,
   description,
+  icon,
+  actionLabel,
+  onAction,
+  actionTo,
 }: {
   title: string;
   description?: string;
+  icon?: ReactNode;
+  actionLabel?: string;
+  onAction?: () => void;
+  actionTo?: string;
 }) {
   return (
     <div className="gf-empty">
+      <div
+        className="mx-auto mb-2 inline-flex items-center justify-center rounded-full border"
+        style={{
+          width: 40,
+          height: 40,
+          borderColor: "var(--border-hairline)",
+          background: "var(--bg-surface)",
+          color: "var(--ink-secondary)",
+        }}
+        aria-hidden="true"
+      >
+        {icon ?? (
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+        )}
+      </div>
       <p className="gf-empty__title">{title}</p>
       {description && <p className="gf-empty__desc">{description}</p>}
+      {actionLabel && actionTo && (
+        <div style={{ marginTop: 12 }}>
+          <Link to={actionTo} className="gf-btn gf-btn--primary gf-btn--sm">
+            {actionLabel}
+          </Link>
+        </div>
+      )}
+      {actionLabel && !actionTo && onAction && (
+        <div style={{ marginTop: 12 }}>
+          <button type="button" className="gf-btn gf-btn--primary gf-btn--sm" onClick={onAction}>
+            {actionLabel}
+          </button>
+        </div>
+      )}
     </div>
+  );
+}
+
+export function LoadingSkeleton({
+  variant = "card",
+  height,
+  className = "",
+}: {
+  variant?: "card" | "chart" | "row" | "text";
+  height?: number;
+  className?: string;
+}) {
+  const resolvedHeight =
+    height ??
+    (variant === "chart" ? 240 : variant === "card" ? 132 : variant === "row" ? 48 : 16);
+
+  return (
+    <div
+      className={`gf-skeleton gf-skeleton--${variant} ${className}`.trim()}
+      style={{ height: resolvedHeight }}
+      role="status"
+      aria-busy="true"
+      aria-label="Loading"
+    />
   );
 }
