@@ -4,10 +4,11 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { LanguageToggle, useLocale, type Locale } from "../../shared/i18n/LocaleContext";
-import { BlurReveal } from "../../shared/ui/MotionPrimitives";
+import { BlurReveal, CircularStampBadge } from "../../shared/ui/MotionPrimitives";
 import { InlineLogChips } from "../workout/InlineLogChips";
 import { useAuth } from "./AuthContext";
 import { EquipmentAtlasSection } from "./EquipmentAtlasSection";
+import { GymOrbitShowcase } from "./GymOrbitShowcase";
 import { InteractiveBiomechanicsLab } from "./InteractiveBiomechanicsLab";
 import { getHomeRouteForRole } from "./roleRoutes";
 
@@ -226,13 +227,23 @@ export function LandingPage() {
 
           <div className="relative z-10 w-full mx-auto px-4 sm:px-6 pt-24 pb-8 md:pb-12" style={{ maxWidth: 1280 }}>
             <div
-              className="rounded-3xl border p-6 sm:p-8 md:p-10 backdrop-blur-md"
+              className="relative rounded-3xl border p-6 sm:p-8 md:p-10 backdrop-blur-md"
               style={{
                 maxWidth: 660,
                 background: "color-mix(in srgb, var(--bg-surface) 84%, transparent)",
                 borderColor: "var(--border-strong)",
               }}
             >
+              <div className="hidden sm:block absolute top-5 right-5">
+                <CircularStampBadge
+                  size={74}
+                  tone="dark"
+                  text={t(
+                    "33 KHỚP • KHÔNG TẢI VIDEO • GYMAI LAB • ",
+                    "33 JOINTS • ZERO RAW UPLOAD • GYMAI LAB • "
+                  )}
+                />
+              </div>
               <BlurReveal
                 as="h1"
                 text={t(
@@ -241,6 +252,7 @@ export function LandingPage() {
                 )}
                 style={{
                   margin: "0 0 16px",
+                  paddingRight: "clamp(0px, 6vw, 76px)",
                   fontSize: "clamp(30px, 4.4vw, 50px)",
                   fontWeight: 600,
                   lineHeight: 1.06,
@@ -321,6 +333,9 @@ export function LandingPage() {
           <InteractiveBiomechanicsLab />
         </section>
 
+        {/* Beat 2B — 3D Cylindrical Orbit Stack Showcase */}
+        <GymOrbitShowcase />
+
         {/* Beat 3 — Pentagram 2-Column Equipment Directory */}
         <EquipmentAtlasSection />
 
@@ -396,6 +411,26 @@ export function LandingPage() {
                   : { duration: 0.34, ease: [0.34, 1.56, 0.64, 1] }
               }
             />
+          </div>
+
+          {/* Desktop Animated Signal Connector between Steps 1 -> 2 -> 3 */}
+          <div className="hidden lg:block mb-4 px-16" aria-hidden="true">
+            <svg viewBox="0 0 900 18" className="w-full h-4 overflow-visible">
+              <line x1="20" y1="9" x2="880" y2="9" stroke="var(--border-hairline)" strokeWidth="1.25" />
+              <line
+                x1="20"
+                y1="9"
+                x2="880"
+                y2="9"
+                stroke="var(--brand-pine)"
+                strokeWidth="2"
+                strokeLinecap="round"
+                className="gymai-wire-pulse"
+              />
+              <circle cx="20" cy="9" r="3.5" fill="var(--brand-pine)" />
+              <circle cx="450" cy="9" r="3.5" fill="var(--brand-pine)" />
+              <circle cx="880" cy="9" r="3.5" fill="var(--brand-pine)" />
+            </svg>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -712,7 +747,7 @@ export function LandingPage() {
         </section>
       </main>
 
-      {/* Beat 4C — Clean Footer with right/bottom clearance for corner chat FAB */}
+      {/* Beat 4C — Commercial Multi-Column Footer with FAB Clearance */}
       <footer
         className="w-full border-t"
         style={{
@@ -721,25 +756,84 @@ export function LandingPage() {
         }}
       >
         <div
-          className="mx-auto px-6 py-8 pb-20 md:pb-8 md:pr-20 flex flex-wrap items-center justify-between gap-4 text-sm"
-          style={{ maxWidth: 1280, color: "var(--ink-muted)" }}
+          className="mx-auto px-6 pt-12 pb-24 md:pb-10 md:pr-24"
+          style={{ maxWidth: 1280 }}
         >
-          <div className="flex items-center gap-3">
-            <LogoWordmark size="sm" />
-            <span>·</span>
-            <span>{t("Biomechanical Lab · Phân tích tư thế & kỹ thuật 2D", "Biomechanical Lab · 2D Posture & Lift Analysis")}</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b" style={{ borderColor: "var(--border-hairline)" }}>
+            <div className="lg:col-span-4 flex flex-col gap-3">
+              <LogoWordmark size="sm" />
+              <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "var(--ink-secondary)", maxWidth: 320 }}>
+                {t(
+                  "Nền tảng phân tích kỹ thuật tập gym bằng MediaPipe cục bộ, nhật ký 1RM Epley và xác nhận trực tiếp từ huấn luyện viên.",
+                  "Browser-native MediaPipe biomechanics, Epley 1RM tracking, and direct coach verification."
+                )}
+              </p>
+              <span
+                className="inline-flex items-center self-start rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                style={{
+                  background: "var(--brand-pine-soft)",
+                  color: "var(--brand-pine)",
+                }}
+              >
+                {t("BR-02 · 0 video gốc tải lên máy chủ", "BR-02 · Zero raw video uploaded")}
+              </span>
+            </div>
+
+            <div className="lg:col-span-3 flex flex-col gap-2.5 text-sm">
+              <span className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: "var(--ink-muted)" }}>
+                {t("Sản phẩm", "Product")}
+              </span>
+              <a href="#lab" style={{ color: "var(--ink-secondary)" }}>
+                {t("Phòng Lab 3D", "3D Biomechanics Lab")}
+              </a>
+              <Link to="/atlas" style={{ color: "var(--ink-secondary)" }}>
+                {t("Thư viện 57 bài tập", "57-Exercise Atlas")}
+              </Link>
+              <a href="#quy-trinh" style={{ color: "var(--ink-secondary)" }}>
+                {t("Quy trình 3 bước", "3-Step Workflow")}
+              </a>
+              <a href="#hoi-dap" style={{ color: "var(--ink-secondary)" }}>
+                {t("Câu hỏi thường gặp", "FAQ")}
+              </a>
+            </div>
+
+            <div className="lg:col-span-3 flex flex-col gap-2.5 text-sm">
+              <span className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: "var(--ink-muted)" }}>
+                {t("Pháp lý & Tin cậy", "Legal & Trust")}
+              </span>
+              <Link to="/privacy" style={{ color: "var(--ink-secondary)" }}>
+                {t("Chính sách quyền riêng tư", "Privacy Policy")}
+              </Link>
+              <Link to="/terms" style={{ color: "var(--ink-secondary)" }}>
+                {t("Điều khoản & Miễn trừ y tế", "Terms & Medical Disclaimer")}
+              </Link>
+              <Link to="/privacy#br02" style={{ color: "var(--ink-secondary)" }}>
+                {t("Cam kết xử lý cục bộ BR-02", "BR-02 Local Processing")}
+              </Link>
+            </div>
+
+            <div className="lg:col-span-2 flex flex-col gap-2.5 text-sm">
+              <span className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: "var(--ink-muted)" }}>
+                {t("Tài khoản", "Account")}
+              </span>
+              <Link to="/login" style={{ color: "var(--ink-secondary)" }}>
+                {t("Đăng nhập", "Sign in")}
+              </Link>
+              <Link to="/register" style={{ color: "var(--ink-secondary)" }}>
+                {t("Tạo tài khoản", "Create account")}
+              </Link>
+              <a href="#tong-quan" style={{ color: "var(--ink-primary)", fontWeight: 500 }}>
+                {t("Lên đầu trang ↑", "Back to top ↑")}
+              </a>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5">
-            <Link to="/atlas" style={{ color: "var(--ink-secondary)" }}>
-              {t("Thư viện bài tập", "Exercise Library")}
-            </Link>
-            <Link to="/login" style={{ color: "var(--ink-secondary)" }}>
-              {t("Đăng nhập", "Sign in")}
-            </Link>
-            <a href="#tong-quan" style={{ color: "var(--ink-primary)", fontWeight: 500 }}>
-              {t("Lên đầu trang ↑", "Back to top ↑")}
-            </a>
+          <div
+            className="pt-6 flex flex-wrap items-center justify-between gap-3 text-xs"
+            style={{ color: "var(--ink-muted)" }}
+          >
+            <span>© 2026 GymAI Lab · {t("Hệ thống phân tích kỹ thuật sức mạnh", "Strength Biomechanics Platform")}</span>
+            <span>support@gymai.vn</span>
           </div>
         </div>
       </footer>

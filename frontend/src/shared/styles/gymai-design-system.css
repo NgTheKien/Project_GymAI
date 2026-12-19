@@ -552,21 +552,25 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
+  padding-top: 0;
 }
 
 .gf-sidebar__top {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-height: 0;
 }
 
 .gf-sidebar__brand {
+  height: 56px;
+  margin: 0 -16px;
+  padding: 0 14px 0 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 10px;
+  flex-shrink: 0;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -979,7 +983,71 @@
   white-space: nowrap;
   opacity: 1;
   filter: blur(0px);
-  transition: opacity 140ms ease, filter 140ms ease;
+  transition: transform 150ms ease, opacity 140ms ease, filter 140ms ease;
+}
+
+.gf-nav-item:hover .gf-sidebar__label {
+  transform: translateX(3px);
+}
+
+.gf-nav-tooltip {
+  display: none;
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--btn-primary);
+  color: var(--btn-primary-ink);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.28);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 40;
+  transition: opacity 160ms ease;
+}
+
+.gf-sidebar--collapsed .gf-sidebar__nav {
+  overflow: visible;
+}
+
+.gf-sidebar--collapsed .gf-nav-item {
+  overflow: visible;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  margin: 0 auto;
+  border-radius: 12px;
+}
+
+.gf-sidebar--collapsed .gf-nav-item:hover .gf-nav-icon,
+.gf-sidebar--collapsed .gf-nav-item:focus-visible .gf-nav-icon {
+  opacity: 1;
+  color: var(--text-primary);
+  position: relative;
+  z-index: 2;
+}
+
+.gf-sidebar--collapsed .gf-nav-item.is-active::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--brand-pine);
+  z-index: 2;
+}
+
+.gf-sidebar--collapsed .gf-nav-item:hover .gf-nav-tooltip,
+.gf-sidebar--collapsed .gf-nav-item:focus-visible .gf-nav-tooltip {
+  display: block;
+  opacity: 1;
 }
 
 .gf-sidebar--collapsed .gf-sidebar__label,
@@ -1010,9 +1078,52 @@
 }
 
 .gf-sidebar--collapsed .gf-sidebar__brand {
-  flex-direction: column;
+  margin: 0 -10px;
+  padding: 0;
+  justify-content: center;
+}
+
+.gf-sidebar__tools .gymai-theme-icon-btn {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border-radius: 50%;
+}
+
+.gf-sidebar__logout-btn {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
   gap: 8px;
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  margin-top: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.gf-sidebar__logout-btn:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.gf-sidebar--collapsed .gf-sidebar__logout-btn {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  margin-top: 0;
+  border-radius: 50%;
 }
 
 .gf-sidebar__footer-row {
@@ -1022,8 +1133,8 @@
 }
 
 .gf-sidebar__avatar {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
@@ -1202,5 +1313,154 @@ body {
     width: auto !important;
     max-height: 72vh !important;
     border-radius: 16px !important;
+  }
+}
+
+/* OrbitHero Visual & Motion Craft — Stamp, Voice EQ, SVG Signal Pulse & 3D Orbit Ring */
+@keyframes gymai-stamp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gymai-stamp-spin {
+  animation: gymai-stamp-spin 22s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes gymai-voice-eq {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.gymai-voice-bar {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  border-radius: 999px;
+  background: currentColor;
+  transform: scaleY(0.45);
+  transform-origin: center;
+}
+
+.gymai-voice-bar.is-active {
+  animation: gymai-voice-eq 0.9s ease-in-out infinite;
+}
+
+@keyframes gymai-wire-pulse {
+  0% {
+    stroke-dashoffset: 32;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: -120;
+    opacity: 0;
+  }
+}
+
+.gymai-wire-pulse {
+  stroke-dasharray: 26 110;
+  animation: gymai-wire-pulse 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.gymai-orbit-stage {
+  display: none;
+  position: relative;
+  height: 316px;
+  padding-bottom: 12px;
+  perspective: 1120px;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+@media (min-width: 768px) {
+  .gymai-orbit-stage {
+    display: flex;
+  }
+}
+
+.gymai-orbit-ring {
+  position: relative;
+  width: 224px;
+  height: 184px;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.gymai-orbit-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  backface-visibility: visible;
+  transition: opacity 260ms ease, filter 260ms ease, border-color 200ms ease;
+}
+
+.gymai-orbit-card.is-back {
+  opacity: 0.36;
+  filter: blur(1px);
+}
+
+.gymai-orbit-card:hover {
+  border-color: var(--brand-pine);
+}
+
+:root[data-theme="dark"] .gymai-orbit-card:hover {
+  border-color: var(--brand-volt);
+}
+
+.gymai-orbit-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
+}
+
+@media (min-width: 768px) {
+  .gymai-orbit-strip {
+    display: none;
+  }
+}
+
+.gymai-orbit-strip__card {
+  flex: 0 0 232px;
+  scroll-snap-align: start;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 156px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gymai-stamp-spin,
+  .gymai-voice-bar.is-active,
+  .gymai-wire-pulse {
+    animation: none;
   }
 }

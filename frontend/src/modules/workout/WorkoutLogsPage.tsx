@@ -11,6 +11,7 @@ import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
+import { SlidingNumber, VoiceWaveIndicator } from "../../shared/ui/MotionPrimitives";
 import { formatViKg } from "../auth/StrengthCalculator";
 import { InlineLogChips } from "./InlineLogChips";
 import {
@@ -144,7 +145,7 @@ function RestTimerCard() {
             marginBottom: 3,
           }}
         >
-          FitTrack Rest Timer · {t("Đồng hồ nghỉ giữa hiệp", "Rest Timer")}
+          GymAI Rest Timer · {t("Đồng hồ nghỉ giữa hiệp", "Rest Timer")}
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
           <span
@@ -153,9 +154,13 @@ function RestTimerCard() {
               fontSize: 28,
               fontWeight: 600,
               color: remainingSec === 0 ? "var(--status-success)" : "var(--text-primary)",
+              display: "inline-flex",
+              alignItems: "baseline",
             }}
           >
-            {mins}:{secs}
+            <SlidingNumber value={mins} />
+            <span>:</span>
+            <span>{secs}</span>
           </span>
           <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
             {remainingSec === 0
@@ -633,7 +638,16 @@ export function WorkoutLogsPage() {
         <div className="gymai-kpi-card">
           <div className="gymai-kpi-card__label">{t("1RM Epley cao nhất", "Peak Epley 1RM")}</div>
           <div className="gymai-kpi-card__value tabular-nums">
-            {stats.best1Rm > 0 ? formatViKg(stats.best1Rm, locale) : "—"}
+            {stats.best1Rm > 0 ? (
+              <SlidingNumber
+                value={stats.best1Rm}
+                decimals={1}
+                decimalSeparator={isEn ? "." : ","}
+                unit=" kg"
+              />
+            ) : (
+              "—"
+            )}
           </div>
           <div className="gymai-kpi-card__sub">
             {stats.best1Rm > 0
@@ -725,7 +739,14 @@ export function WorkoutLogsPage() {
             size="md"
             onClick={handleToggleMic}
           >
-            {listening ? t("Đang nghe…", "Listening…") : t("Nói", "Voice")}
+            {listening ? (
+              <span className="inline-flex items-center gap-2">
+                <VoiceWaveIndicator active={true} />
+                <span>{t("Đang nghe…", "Listening…")}</span>
+              </span>
+            ) : (
+              t("Nói", "Voice")
+            )}
           </Button>
           <Button
             type="button"
@@ -742,18 +763,18 @@ export function WorkoutLogsPage() {
         </div>
 
         <div className="gymai-voice-box__samples" style={{ marginBottom: 12 }}>
-          {SAMPLE_PROMPTS_BY_LOCALE[locale].map((sample) => (
-            <button
-              key={sample}
-              type="button"
-              className={`gymai-voice-box__pill ${
-                rawText.trim() === sample ? "gymai-voice-box__pill--active" : ""
-              }`}
-              onClick={() => setRawText(sample)}
-            >
-              {sample}
-            </button>
-          ))}
+          {SAMPLE_PROMPTS_BY_LOCALE[locale]
+            .filter((sample) => sample !== rawText.trim())
+            .map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                className="gymai-voice-box__pill"
+                onClick={() => setRawText(sample)}
+              >
+                {sample}
+              </button>
+            ))}
         </div>
 
         <div style={{ marginBottom: 16 }}>

@@ -355,3 +355,116 @@ export function MonotoneShineBorder({
     </div>
   );
 }
+
+export interface CircularStampBadgeProps {
+  text: string;
+  size?: number;
+  tone?: "light" | "dark" | "volt";
+  className?: string;
+}
+
+export function CircularStampBadge({
+  text,
+  size = 82,
+  tone = "dark",
+  className = "",
+}: CircularStampBadgeProps) {
+  const uid = useId();
+  const reduced = useReducedMotion();
+  const pathId = `gymai-stamp-path-${uid}`;
+
+  const strokeColor =
+    tone === "volt"
+      ? "rgba(184, 242, 44, 0.36)"
+      : tone === "light"
+        ? "rgba(255, 255, 255, 0.24)"
+        : "var(--border-strong)";
+
+  const textColor =
+    tone === "volt"
+      ? "#B8F22C"
+      : tone === "light"
+        ? "rgba(255, 255, 255, 0.84)"
+        : "var(--ink-secondary)";
+
+  const dotColor =
+    tone === "volt" ? "#B8F22C" : tone === "light" ? "#B8F22C" : "var(--brand-pine)";
+
+  return (
+    <div
+      className={`relative inline-flex items-center justify-center select-none pointer-events-none ${className}`.trim()}
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
+      <svg
+        viewBox="0 0 100 100"
+        width={size}
+        height={size}
+        className={reduced ? "" : "gymai-stamp-spin"}
+      >
+        <defs>
+          <path
+            id={pathId}
+            d="M 50,50 m -36,0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0"
+          />
+        </defs>
+        <circle
+          cx="50"
+          cy="50"
+          r="45"
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth="1"
+        />
+        <text
+          fill={textColor}
+          fontSize="7.8"
+          fontWeight="600"
+          letterSpacing="2.1"
+          fontFamily="Inter, system-ui, sans-serif"
+        >
+          <textPath href={`#${pathId}`} startOffset="0%">
+            {text}
+          </textPath>
+        </text>
+      </svg>
+      <span
+        className="absolute rounded-full"
+        style={{
+          width: 7,
+          height: 7,
+          background: dotColor,
+        }}
+      />
+    </div>
+  );
+}
+
+export interface VoiceWaveIndicatorProps {
+  active?: boolean;
+  className?: string;
+}
+
+const VOICE_BAR_DELAYS = [0, 0.14, 0.28, 0.42, 0.56];
+
+export function VoiceWaveIndicator({ active = true, className = "" }: VoiceWaveIndicatorProps) {
+  const reduced = useReducedMotion();
+
+  return (
+    <span
+      className={`inline-flex items-center gap-[2.5px] ${className}`.trim()}
+      style={{ height: 14 }}
+      aria-hidden="true"
+    >
+      {VOICE_BAR_DELAYS.map((delay, idx) => (
+        <span
+          key={idx}
+          className={active && !reduced ? "gymai-voice-bar is-active" : "gymai-voice-bar"}
+          style={{
+            animationDelay: `${delay}s`,
+          }}
+        />
+      ))}
+    </span>
+  );
+}

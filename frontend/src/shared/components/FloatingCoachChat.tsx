@@ -73,7 +73,13 @@ export function FloatingCoachChat() {
   const [loading, setLoading] = useState(false);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
 
-  if (pathname === "/login" || pathname === "/register" || pathname === "/onboarding") {
+  if (
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/onboarding" ||
+    pathname === "/privacy" ||
+    pathname === "/terms"
+  ) {
     return null;
   }
 

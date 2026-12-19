@@ -8,7 +8,7 @@ import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
 import { LanguageToggle, useLocale } from "../../shared/i18n/LocaleContext";
-import { BlurReveal, SegmentedMeter } from "../../shared/ui/MotionPrimitives";
+import { BlurReveal, CircularStampBadge, SegmentedMeter } from "../../shared/ui/MotionPrimitives";
 import { authApi } from "./authApi";
 import {
   evaluatePasswordStrength,
@@ -141,10 +141,18 @@ export function RegisterPage() {
           aria-hidden="true"
         />
 
-        <div className="gymai-auth-visual__content">
+        <div className="gymai-auth-visual__content flex items-start justify-between gap-4">
           <Link to="/">
             <LogoWordmark size="lg" />
           </Link>
+          <CircularStampBadge
+            size={74}
+            tone="volt"
+            text={t(
+              "33 KHỚP • KHÔNG TẢI VIDEO • GYMAI LAB • ",
+              "33 JOINTS • ZERO RAW UPLOAD • GYMAI LAB • "
+            )}
+          />
         </div>
 
         <div
@@ -190,6 +198,10 @@ export function RegisterPage() {
               "Create a member account to check posture, analyze Squat, Bench Press, and Deadlift, and track weekly strength progress."
             )}
           </p>
+          <svg viewBox="0 0 360 8" className="w-full h-2 mb-3" aria-hidden="true">
+            <line x1="0" y1="4" x2="360" y2="4" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+            <line x1="0" y1="4" x2="360" y2="4" stroke="#B8F22C" strokeWidth="1.8" strokeLinecap="round" className="gymai-wire-pulse" />
+          </svg>
           <div className="flex flex-wrap gap-2 text-xs font-medium" style={{ color: "#E4E4E7" }}>
             <span className="rounded-md px-2.5 py-1 border" style={{ borderColor: "rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
               {t("33 khớp 3D/2D", "33-joint 3D/2D")}
@@ -453,6 +465,26 @@ export function RegisterPage() {
                 {t("Đăng ký hội viên", "Create Member Account")}
               </Button>
             </div>
+
+            <p
+              style={{
+                margin: "12px 0 0",
+                fontSize: 12,
+                lineHeight: 1.55,
+                textAlign: "center",
+                color: "var(--ink-muted)",
+              }}
+            >
+              {t("Bằng việc tạo tài khoản, bạn đồng ý với ", "By creating an account, you agree to our ")}
+              <Link to="/terms" style={{ color: "var(--ink-primary)", textDecoration: "underline" }}>
+                {t("Điều khoản sử dụng", "Terms of Service")}
+              </Link>
+              {t(" và ", " and ")}
+              <Link to="/privacy" style={{ color: "var(--ink-primary)", textDecoration: "underline" }}>
+                {t("Chính sách quyền riêng tư (BR-02)", "Privacy Policy (BR-02)")}
+              </Link>
+              .
+            </p>
           </form>
 
           <p

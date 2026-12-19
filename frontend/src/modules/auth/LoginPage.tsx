@@ -8,7 +8,7 @@ import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
 import { LanguageToggle, useLocale } from "../../shared/i18n/LocaleContext";
-import { BlurReveal } from "../../shared/ui/MotionPrimitives";
+import { BlurReveal, CircularStampBadge } from "../../shared/ui/MotionPrimitives";
 import { useAuth } from "./AuthContext";
 import { validateEmail } from "./passwordValidation";
 import { getHomeRouteForRole } from "./roleRoutes";
@@ -45,7 +45,9 @@ export function LoginPage() {
   const [registeredNotice, setRegisteredNotice] = useState<string | undefined>(
     state?.registeredEmail
       ? t("Đăng ký thành công. Vui lòng nhập mật khẩu để đăng nhập.", "Registration succeeded. Please enter your password to sign in.")
-      : undefined
+      : new URLSearchParams(location.search).get("expired") === "1"
+        ? t("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", "Your session has expired. Please sign in again.")
+        : undefined
   );
 
   const emailRef = useRef<HTMLInputElement>(null);
@@ -123,10 +125,18 @@ export function LoginPage() {
           aria-hidden="true"
         />
 
-        <div className="gymai-auth-visual__content">
+        <div className="gymai-auth-visual__content flex items-start justify-between gap-4">
           <Link to="/">
             <LogoWordmark size="lg" />
           </Link>
+          <CircularStampBadge
+            size={74}
+            tone="volt"
+            text={t(
+              "33 KHỚP • KHÔNG TẢI VIDEO • GYMAI LAB • ",
+              "33 JOINTS • ZERO RAW UPLOAD • GYMAI LAB • "
+            )}
+          />
         </div>
 
         <div
@@ -172,6 +182,10 @@ export function LoginPage() {
               "Sign in to track your workout journal, Epley 1RM metrics, and direct technique feedback from your coach."
             )}
           </p>
+          <svg viewBox="0 0 360 8" className="w-full h-2 mb-3" aria-hidden="true">
+            <line x1="0" y1="4" x2="360" y2="4" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+            <line x1="0" y1="4" x2="360" y2="4" stroke="#B8F22C" strokeWidth="1.8" strokeLinecap="round" className="gymai-wire-pulse" />
+          </svg>
           <div className="flex flex-wrap gap-2 text-xs font-medium" style={{ color: "#E4E4E7" }}>
             <span className="rounded-md px-2.5 py-1 border" style={{ borderColor: "rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
               {t("33 khớp 3D/2D", "33-joint 3D/2D")}
@@ -395,6 +409,19 @@ export function LoginPage() {
               {t("Đăng ký ngay", "Sign up now")}
             </Link>
           </p>
+
+          <div
+            className="mt-4 pt-3 border-t flex flex-wrap items-center justify-center gap-3 text-xs"
+            style={{ borderColor: "var(--border-hairline)", color: "var(--ink-muted)" }}
+          >
+            <Link to="/privacy" style={{ color: "var(--ink-secondary)" }}>
+              {t("Chính sách quyền riêng tư", "Privacy Policy")}
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/terms" style={{ color: "var(--ink-secondary)" }}>
+              {t("Điều khoản sử dụng", "Terms of Service")}
+            </Link>
+          </div>
         </motion.section>
       </main>
     </div>

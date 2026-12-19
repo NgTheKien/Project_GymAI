@@ -17,6 +17,9 @@ import { LoadingSkeleton } from "./shared/ui/GymFlowPrimitives";
 const OnboardingFlow = lazy(() =>
   import("./modules/auth/OnboardingFlow").then((m) => ({ default: m.OnboardingFlow }))
 );
+const LegalPolicyPage = lazy(() =>
+  import("./modules/auth/LegalPolicyPage").then((m) => ({ default: m.LegalPolicyPage }))
+);
 const TrainingAtlasPage = lazy(() =>
   import("./modules/atlas/TrainingAtlasPage").then((m) => ({ default: m.TrainingAtlasPage }))
 );
@@ -130,6 +133,8 @@ export function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/onboarding" element={<OnboardingFlow />} />
+          <Route path="/privacy" element={<LegalPolicyPage initialTab="privacy" />} />
+          <Route path="/terms" element={<LegalPolicyPage initialTab="terms" />} />
 
           <Route
             path="/member/profile"
