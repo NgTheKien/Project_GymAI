@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useLocation } from "react-router-dom";
 import { apiRequest } from "../api/httpClient";
 import { useLocale } from "../i18n/LocaleContext";
 import { Button } from "./Button";
@@ -22,11 +23,16 @@ const QUICK_QUESTIONS = {
 } as const;
 
 export function FloatingCoachChat() {
+  const { pathname } = useLocation();
   const { locale, t } = useLocale();
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
+
+  if (pathname === "/login" || pathname === "/register") {
+    return null;
+  }
 
   const welcomeText = t(
     "Chào bạn. Hãy hỏi về lịch tập, chỉ số 1RM, lỗi từng rep hoặc cảnh báo tiến độ.",

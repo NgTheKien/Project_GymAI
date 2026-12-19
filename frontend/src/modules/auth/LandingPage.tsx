@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { LanguageToggle, useLocale, type Locale } from "../../shared/i18n/LocaleContext";
@@ -598,40 +598,65 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Beat 4B — Minimal 1px Hairline FAQ Accordion */}
+        {/* Beat 4B — Balanced 12-Column Editorial FAQ Accordion */}
         <section
           id="hoi-dap"
           className="w-full mx-auto px-6 py-16 md:py-20 border-t"
           style={{ maxWidth: 1280, borderColor: "var(--border-hairline)" }}
         >
-          <div style={{ maxWidth: 760 }}>
-            <h2
-              style={{
-                margin: "0 0 24px",
-                fontSize: "clamp(24px, 3vw, 32px)",
-                fontWeight: 600,
-                letterSpacing: "-0.025em",
-                lineHeight: 1.15,
-                color: "var(--ink-primary)",
-              }}
-            >
-              {t("Câu hỏi thường gặp", "Frequently asked questions")}
-            </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            <div className="lg:col-span-4 flex flex-col gap-4">
+              <h2
+                style={{
+                  margin: 0,
+                  fontSize: "clamp(26px, 3vw, 34px)",
+                  fontWeight: 600,
+                  letterSpacing: "-0.025em",
+                  lineHeight: 1.12,
+                  color: "var(--ink-primary)",
+                }}
+              >
+                {t("Câu hỏi thường gặp", "Frequently asked questions")}
+              </h2>
+              <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6, color: "var(--ink-secondary)" }}>
+                {t(
+                  "Giải đáp nhanh về bảo mật video cục bộ, 3 bài tập Big-3 và quy trình huấn luyện viên duyệt kỹ thuật.",
+                  "Quick answers on local video privacy, Big-3 scoring, and coach verification."
+                )}
+              </p>
+              <div>
+                <Link
+                  to="/atlas"
+                  className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-medium"
+                  style={{
+                    background: "var(--bg-surface)",
+                    borderColor: "var(--border-strong)",
+                    color: "var(--ink-primary)",
+                    transition: "border-color var(--ease-ui), background-color var(--ease-ui)",
+                  }}
+                >
+                  {t("Khám phá 57 bài tập →", "Explore 57 exercises →")}
+                </Link>
+              </div>
+            </div>
 
-            <div className="border-t" style={{ borderColor: "var(--border-hairline)" }}>
+            <div className="lg:col-span-8 border-t" style={{ borderColor: "var(--border-hairline)" }}>
               {faqItems.map((item, idx) => {
                 const isOpen = openFaqIndex === idx;
                 return (
                   <div
                     key={item.q}
-                    className="border-b"
-                    style={{ borderColor: "var(--border-hairline)" }}
+                    className="border-b transition-colors duration-150"
+                    style={{
+                      borderColor: "var(--border-hairline)",
+                      background: isOpen ? "var(--bg-surface)" : "transparent",
+                    }}
                   >
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                      className="w-full py-4 flex items-center justify-between gap-4 text-left cursor-pointer"
+                      className="w-full py-4 px-3 flex items-center justify-between gap-4 text-left cursor-pointer"
                       style={{
                         background: "transparent",
                         border: "none",
@@ -641,29 +666,44 @@ export function LandingPage() {
                       }}
                     >
                       <span>{item.q}</span>
-                      <span
+                      <motion.span
                         aria-hidden="true"
+                        animate={{ rotate: isOpen ? 45 : 0 }}
+                        transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 30 }}
                         style={{
-                          fontSize: 18,
+                          fontSize: 20,
                           lineHeight: 1,
-                          color: "var(--ink-muted)",
+                          color: isOpen ? "var(--brand-pine)" : "var(--ink-muted)",
+                          display: "inline-block",
+                          flexShrink: 0,
                         }}
                       >
-                        {isOpen ? "−" : "+"}
-                      </span>
+                        +
+                      </motion.span>
                     </button>
-                    {isOpen && (
-                      <p
-                        style={{
-                          margin: "0 0 16px",
-                          fontSize: 14.5,
-                          lineHeight: 1.6,
-                          color: "var(--ink-secondary)",
-                        }}
-                      >
-                        {item.a}
-                      </p>
-                    )}
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          initial={reduced ? false : { height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={reduced ? undefined : { height: 0, opacity: 0 }}
+                          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                          style={{ overflow: "hidden" }}
+                        >
+                          <p
+                            style={{
+                              margin: "0 0 16px",
+                              padding: "0 12px",
+                              fontSize: 14.5,
+                              lineHeight: 1.6,
+                              color: "var(--ink-secondary)",
+                            }}
+                          >
+                            {item.a}
+                          </p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 );
               })}

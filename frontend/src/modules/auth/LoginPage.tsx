@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { ApiError } from "../../shared/api/httpClient";
 import { Button } from "../../shared/components/Button";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
@@ -7,6 +8,7 @@ import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
 import { LanguageToggle, useLocale } from "../../shared/i18n/LocaleContext";
+import { BlurReveal } from "../../shared/ui/MotionPrimitives";
 import { useAuth } from "./AuthContext";
 import { validateEmail } from "./passwordValidation";
 import { getHomeRouteForRole } from "./roleRoutes";
@@ -24,6 +26,7 @@ const DEMO_ACCOUNTS = [
 
 export function LoginPage() {
   const { t } = useLocale();
+  const reduced = useReducedMotion();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -31,6 +34,7 @@ export function LoginPage() {
 
   const [email, setEmail] = useState(state?.registeredEmail ?? "");
   const [password, setPassword] = useState("");
+  const [filledDemoEmail, setFilledDemoEmail] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -103,14 +107,21 @@ export function LoginPage() {
 
   return (
     <div className="gymai-auth-split">
-      {/* Left Athletic Visual Panel */}
-      <aside className="gymai-auth-visual" aria-label="Hình ảnh minh họa GymAI">
+      {/* Left Athletic Visual Panel — Carbon & Volt Studio */}
+      <aside className="gymai-auth-visual" aria-label={t("Hình ảnh phòng tập GymAI", "GymAI strength studio")}>
         <img
-          src="/images/hero-focus.jpg"
-          alt="Vận động viên dưới ánh sáng studio GymAI"
+          src="/images/hero-studio-warm.jpg"
+          alt={t("Phòng tập GymAI ánh sáng tự nhiên tối giản", "Minimalist natural-light GymAI strength studio")}
           className="gymai-auth-visual__img"
         />
-        <div className="gymai-auth-visual__scrim" aria-hidden="true" />
+        <div
+          className="gymai-auth-visual__scrim"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(10,10,10,0.48) 0%, rgba(10,10,10,0.14) 42%, rgba(10,10,10,0.88) 100%)",
+          }}
+          aria-hidden="true"
+        />
 
         <div className="gymai-auth-visual__content">
           <Link to="/">
@@ -118,7 +129,14 @@ export function LoginPage() {
           </Link>
         </div>
 
-        <div className="gymai-auth-visual__content" style={{ maxWidth: 460 }}>
+        <div
+          className="gymai-auth-visual__content rounded-2xl border p-6 backdrop-blur-md"
+          style={{
+            maxWidth: 480,
+            background: "rgba(18, 18, 18, 0.78)",
+            borderColor: "rgba(255, 255, 255, 0.14)",
+          }}
+        >
           <div
             style={{
               display: "inline-flex",
@@ -126,9 +144,9 @@ export function LoginPage() {
               gap: 8,
               padding: "5px 12px",
               borderRadius: "var(--radius-pill)",
-              background: "rgba(255, 90, 31, 0.16)",
-              border: "1px solid var(--border-accent)",
-              color: "var(--brand-orange-light)",
+              background: "rgba(184, 242, 44, 0.16)",
+              border: "1px solid rgba(184, 242, 44, 0.42)",
+              color: "#B8F22C",
               fontSize: 12,
               fontWeight: 600,
               marginBottom: 14,
@@ -136,34 +154,43 @@ export function LoginPage() {
           >
             {t("Phân tích 33 khớp trực tiếp trên trình duyệt", "Browser-native 33-joint pose analysis")}
           </div>
-          <h2
+          <BlurReveal
+            as="h2"
+            text={t("Mỗi rep chuẩn xác, mỗi buổi tập tiến bộ.", "Every rep with precision, every session progressing.")}
             style={{
-              margin: "0 0 12px",
-              fontSize: 32,
+              margin: "0 0 10px",
+              fontSize: "clamp(26px, 2.4vw, 32px)",
               lineHeight: 1.15,
               fontWeight: 600,
-              letterSpacing: "-0.03em",
+              letterSpacing: "-0.025em",
+              color: "#F5F5F4",
             }}
-          >
-            {t("Mỗi rep chuẩn xác,", "Every rep with precision,")}{" "}
-            <span style={{ color: "var(--brand-orange)" }}>
-              {t("mỗi buổi tập tiến bộ.", "every session progressing.")}
-            </span>
-          </h2>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.65, color: "var(--text-secondary)" }}>
+          />
+          <p style={{ margin: "0 0 16px", fontSize: 14.5, lineHeight: 1.6, color: "#D4D4D8" }}>
             {t(
               "Đăng nhập để tiếp tục theo dõi nhật ký tập luyện, chỉ số 1RM và nhận góp ý trực tiếp từ huấn luyện viên phụ trách.",
               "Sign in to track your workout journal, Epley 1RM metrics, and direct technique feedback from your coach."
             )}
           </p>
+          <div className="flex flex-wrap gap-2 text-xs font-medium" style={{ color: "#E4E4E7" }}>
+            <span className="rounded-md px-2.5 py-1 border" style={{ borderColor: "rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
+              {t("33 khớp 3D/2D", "33-joint 3D/2D")}
+            </span>
+            <span className="rounded-md px-2.5 py-1 border" style={{ borderColor: "rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
+              {t("0 video lên server", "Zero raw upload")}
+            </span>
+            <span className="rounded-md px-2.5 py-1 border" style={{ borderColor: "rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
+              1RM Epley &amp; PT
+            </span>
+          </div>
         </div>
       </aside>
 
       {/* Right Obsidian Auth Panel */}
       <main className="gymai-auth-panel">
         <div className="gymai-auth-corner">
-          <LanguageToggle />
           <ThemeToggle />
+          <LanguageToggle />
         </div>
 
         <div className="gymai-auth-panel__logo" style={{ marginBottom: 24 }}>
@@ -172,7 +199,12 @@ export function LoginPage() {
           </Link>
         </div>
 
-        <section className="gymai-card gymai-auth-card">
+        <motion.section
+          className="gymai-card gymai-auth-card"
+          initial={reduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        >
           <Link to="/" className="gymai-auth-back">
             ← {t("Trang chủ", "Home")}
           </Link>
@@ -307,6 +339,7 @@ export function LoginPage() {
             <div className="gf-demo-grid">
               {DEMO_ACCOUNTS.map((acc) => {
                 const isSelected = email.trim().toLowerCase() === acc.email;
+                const justFilled = filledDemoEmail === acc.email && isSelected;
                 const roleLabel =
                   acc.badge === "MEMBER"
                     ? t("Hội viên", "Member")
@@ -314,22 +347,36 @@ export function LoginPage() {
                       ? t("Huấn luyện viên", "Trainer")
                       : t("Quản trị", "Admin");
                 return (
-                  <button
+                  <motion.button
                     key={acc.email}
                     type="button"
-                    className={`gf-demo-card ${isSelected ? "is-selected" : ""}`}
+                    whileHover={reduced ? undefined : { y: -2 }}
+                    whileTap={reduced ? undefined : { scale: 0.98 }}
+                    transition={{ type: "spring", stiffness: 460, damping: 32 }}
+                    className={`gf-demo-card relative ${isSelected ? "is-selected" : ""}`}
                     onClick={() => {
                       setEmail(acc.email);
                       setPassword(acc.password);
+                      setFilledDemoEmail(acc.email);
                       setEmailError(undefined);
                       setPasswordError(undefined);
                       setErrorCode(undefined);
                       setErrorMessage(undefined);
                     }}
                   >
-                    <span className="gf-demo-card__role">{roleLabel}</span>
+                    <div className="flex items-center justify-between gap-1.5 w-full">
+                      <span className="gf-demo-card__role">{roleLabel}</span>
+                      {justFilled && (
+                        <span
+                          className="text-[11px] font-semibold"
+                          style={{ color: "var(--brand-pine)" }}
+                        >
+                          ✓ {t("Đã điền", "Filled")}
+                        </span>
+                      )}
+                    </div>
                     <span className="gf-demo-card__email">{acc.email}</span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -344,11 +391,11 @@ export function LoginPage() {
             }}
           >
             {t("Chưa có tài khoản?", "Don't have an account?")}{" "}
-            <Link to="/register" style={{ color: "var(--brand-orange-light)", fontWeight: 600 }}>
+            <Link to="/register" style={{ color: "var(--brand-pine)", fontWeight: 600 }}>
               {t("Đăng ký ngay", "Sign up now")}
             </Link>
           </p>
-        </section>
+        </motion.section>
       </main>
     </div>
   );

@@ -474,7 +474,10 @@ textarea {
   position: absolute;
   top: 20px;
   right: 24px;
-  z-index: 5;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
 }
 
 /* Landing Page Styles */
