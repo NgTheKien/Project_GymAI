@@ -19,10 +19,14 @@ import com.gymai.modules.user.UserStatus;
 import com.gymai.modules.video.VideoAnalysis;
 import com.gymai.modules.video.VideoAnalysisRepository;
 import com.gymai.modules.workout.WorkoutSessionRepository;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,7 +62,7 @@ public class AdminService {
         if (role != null && status != null) users = userRepository.findByRoleAndStatus(role, status);
         else if (role != null) users = userRepository.findByRole(role);
         else if (status != null) users = userRepository.findByStatus(status);
-        else users = userRepository.findAll();
+        else users = userRepository.findAll(PageRequest.of(0, 200, Sort.by(Sort.Direction.DESC, "id"))).getContent();
 
         List<Long> memberIds = users.stream().filter(u -> u.getRole() == Role.MEMBER).map(User::getId).toList();
         Map<Long, Long> trainerByMemberId = memberProfileRepository.findAllById(memberIds).stream()
@@ -143,16 +147,24 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public AdminDashboardResponse getDashboard() {
-        List<User> allUsers = userRepository.findAll();
-        Map<Long, User> userById = allUsers.stream().collect(Collectors.toMap(User::getId, Function.identity()));
+        long totalUsers = userRepository.count();
+        long activeMembers = userRepository.countByRoleAndStatus(Role.MEMBER, UserStatus.ACTIVE);
+        long activeTrainers = userRepository.countByRoleAndStatus(Role.TRAINER, UserStatus.ACTIVE);
 
-        long activeMembers = allUsers.stream().filter(u -> u.getRole() == Role.MEMBER && u.getStatus() == UserStatus.ACTIVE).count();
-        long activeTrainers = allUsers.stream().filter(u -> u.getRole() == Role.TRAINER && u.getStatus() == UserStatus.ACTIVE).count();
+        long totalVideos = videoAnalysisRepository.count();
+        long evalCount = videoAnalysisRepository.countByInEvalSetTrue();
+        List<VideoAnalysis> recentVideos = videoAnalysisRepository.findTop100ByOrderByCreatedAtDesc();
 
-        List<VideoAnalysis> allVideos = videoAnalysisRepository.findAll();
-        long evalCount = allVideos.stream().filter(VideoAnalysis::isInEvalSet).count();
+        Set<Long> memberIds = new LinkedHashSet<>();
+        for (VideoAnalysis v : recentVideos) {
+            memberIds.add(v.getMemberId());
+        }
+        Map<Long, User> userById = memberIds.isEmpty()
+                ? Map.of()
+                : userRepository.findAllById(memberIds).stream()
+                        .collect(Collectors.toMap(User::getId, Function.identity()));
 
-        List<AdminVideoEvalItem> videoItems = allVideos.stream()
+        List<AdminVideoEvalItem> videoItems = recentVideos.stream()
                 .map(v -> {
                     User m = userById.get(v.getMemberId());
                     return new AdminVideoEvalItem(
@@ -165,8 +177,8 @@ public class AdminService {
                 .toList();
 
         return new AdminDashboardResponse(
-                allUsers.size(), activeMembers, activeTrainers,
-                allVideos.size(), evalCount, workoutSessionRepository.count(),
+                totalUsers, activeMembers, activeTrainers,
+                totalVideos, evalCount, workoutSessionRepository.count(),
                 evalService.computeAiAccuracyMetrics(), videoItems
         );
     }

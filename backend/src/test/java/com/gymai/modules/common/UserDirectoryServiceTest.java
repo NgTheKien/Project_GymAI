@@ -1,6 +1,8 @@
 package com.gymai.modules.common;
 
 import com.gymai.modules.auditexplorer.SystemAuditEventRepository;
+import com.gymai.modules.user.MemberProfile;
+import com.gymai.modules.user.MemberProfileRepository;
 import com.gymai.modules.user.Role;
 import com.gymai.modules.user.User;
 import com.gymai.modules.user.UserRepository;
@@ -88,5 +90,31 @@ class UserDirectoryServiceTest {
         assertEquals(2L, overview.auditWarnCount());
         assertEquals(1L, overview.auditCriticalCount());
         verify(userRepo, never()).findAll();
+    }
+
+    @Test
+    void listMemberOptionsForTrainerFiltersByAssignedMembers() {
+        UserRepository userRepo = Mockito.mock(UserRepository.class);
+        SystemAuditEventRepository auditRepo = Mockito.mock(SystemAuditEventRepository.class);
+        MemberProfileRepository profileRepo = Mockito.mock(MemberProfileRepository.class);
+
+        when(profileRepo.findByTrainerId(10L)).thenReturn(List.of(new MemberProfile(42L)));
+
+        User member = new User();
+        member.setId(42L);
+        member.setFullName("Assigned Member");
+        member.setEmail("m@gymai.vn");
+        member.setRole(Role.MEMBER);
+        member.setStatus(UserStatus.ACTIVE);
+
+        when(userRepo.searchByRoleAndIdIn(eq(Role.MEMBER), anyCollection(), eq(""), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(member)));
+
+        UserDirectoryService service = new UserDirectoryService(userRepo, auditRepo, profileRepo);
+        List<UserDirectoryDtos.MemberOption> options = service.listMemberOptionsForCaller(10L, false, "");
+
+        assertEquals(1, options.size());
+        assertEquals(42L, options.get(0).id());
+        verify(userRepo, never()).searchByRole(any(), any(), any(), any());
     }
 }

@@ -1,8 +1,11 @@
 package com.gymai.modules.user;
 
+import com.gymai.modules.auditexplorer.SystemAuditEvent;
+import com.gymai.modules.auditexplorer.SystemAuditEventRepository;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -21,6 +24,12 @@ public class AuditService {
     private final AuditLogRepository auditLogRepository;
     private final UserRepository userRepository;
     private final TransactionTemplate requiresNewTx;
+    private SystemAuditEventRepository systemAuditEventRepository;
+
+    @Autowired(required = false)
+    public void setSystemAuditEventRepository(SystemAuditEventRepository systemAuditEventRepository) {
+        this.systemAuditEventRepository = systemAuditEventRepository;
+    }
 
     public AuditService(
             AuditLogRepository auditLogRepository,
@@ -76,12 +85,37 @@ public class AuditService {
 
     private void writeInNewTx(Long actorId, String action, String entity, Long entityId) {
         try {
-            requiresNewTx.executeWithoutResult(status ->
-                    auditLogRepository.save(new AuditLog(actorId, action, entity, entityId))
-            );
+            requiresNewTx.executeWithoutResult(status -> {
+                auditLogRepository.save(new AuditLog(actorId, action, entity, entityId));
+                if (systemAuditEventRepository != null) {
+                    String actorName = userRepository.findById(actorId)
+                            .map(User::getFullName)
+                            .filter(n -> n != null && !n.isBlank())
+                            .orElse("User #" + actorId);
+                    String severity = deriveSeverity(action);
+                    systemAuditEventRepository.save(new SystemAuditEvent(
+                            actorId,
+                            actorName,
+                            action,
+                            entity,
+                            entityId != null ? String.valueOf(entityId) : null,
+                            severity,
+                            "Synced from security audit"
+                    ));
+                }
+            });
             log.info("security_audit actorId={} action={} entity={} entityId={}", actorId, action, entity, entityId);
         } catch (Exception ex) {
             log.warn("Khong ghi duoc audit_log action={}: {}", action, ex.getMessage());
         }
+    }
+
+    private static String deriveSeverity(String action) {
+        if (action == null) return "INFO";
+        String upper = action.toUpperCase();
+        if (upper.contains("LOCK") || upper.contains("REJECT") || upper.contains("FAIL")) {
+            return "WARN";
+        }
+        return "INFO";
     }
 }

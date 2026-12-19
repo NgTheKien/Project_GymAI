@@ -35,7 +35,12 @@ public class UserDirectoryController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("message", "Forbidden: TRAINER or ADMIN role required"));
         }
-        return ResponseEntity.ok(Map.of("data", directoryService.listMemberOptions(query)));
+        Long callerId = userResolver.resolveUserId(auth).orElse(null);
+        if (callerId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(Map.of("data",
+                directoryService.listMemberOptionsForCaller(callerId, userResolver.isAdmin(auth), query)));
     }
 
     @GetMapping("/api/v1/admin/overview")

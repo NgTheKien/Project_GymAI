@@ -136,7 +136,14 @@ public class VideoService {
         repResultRepository.saveAll(repEntities);
 
         long flagged = repDtos.stream().filter(RepResultDto::aiFlagged).count();
-        recordPoseSessionMetric(memberId, saved.getExerciseNameVi() != null ? saved.getExerciseNameVi() : saved.getExercise().name(), repDtos, (int) flagged);
+        recordPoseSessionMetric(
+                memberId,
+                replayProfile,
+                request.frames(),
+                saved.getExerciseNameVi() != null ? saved.getExerciseNameVi() : saved.getExercise().name(),
+                repDtos,
+                (int) flagged
+        );
         log.info("video_analysis id={} memberId={} exerciseCode={} replay={} reps={} flagged={} status={}",
                 saved.getId(), memberId, exerciseCode, replayProfile, repDtos.size(), flagged, status);
 
@@ -211,11 +218,19 @@ public class VideoService {
                 .toList();
     }
 
-    private void recordPoseSessionMetric(Long memberId, String exerciseLabel, List<RepResultDto> repDtos, int faultyReps) {
+    private void recordPoseSessionMetric(
+            Long memberId,
+            ExerciseType exercise,
+            List<VideoDtos.FrameKeypointsDto> frames,
+            String exerciseLabel,
+            List<RepResultDto> repDtos,
+            int faultyReps
+    ) {
         if (poseReviewService == null || repDtos == null || repDtos.isEmpty()) return;
         try {
             int reps = repDtos.size();
             int score = Math.max(0, Math.min(100, (int) Math.round(((reps - faultyReps) * 100.0) / reps)));
+            VideoRuleEngine.AngleRange range = videoRuleEngine.computePrimaryAngleRange(exercise, frames);
             String faultCodes = repDtos.stream()
                     .filter(r -> r.faults() != null)
                     .flatMap(r -> r.faults().stream().map(f -> f.errorType()))
@@ -226,8 +241,8 @@ public class VideoService {
                     memberId,
                     exerciseLabel,
                     java.time.LocalDate.now(),
-                    75.0,
-                    165.0,
+                    range.minAngleDeg(),
+                    range.maxAngleDeg(),
                     reps,
                     faultyReps,
                     faultCodes.isEmpty() ? null : faultCodes,

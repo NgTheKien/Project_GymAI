@@ -154,6 +154,7 @@ public class GymAiOrchestrator {
             return deterministicFallback;
         }
         if (apiKey.isBlank()) {
+            recordTelemetry("assistant_chat", "deterministic-fallback", 0L, "FALLBACK", true);
             return deterministicFallback;
         }
         try {
@@ -173,7 +174,7 @@ public class GymAiOrchestrator {
                             "maxOutputTokens", 350
                     )
             );
-            String text = generateText(requestBody, UUID.randomUUID().toString());
+            String text = generateText(requestBody, "assistant_chat-" + UUID.randomUUID());
             if (text != null && !text.isBlank()) {
                 return text.trim();
             }
@@ -184,9 +185,9 @@ public class GymAiOrchestrator {
     }
 
     public WorkoutParseResult parseWorkout(String rawText, Collection<String> explicitPiiNames) {
-        String traceId = UUID.randomUUID().toString();
-        long startNanos = System.nanoTime();
         String useCase = "workout_parse";
+        String traceId = useCase + "-" + UUID.randomUUID();
+        long startNanos = System.nanoTime();
 
         String sanitized = promptInjectionGuard.sanitize(rawText);
         String maskedText = piiMaskingService.mask(sanitized, explicitPiiNames);
@@ -204,6 +205,9 @@ public class GymAiOrchestrator {
                 if (parsedItems != null && !parsedItems.isEmpty()) {
                     String json = objectMapper.writeValueAsString(Map.of("items", parsedItems));
                     long latencyMs = elapsedMs(startNanos);
+                    if (apiKey.isBlank()) {
+                        recordTelemetry(useCase, "deterministic-fallback", latencyMs, "FALLBACK", true);
+                    }
                     log.info("ai_trace traceId={} useCase={} attempt={} latencyMs={} provider={}",
                             traceId, useCase, attempt, latencyMs, apiKey.isBlank() ? "fallback" : "gemini");
                     return new WorkoutParseResult(true, attempt, maskedText, json, List.copyOf(parsedItems));
@@ -401,15 +405,16 @@ public class GymAiOrchestrator {
             Map<String, Double> ratios,
             List<PostureFinding> findings
     ) {
-        String traceId = UUID.randomUUID().toString();
-        long startNanos = System.nanoTime();
         String useCase = "posture_explain";
+        String traceId = useCase + "-" + UUID.randomUUID();
+        long startNanos = System.nanoTime();
 
         String rawUserPrompt = buildPostureUserPrompt(viewType, ratios, findings);
         String safePrompt = piiMaskingService.mask(promptInjectionGuard.sanitize(rawUserPrompt));
 
         if (apiKey.isBlank()) {
             long latencyMs = elapsedMs(startNanos);
+            recordTelemetry(useCase, "deterministic-fallback", latencyMs, "FALLBACK", true);
             log.info("ai_trace traceId={} useCase={} latencyMs={} provider=fallback", traceId, useCase, latencyMs);
             return buildFallbackPostureExplanation(viewType, ratios, findings);
         }
@@ -432,15 +437,16 @@ public class GymAiOrchestrator {
     }
 
     public String explainVideo(ExerciseType exercise, List<RepResultDto> reps) {
-        String traceId = UUID.randomUUID().toString();
-        long startNanos = System.nanoTime();
         String useCase = "video_explain";
+        String traceId = useCase + "-" + UUID.randomUUID();
+        long startNanos = System.nanoTime();
 
         String rawUserPrompt = buildVideoUserPrompt(exercise, reps);
         String safePrompt = piiMaskingService.mask(promptInjectionGuard.sanitize(rawUserPrompt));
 
         if (apiKey.isBlank()) {
             long latencyMs = elapsedMs(startNanos);
+            recordTelemetry(useCase, "deterministic-fallback", latencyMs, "FALLBACK", true);
             log.info("ai_trace traceId={} useCase={} latencyMs={} provider=fallback", traceId, useCase, latencyMs);
             return buildFallbackVideoExplanation(exercise, reps);
         }
@@ -467,13 +473,15 @@ public class GymAiOrchestrator {
      * của đúng những lỗi đã phát hiện. Khi Gemini lỗi hoặc chưa có khóa, trả lời bằng chính tri thức trong kho.
      */
     public String explainVideoWithKnowledge(VideoKnowledgeContext knowledge, List<RepResultDto> reps) {
-        String traceId = UUID.randomUUID().toString();
-        long startNanos = System.nanoTime();
         String useCase = "video_explain_kb";
+        String traceId = useCase + "-" + UUID.randomUUID();
+        long startNanos = System.nanoTime();
 
         if (apiKey.isBlank()) {
+            long latencyMs = elapsedMs(startNanos);
+            recordTelemetry(useCase, "deterministic-fallback", latencyMs, "FALLBACK", true);
             log.info("ai_trace traceId={} useCase={} latencyMs={} provider=fallback",
-                    traceId, useCase, elapsedMs(startNanos));
+                    traceId, useCase, latencyMs);
             return buildKnowledgeFallback(knowledge, reps);
         }
 

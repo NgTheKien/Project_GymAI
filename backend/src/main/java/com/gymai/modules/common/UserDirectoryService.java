@@ -1,15 +1,20 @@
 package com.gymai.modules.common;
 
 import com.gymai.modules.auditexplorer.SystemAuditEventRepository;
+import com.gymai.modules.user.MemberProfile;
+import com.gymai.modules.user.MemberProfileRepository;
 import com.gymai.modules.user.Role;
 import com.gymai.modules.user.User;
 import com.gymai.modules.user.UserRepository;
 import com.gymai.modules.user.UserStatus;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class UserDirectoryService {
@@ -18,13 +23,55 @@ public class UserDirectoryService {
 
     private final UserRepository userRepository;
     private final SystemAuditEventRepository auditRepository;
+    private final MemberProfileRepository memberProfileRepository;
 
     public UserDirectoryService(
             UserRepository userRepository,
             SystemAuditEventRepository auditRepository
     ) {
+        this(userRepository, auditRepository, null);
+    }
+
+    @Autowired
+    public UserDirectoryService(
+            UserRepository userRepository,
+            SystemAuditEventRepository auditRepository,
+            MemberProfileRepository memberProfileRepository
+    ) {
         this.userRepository = userRepository;
         this.auditRepository = auditRepository;
+        this.memberProfileRepository = memberProfileRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserDirectoryDtos.MemberOption> listMemberOptionsForCaller(
+            Long callerId,
+            boolean isAdmin,
+            String query
+    ) {
+        if (isAdmin) {
+            return listMemberOptions(query);
+        }
+        if (callerId == null || memberProfileRepository == null) {
+            return List.of();
+        }
+        Set<Long> assignedIds = new LinkedHashSet<>();
+        for (MemberProfile profile : memberProfileRepository.findByTrainerId(callerId)) {
+            if (profile != null && profile.getUserId() != null) {
+                assignedIds.add(profile.getUserId());
+            }
+        }
+        if (assignedIds.isEmpty()) {
+            return List.of();
+        }
+        String q = query == null ? "" : query.trim();
+        Long numericId = parseLongOrNull(q);
+        return userRepository
+                .searchByRoleAndIdIn(Role.MEMBER, assignedIds, q, numericId, PageRequest.of(0, MAX_MEMBER_OPTIONS))
+                .getContent()
+                .stream()
+                .map(this::toMemberOption)
+                .toList();
     }
 
     @Transactional(readOnly = true)

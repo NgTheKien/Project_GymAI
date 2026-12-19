@@ -61,6 +61,30 @@ public class VideoRuleEngine {
     ) {
     }
 
+    public record AngleRange(double minAngleDeg, double maxAngleDeg) {
+    }
+
+    public AngleRange computePrimaryAngleRange(ExerciseType exercise, List<FrameKeypointsDto> frames) {
+        if (exercise == null || frames == null || frames.isEmpty()) {
+            return new AngleRange(75.0, 165.0);
+        }
+        List<FrameKeypointsDto> sorted = new ArrayList<>(frames);
+        sorted.sort(Comparator.comparingInt(FrameKeypointsDto::frameIndex));
+        List<ValidFrame> validFrames = extractValidFrames(exercise, sorted);
+        if (validFrames.isEmpty()) {
+            return new AngleRange(75.0, 165.0);
+        }
+        double min = Double.POSITIVE_INFINITY;
+        double max = Double.NEGATIVE_INFINITY;
+        for (ValidFrame vf : validFrames) {
+            min = Math.min(min, vf.primaryAngle());
+            max = Math.max(max, vf.primaryAngle());
+        }
+        double clampedMin = Math.round(Math.max(0.0, Math.min(200.0, min)) * 10.0) / 10.0;
+        double clampedMax = Math.round(Math.max(clampedMin, Math.min(200.0, max)) * 10.0) / 10.0;
+        return new AngleRange(clampedMin, clampedMax);
+    }
+
     public List<RepResultDto> evaluate(AnalyzeVideoRequest request) {
         if (request == null || request.exercise() == null || request.frames() == null || request.fps() <= 0) {
             throw new GymAiException(ErrorCode.UNPROCESSABLE_ENTITY, MSG_02_INVALID_SKELETON);

@@ -10,4 +10,8 @@ public interface VideoAnalysisRepository extends JpaRepository<VideoAnalysis, Lo
     List<VideoAnalysis> findByMemberIdInOrderByCreatedAtDesc(Collection<Long> memberIds);
 
     List<VideoAnalysis> findByInEvalSetTrueOrderByCreatedAtDesc();
+
+    long countByInEvalSetTrue();
+
+    List<VideoAnalysis> findTop100ByOrderByCreatedAtDesc();
 }
