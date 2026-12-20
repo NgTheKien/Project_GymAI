@@ -121,7 +121,7 @@ export function AdminDashboardPage() {
           <p className="gf-card__sub">{isEn ? "Loading report..." : "Đang tải báo cáo..."}</p>
         ) : pageTab === "OVERVIEW" ? (
           <div className="gf-workspace">
-            <div className="gf-bento-grid">
+            <div className="gf-fernly-strip">
               <StatTile
                 label={isEn ? "Active Accounts" : "Tài khoản hoạt động"}
                 value={data.totalUsers}

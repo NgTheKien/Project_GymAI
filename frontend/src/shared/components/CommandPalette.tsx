@@ -74,30 +74,6 @@ export function buildCommandItems({
       shortcut: "/atlas",
       action: () => onNavigate("/atlas"),
     },
-    {
-      id: "ex-squat",
-      label: "Squat — Back Squat",
-      keywords: "squat dui mong legs",
-      group: gEx,
-      shortcut: "Big-3",
-      action: () => onNavigate("/atlas?tab=EXERCISES"),
-    },
-    {
-      id: "ex-bench",
-      label: "Bench Press",
-      keywords: "bench press day nguc chest",
-      group: gEx,
-      shortcut: "Big-3",
-      action: () => onNavigate("/atlas?tab=EXERCISES"),
-    },
-    {
-      id: "ex-deadlift",
-      label: "Deadlift",
-      keywords: "deadlift keo ta lung sau back",
-      group: gEx,
-      shortcut: "Big-3",
-      action: () => onNavigate("/atlas?tab=EXERCISES"),
-    },
   ];
 
   if (role === "MEMBER") {
@@ -244,6 +220,30 @@ export function buildCommandItems({
   }
 
   items.push(
+    {
+      id: "ex-squat",
+      label: "Squat — Back Squat",
+      keywords: "squat dui mong legs",
+      group: gEx,
+      shortcut: "Big-3",
+      action: () => onNavigate("/atlas?tab=EXERCISES"),
+    },
+    {
+      id: "ex-bench",
+      label: "Bench Press",
+      keywords: "bench press day nguc chest",
+      group: gEx,
+      shortcut: "Big-3",
+      action: () => onNavigate("/atlas?tab=EXERCISES"),
+    },
+    {
+      id: "ex-deadlift",
+      label: "Deadlift",
+      keywords: "deadlift keo ta lung sau back",
+      group: gEx,
+      shortcut: "Big-3",
+      action: () => onNavigate("/atlas?tab=EXERCISES"),
+    },
     {
       id: "theme-dark",
       label: isEn ? "Switch to Dark Mode" : "Chuyển giao diện Tối",

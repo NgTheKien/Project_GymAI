@@ -5,7 +5,9 @@ import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
 import { useLocale } from "../../shared/i18n/LocaleContext";
+import { BorderBeam } from "../../shared/ui/BorderBeam";
 import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
+import { MorphingPageDots } from "../../shared/ui/MorphingPageDots";
 import { EXERCISE_LABELS } from "../workout/workoutApi";
 import { ptApi, type PtVideoReviewItem, type VideoReviewStatus } from "./ptApi";
 import { PtSkeletonCanvas } from "./PtSkeletonCanvas";
@@ -22,6 +24,7 @@ export function TrainerReviewsPage() {
   const [pageTab, setPageTab] = useState<ReviewsTab>("QUEUE");
   const [reviews, setReviews] = useState<PtVideoReviewItem[]>([]);
   const [filter, setFilter] = useState<"ALL" | VideoReviewStatus>("ALL");
+  const [queuePage, setQueuePage] = useState<number>(0);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [feedbackNote, setFeedbackNote] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
@@ -117,7 +120,9 @@ export function TrainerReviewsPage() {
       ) : (
         <div className="gymai-posture-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {visibleReviews.map((item) => {
+            {visibleReviews
+              .slice(queuePage * 5, queuePage * 5 + 5)
+              .map((item) => {
               const isSelected = item.id === activeItem.id;
               return (
                 <button
@@ -145,8 +150,17 @@ export function TrainerReviewsPage() {
                 </button>
               );
             })}
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <MorphingPageDots
+                total={Math.max(1, Math.ceil(visibleReviews.length / 5))}
+                activeIndex={Math.min(queuePage, Math.max(0, Math.ceil(visibleReviews.length / 5) - 1))}
+                onChange={setQueuePage}
+                ariaLabel={t("Phân trang hàng chờ duyệt", "Review queue pagination")}
+              />
+            </div>
           </div>
 
+          <BorderBeam radius={14}>
           <section className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div>
               <div style={{ fontSize: 12, fontWeight: 600, color: "var(--brand-orange)", marginBottom: 4 }}>
@@ -214,6 +228,7 @@ export function TrainerReviewsPage() {
               </Button>
             </div>
           </section>
+          </BorderBeam>
         </div>
       )}
           </>

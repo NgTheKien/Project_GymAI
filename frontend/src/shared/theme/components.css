@@ -294,10 +294,10 @@ textarea {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-ring) 30%, transparent);
 }
 
-/* AppShell Layout (220px sidebar + 1280px max-width) */
+/* AppShell Layout (dynamic sidebar rail + fluid main column) */
 .gymai-shell {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   min-height: 100vh;
 }
 

@@ -9,6 +9,7 @@ import { useLocale } from "../../shared/i18n/LocaleContext";
 import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
 import { authApi, type Gender } from "./authApi";
 import { useAuth } from "./AuthContext";
+import { MemberProfileCard } from "./MemberProfileCard";
 
 interface MemberProfileData {
   id: number;
@@ -267,49 +268,62 @@ export function ProfilePage() {
           {t("Đang tải hồ sơ...", "Loading profile...")}
         </div>
       ) : tab === "INFO" ? (
-        <form
-          onSubmit={handleSaveAccount}
-          className="gymai-card"
-          style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16, maxWidth: 680 }}
-        >
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t("Thông tin tài khoản", "Account Information")}</h3>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 20, alignItems: "start" }}>
+          <form
+            onSubmit={handleSaveAccount}
+            className="gymai-card"
+            style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
+          >
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t("Thông tin tài khoản", "Account Information")}</h3>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
+              <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+                <span style={{ fontWeight: 500 }}>{t("Họ và tên", "Full name")}</span>
+                <input
+                  type="text"
+                  className="gymai-input"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+                <span style={{ fontWeight: 500 }}>{t("Số điện thoại", "Phone number")}</span>
+                <input
+                  type="tel"
+                  className="gymai-input"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="0912345678"
+                />
+              </label>
+            </div>
             <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-              <span style={{ fontWeight: 500 }}>{t("Họ và tên", "Full name")}</span>
-              <input
-                type="text"
-                className="gymai-input"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-              />
+              <span style={{ fontWeight: 500 }}>{t("Email đăng nhập", "Sign-in email")}</span>
+              <input type="email" className="gymai-input" value={user?.email ?? ""} disabled />
             </label>
-            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-              <span style={{ fontWeight: 500 }}>{t("Số điện thoại", "Phone number")}</span>
-              <input
-                type="tel"
-                className="gymai-input"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="0912345678"
-              />
-            </label>
-          </div>
-          <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-            <span style={{ fontWeight: 500 }}>{t("Email đăng nhập", "Sign-in email")}</span>
-            <input type="email" className="gymai-input" value={user?.email ?? ""} disabled />
-          </label>
-          <div style={{ display: "flex", justifyContent: "flex-end" }}>
-            <Button type="submit" variant="primary" loading={saving}>
-              {t("Lưu thông tin", "Save info")}
-            </Button>
-          </div>
-        </form>
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <Button type="submit" variant="primary" loading={saving}>
+                {t("Lưu thông tin", "Save info")}
+              </Button>
+            </div>
+          </form>
+
+          <MemberProfileCard
+            fullName={fullName}
+            email={user?.email ?? ""}
+            role={shellRole}
+            phone={phone}
+            memberCode={member?.code}
+            trainerName={member?.trainerName ?? undefined}
+            heightCm={heightCm}
+            goal={goal}
+          />
+        </div>
       ) : tab === "BODY" && user?.role === "MEMBER" ? (
         <form
           onSubmit={handleSaveBody}
           className="gymai-card"
-          style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16, maxWidth: 680 }}
+          style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
         >
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t("Thể trạng & Mục tiêu tập luyện", "Body Metrics & Training Goals")}</h3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>

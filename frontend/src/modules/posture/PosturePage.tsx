@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
+import { CaptureGuideBanner } from "../../shared/components/CaptureGuideBanner";
 import { Toast, type ToastVariant } from "../../shared/components/Toast";
 import { MESSAGES, type MessageCode } from "../../shared/constants/messages";
 import { useLocale } from "../../shared/i18n/LocaleContext";
@@ -165,6 +166,20 @@ export function PosturePage() {
         onChange={handleFileChange}
         style={{ display: "none" }}
         aria-label={t("Chọn ảnh tư thế", "Select posture photo")}
+      />
+
+      <CaptureGuideBanner
+        mode="POSTURE"
+        angleHintVi={
+          viewType === "FRONT"
+            ? "Đứng thẳng toàn thân cách máy 2–2,5m, tay thả lỏng tự nhiên, đủ ánh sáng."
+            : "Đứng nghiêng 90° so với ống kính để thấy rõ tai, vai, hông và mắt cá chân."
+        }
+        angleHintEn={
+          viewType === "FRONT"
+            ? "Stand full-body 2–2.5m from the camera with arms relaxed in even lighting."
+            : "Stand 90° sideways to keep ear, shoulder, hip, and ankle clearly aligned."
+        }
       />
 
       <div

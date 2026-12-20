@@ -144,36 +144,67 @@ export function MemberPreferredHoursCard() {
         })}
       </div>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-        {timeOptions.map((slot) => {
-          const active = daySlots.includes(slot);
-          const disabled = !active && daySlots.length >= MAX_SLOTS_PER_DAY;
-          return (
-            <button
-              key={slot}
-              type="button"
-              disabled={disabled}
-              onClick={() => handleToggle(slot)}
-              className="tabular-nums"
-              style={{
-                padding: "6px 10px",
-                borderRadius: 6,
-                border: "1px solid var(--border-subtle)",
-                background: active
-                  ? "color-mix(in srgb, var(--brand-orange, #ff5a1f) 16%, transparent)"
-                  : "transparent",
-                color: active ? "var(--text-primary)" : "var(--text-secondary)",
-                fontSize: 12,
-                fontWeight: active ? 600 : 400,
-                opacity: disabled ? 0.45 : 1,
-                cursor: disabled ? "not-allowed" : "pointer",
-                transition: "opacity 180ms ease-out, transform 180ms ease-out, background-color 180ms ease-out",
-              }}
-            >
-              {slot}
-            </button>
-          );
-        })}
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {[
+          {
+            key: "MORNING",
+            labelVi: "Sáng (05:00–11:30)",
+            labelEn: "Morning (05:00–11:30)",
+            slots: timeOptions.filter((s) => Number(s.slice(0, 2)) < 12),
+          },
+          {
+            key: "AFTERNOON",
+            labelVi: "Chiều (12:00–17:30)",
+            labelEn: "Afternoon (12:00–17:30)",
+            slots: timeOptions.filter((s) => {
+              const h = Number(s.slice(0, 2));
+              return h >= 12 && h < 18;
+            }),
+          },
+          {
+            key: "EVENING",
+            labelVi: "Tối (18:00–22:00)",
+            labelEn: "Evening (18:00–22:00)",
+            slots: timeOptions.filter((s) => Number(s.slice(0, 2)) >= 18),
+          },
+        ].map((group) => (
+          <div key={group.key} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              {isEn ? group.labelEn : group.labelVi}
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {group.slots.map((slot) => {
+                const active = daySlots.includes(slot);
+                const disabled = !active && daySlots.length >= MAX_SLOTS_PER_DAY;
+                return (
+                  <button
+                    key={slot}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => handleToggle(slot)}
+                    className="tabular-nums"
+                    style={{
+                      padding: "6px 10px",
+                      borderRadius: 6,
+                      border: "1px solid var(--border-subtle)",
+                      background: active
+                        ? "color-mix(in srgb, var(--brand-orange, #ff5a1f) 16%, transparent)"
+                        : "transparent",
+                      color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                      fontSize: 12,
+                      fontWeight: active ? 600 : 400,
+                      opacity: disabled ? 0.45 : 1,
+                      cursor: disabled ? "not-allowed" : "pointer",
+                      transition: "opacity 180ms ease-out, transform 180ms ease-out, background-color 180ms ease-out",
+                    }}
+                  >
+                    {slot}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", paddingTop: 4, borderTop: "1px solid var(--border-subtle)" }}>

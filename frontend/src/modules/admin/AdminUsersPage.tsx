@@ -9,6 +9,7 @@ import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
+import { MorphingPageDots } from "../../shared/ui/MorphingPageDots";
 import type { AccountStatus, UserRole } from "../auth/authApi";
 import { adminApi, type AdminUserItem } from "./adminApi";
 
@@ -28,6 +29,7 @@ export function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<UserRole | "">("");
+  const [usersPage, setUsersPage] = useState(0);
   const [busyUserId, setBusyUserId] = useState<number | null>(null);
   const [pendingToggleUser, setPendingToggleUser] = useState<AdminUserItem | null>(null);
 
@@ -277,14 +279,20 @@ export function AdminUsersPage() {
               style={{ width: 240 }}
               placeholder={t("Tìm theo tên hoặc email...", "Search by name or email...")}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setUsersPage(0);
+              }}
               aria-label={t("Tìm kiếm tài khoản", "Search accounts")}
             />
             <select
               className="gymai-select"
               style={{ width: 170 }}
               value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value as UserRole | "")}
+              onChange={(e) => {
+                setRoleFilter(e.target.value as UserRole | "");
+                setUsersPage(0);
+              }}
               aria-label={t("Lọc theo vai trò", "Filter by role")}
             >
               <option value="">{t("Tất cả vai trò", "All roles")}</option>
@@ -321,7 +329,9 @@ export function AdminUsersPage() {
                   </td>
                 </tr>
               ) : (
-                filteredUsers.map((u) => (
+                filteredUsers
+                  .slice(usersPage * 8, usersPage * 8 + 8)
+                  .map((u) => (
                   <tr key={u.id}>
                     <td style={{ fontWeight: 600 }}>{u.fullName}</td>
                     <td style={{ color: "var(--text-secondary)" }}>{u.email}</td>
@@ -350,6 +360,14 @@ export function AdminUsersPage() {
               )}
             </tbody>
           </table>
+        </div>
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          <MorphingPageDots
+            total={Math.max(1, Math.ceil(filteredUsers.length / 8))}
+            activeIndex={Math.min(usersPage, Math.max(0, Math.ceil(filteredUsers.length / 8) - 1))}
+            onChange={setUsersPage}
+            ariaLabel={t("Phân trang tài khoản", "Accounts pagination")}
+          />
         </div>
       </section>
 

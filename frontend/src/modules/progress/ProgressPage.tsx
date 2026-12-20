@@ -244,8 +244,8 @@ export function ProgressPage() {
       )}
 
       <div className="gf-workspace">
-        {/* Unified Top Bento KPI Strip */}
-        <div className="gf-bento-grid">
+        {/* Unified Top Fernly Stat Strip */}
+        <div className="gf-fernly-strip">
           {BIG3_ORDER.map((ex) => {
             const summary = data?.summaryByExercise?.[ex];
             const hasData = summary && summary.current1Rm !== null;

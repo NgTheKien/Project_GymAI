@@ -3,11 +3,14 @@ import { useSearchParams } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
+import { CaptureGuideBanner } from "../../shared/components/CaptureGuideBanner";
 import { StatusChip } from "../../shared/components/StatusChip";
 import { Toast, type ToastVariant } from "../../shared/components/Toast";
 import { MESSAGES, type MessageCode } from "../../shared/constants/messages";
 import { useLocale } from "../../shared/i18n/LocaleContext";
+import { BorderBeam } from "../../shared/ui/BorderBeam";
 import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
+import { MorphingPageDots } from "../../shared/ui/MorphingPageDots";
 import mediaManifestRaw from "../atlas/gymflowMediaManifest.json";
 import {
   DEFAULT_KB_EXERCISE_CODE,
@@ -133,6 +136,7 @@ export function VideoAnalysisPage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [history, setHistory] = useState<VideoAnalysisResult[]>([]);
+  const [historyPage, setHistoryPage] = useState(0);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -333,6 +337,24 @@ export function VideoAnalysisPage() {
         onChange={handleVideoFileChange}
         style={{ display: "none" }}
         aria-label={t("Chọn video tập luyện", "Select workout video")}
+      />
+
+      <CaptureGuideBanner
+        mode="VIDEO"
+        angleHintVi={
+          exercise === "SQUAT"
+            ? "Đặt máy góc nghiêng 45°–90° thấy toàn thân từ đầu đến mắt cá chân."
+            : exercise === "BENCH_PRESS"
+              ? "Đặt máy ngang tầm ghế để quan sát rõ cổ tay, khuỷu tay và đường đi thanh đòn."
+              : "Đặt máy góc nghiêng 45° thấy rõ lưng dưới, hông và đầu gối."
+        }
+        angleHintEn={
+          exercise === "SQUAT"
+            ? "Place camera at a 45°–90° angle capturing full body from head to ankles."
+            : exercise === "BENCH_PRESS"
+              ? "Place camera at bench height to track wrist, elbow, and bar path clearly."
+              : "Place camera at 45° side-front to keep spine, hips, and knees in frame."
+        }
       />
 
       <div
@@ -536,6 +558,7 @@ export function VideoAnalysisPage() {
               </div>
             </article>
           ) : (
+            <BorderBeam radius={14}>
             <article className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                 <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
@@ -759,6 +782,7 @@ export function VideoAnalysisPage() {
                 </div>
               )}
             </article>
+            </BorderBeam>
           )}
         </section>
       </div>
@@ -788,7 +812,9 @@ export function VideoAnalysisPage() {
                 </tr>
               </thead>
               <tbody>
-                {history.map((item) => (
+                {history
+                  .slice(historyPage * 5, historyPage * 5 + 5)
+                  .map((item) => (
                   <tr key={item.id}>
                     <td style={{ fontWeight: 500 }}>{item.exerciseNameVi ?? LEGACY_LABELS[item.exercise]}</td>
                     <td className="tabular-nums">{item.repCount}</td>
@@ -803,6 +829,14 @@ export function VideoAnalysisPage() {
                 ))}
               </tbody>
             </table>
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <MorphingPageDots
+                total={Math.max(1, Math.ceil(history.length / 5))}
+                activeIndex={Math.min(historyPage, Math.max(0, Math.ceil(history.length / 5) - 1))}
+                onChange={setHistoryPage}
+                ariaLabel={t("Phân trang lịch sử video", "Video history pagination")}
+              />
+            </div>
           </div>
         )}
       </section>

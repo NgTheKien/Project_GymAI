@@ -10,7 +10,9 @@ import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
 import { useLocale } from "../../shared/i18n/LocaleContext";
+import { BorderBeam } from "../../shared/ui/BorderBeam";
 import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
+import { MorphingPageDots } from "../../shared/ui/MorphingPageDots";
 import { SlidingNumber, VoiceWaveIndicator } from "../../shared/ui/MotionPrimitives";
 import { formatViKg } from "../auth/StrengthCalculator";
 import { InlineLogChips } from "./InlineLogChips";
@@ -234,6 +236,7 @@ export function WorkoutLogsPage() {
   const [loadingList, setLoadingList] = useState<boolean>(true);
   const [sessions, setSessions] = useState<WorkoutSessionRecord[]>([]);
   const [filterExercise, setFilterExercise] = useState<"ALL" | WorkoutExerciseCode>("ALL");
+  const [historyPage, setHistoryPage] = useState<number>(0);
   const [deleteTarget, setDeleteTarget] = useState<WorkoutSessionRecord | null>(null);
   const [deleting, setDeleting] = useState<boolean>(false);
   const [readinessStatus, setReadinessStatus] = useState<ReadinessStatus | null>(null);
@@ -516,6 +519,18 @@ export function WorkoutLogsPage() {
     return sessions.filter((s) => s.sets.some((set) => set.exercise === filterExercise));
   }, [sessions, filterExercise]);
 
+  const SESSIONS_PER_PAGE = 5;
+  const totalHistoryPages = Math.max(1, Math.ceil(filteredSessions.length / SESSIONS_PER_PAGE));
+  const safeHistoryPage = Math.min(historyPage, totalHistoryPages - 1);
+  const pagedSessions = useMemo(
+    () =>
+      filteredSessions.slice(
+        safeHistoryPage * SESSIONS_PER_PAGE,
+        (safeHistoryPage + 1) * SESSIONS_PER_PAGE
+      ),
+    [filteredSessions, safeHistoryPage]
+  );
+
   const handleApplyTemplate = (template: WorkoutTemplateItem) => {
     const mapExercise = (rawName: string): WorkoutExerciseCode => {
       const lower = rawName.toLowerCase();
@@ -678,7 +693,8 @@ export function WorkoutLogsPage() {
       <RestTimerCard />
 
       {/* Natural Vietnamese Parser & Manual Editor Card */}
-      <section className="gymai-card" style={{ marginBottom: 24 }}>
+      <BorderBeam radius={14}>
+      <section className="gymai-card" style={{ marginBottom: 0 }}>
         <div
           style={{
             display: "flex",
@@ -850,6 +866,14 @@ export function WorkoutLogsPage() {
                 {parseResult.parsedJson}
               </pre>
             )}
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <MorphingPageDots
+                total={totalHistoryPages}
+                activeIndex={safeHistoryPage}
+                onChange={setHistoryPage}
+                ariaLabel={t("Phân trang lịch sử buổi tập", "Workout history pagination")}
+              />
+            </div>
           </div>
         )}
 
@@ -1058,6 +1082,9 @@ export function WorkoutLogsPage() {
           </div>
         )}
       </section>
+      </BorderBeam>
+
+      <div style={{ height: 24 }} />
 
       {/* Workout History Section */}
       <section className="gymai-card">
@@ -1093,7 +1120,10 @@ export function WorkoutLogsPage() {
                 className={`gymai-segmented__btn ${
                   filterExercise === code ? "gymai-segmented__btn--active" : ""
                 }`}
-                onClick={() => setFilterExercise(code)}
+                onClick={() => {
+                  setFilterExercise(code);
+                  setHistoryPage(0);
+                }}
               >
                 {code === "ALL" ? t("Tất cả", "All") : EXERCISE_LABELS[code]}
               </button>
@@ -1114,7 +1144,7 @@ export function WorkoutLogsPage() {
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {filteredSessions.map((session) => {
+            {pagedSessions.map((session) => {
               const meta = STATUS_META[session.status] ?? {
                 vi: session.status,
                 en: session.status,

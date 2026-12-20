@@ -67,7 +67,7 @@ export function TrainerDashboardPage() {
       )}
 
       <div className="gf-workspace">
-        <div className="gf-bento-grid">
+        <div className="gf-fernly-strip">
           <StatTile
             label={isEn ? "Assigned Members" : "Hội viên phụ trách"}
             value={members.length}

@@ -118,8 +118,8 @@ export function MemberPlanSwitchCard() {
 
       <form onSubmit={handleSwitch} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <select
-          className="select"
-          style={{ minWidth: 220, flex: "1 1 220px" }}
+          className="gymai-select"
+          style={{ minWidth: 260, flex: "1 1 260px", whiteSpace: "nowrap" }}
           value={targetPlanId}
           onChange={(e) => setTargetPlanId(e.target.value)}
           aria-label={isEn ? "Select new plan" : "Chọn giáo án mới"}

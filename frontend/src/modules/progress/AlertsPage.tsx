@@ -83,9 +83,21 @@ export function AlertsPage() {
   );
 
   const visibleAlerts = useMemo(() => {
-    if (filter === "UNREAD") return alerts.filter((a) => !a.isRead);
-    if (filter === "READ") return alerts.filter((a) => a.isRead);
-    return alerts;
+    const priorityRank: Record<ProgressAlertType, number> = {
+      FAST_LOAD_INCREASE: 0,
+      PLATEAU: 1,
+      MISSED_SESSION: 2,
+    };
+    const filtered =
+      filter === "UNREAD"
+        ? alerts.filter((a) => !a.isRead)
+        : filter === "READ"
+          ? alerts.filter((a) => a.isRead)
+          : alerts;
+    return [...filtered].sort((a, b) => {
+      if (a.isRead !== b.isRead) return a.isRead ? 1 : -1;
+      return priorityRank[a.type] - priorityRank[b.type];
+    });
   }, [alerts, filter]);
 
   const handleMarkRead = async (id: number) => {

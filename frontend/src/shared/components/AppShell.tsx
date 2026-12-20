@@ -8,6 +8,7 @@ import { Button } from "./Button";
 import { CommandPalette } from "./CommandPalette";
 import { LogoWordmark } from "./LogoWordmark";
 import { ThemeToggle } from "./ThemeToggle";
+import { TopNavbarMenu } from "../ui/TopNavbarMenu";
 
 type NavIconName =
   | "home"
@@ -233,9 +234,12 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialSidebarCollapsed);
+  const [hoverExpanded, setHoverExpanded] = useState<boolean>(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const isRailCollapsed = sidebarCollapsed && !drawerOpen && !hoverExpanded;
 
   const toggleSidebarCollapsed = () => {
+    setHoverExpanded(false);
     setSidebarCollapsed((prev) => {
       const next = !prev;
       persistSidebarCollapsed(next);
@@ -258,6 +262,12 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
   const flatItems = groups.flatMap((g) => g.items);
   const mobileItems = flatItems.slice(0, 4);
   const currentRole = user?.role ?? role;
+  const userInitials = (user?.fullName ?? "GA")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("") || "GA";
 
   const handleLogout = () => {
     logout();
@@ -303,41 +313,54 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
 
       <div className="gymai-shell">
         <aside
-          className={`gymai-sidebar gf-sidebar ${sidebarCollapsed && !drawerOpen ? "gf-sidebar--collapsed" : ""} ${drawerOpen ? "gymai-sidebar--open" : ""}`}
+          className={`gymai-sidebar gf-sidebar ${isRailCollapsed ? "gf-sidebar--collapsed" : ""} ${drawerOpen ? "gymai-sidebar--open" : ""}`}
+          data-collapsed={isRailCollapsed ? "true" : "false"}
+          onMouseEnter={() => {
+            if (sidebarCollapsed && !drawerOpen) setHoverExpanded(true);
+          }}
+          onMouseLeave={() => {
+            if (hoverExpanded) setHoverExpanded(false);
+          }}
           aria-label={locale === "en" ? "Main navigation" : "Điều hướng chính"}
         >
           <div className="gf-sidebar__top">
             <div className="gf-sidebar__brand">
-              <Link to="/" onClick={() => setDrawerOpen(false)} aria-label="GymAI Home">
-                {sidebarCollapsed && !drawerOpen ? (
-                  <span
-                    className="inline-flex items-center justify-center rounded-lg border text-sm font-semibold"
-                    style={{
-                      width: 34,
-                      height: 34,
-                      background: "var(--btn-primary)",
-                      borderColor: "var(--btn-primary)",
-                      color: "var(--btn-primary-ink)",
-                    }}
-                  >
-                    G
-                  </span>
-                ) : (
+              {!isRailCollapsed && (
+                <Link to="/" onClick={() => setDrawerOpen(false)} aria-label="GymAI Home">
                   <LogoWordmark size="sm" />
-                )}
-              </Link>
+                </Link>
+              )}
               <div className="gf-sidebar__tools">
-                <ThemeToggle />
-                <LanguageToggle />
                 <button
                   type="button"
                   onClick={toggleSidebarCollapsed}
                   className="gymai-theme-icon-btn hidden md:inline-flex"
-                  title={locale === "en" ? "Collapse sidebar (Cmd/Ctrl+B)" : "Thu gọn thanh bên (Cmd/Ctrl+B)"}
+                  title={
+                    sidebarCollapsed
+                      ? locale === "en"
+                        ? "Expand sidebar (Cmd/Ctrl+B)"
+                        : "Mở rộng thanh bên (Cmd/Ctrl+B)"
+                      : locale === "en"
+                        ? "Collapse sidebar (Cmd/Ctrl+B)"
+                        : "Thu gọn thanh bên (Cmd/Ctrl+B)"
+                  }
                   aria-label={locale === "en" ? "Toggle sidebar rail" : "Thu gọn hoặc mở rộng thanh bên"}
                   aria-pressed={sidebarCollapsed}
                 >
-                  {sidebarCollapsed ? "→" : "←"}
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="18" height="18" x="3" y="3" rx="2" />
+                    <path d="M9 3v18" />
+                  </svg>
                 </button>
                 {drawerOpen && (
                   <button
@@ -352,30 +375,38 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
               </div>
             </div>
 
-            {sidebarCollapsed && !drawerOpen && (
+            {drawerOpen && (
               <button
                 type="button"
-                onClick={toggleSidebarCollapsed}
-                className="gymai-theme-icon-btn hidden md:inline-flex mx-auto"
-                title={locale === "en" ? "Expand sidebar (Cmd/Ctrl+B)" : "Mở rộng thanh bên (Cmd/Ctrl+B)"}
-                aria-label={locale === "en" ? "Expand sidebar" : "Mở rộng thanh bên"}
+                className="gymai-sidebar__cmdk-btn gf-sidebar__cmdk"
+                title={locale === "en" ? "Quick Search (⌘K)" : "Tìm nhanh (⌘K)"}
+                onClick={() => {
+                  setDrawerOpen(false);
+                  setCmdkOpen(true);
+                }}
+                aria-label={locale === "en" ? "Quick Search" : "Tìm nhanh"}
               >
-                →
+                <span className="gf-inline-row" style={{ gap: 8 }}>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    style={{ flexShrink: 0 }}
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <span className="gf-sidebar__cmdk-text">{locale === "en" ? "Quick Search" : "Tìm nhanh"}</span>
+                </span>
+                <kbd className="gymai-sidebar__cmdk-kbd">⌘K</kbd>
               </button>
             )}
-
-            <button
-              type="button"
-              className="gymai-sidebar__cmdk-btn gf-sidebar__cmdk"
-              onClick={() => {
-                setDrawerOpen(false);
-                setCmdkOpen(true);
-              }}
-              aria-label={locale === "en" ? "Quick Search" : "Tìm nhanh"}
-            >
-              <span className="gf-sidebar__cmdk-text">{locale === "en" ? "Quick Search" : "Tìm nhanh"}</span>
-              <kbd className="gymai-sidebar__cmdk-kbd">⌘K</kbd>
-            </button>
 
             <nav className="gf-sidebar__nav">
               {groups.map((group) => {
@@ -417,7 +448,7 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
                             >
                               <Link
                                 to={item.to}
-                                title={sidebarCollapsed ? text : undefined}
+                                title={isRailCollapsed ? text : undefined}
                                 onClick={() => setDrawerOpen(false)}
                                 className={`gf-nav-item ${active ? "is-active" : ""}`}
                                 aria-current={active ? "page" : undefined}
@@ -436,6 +467,7 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
                                 )}
                                 <NavIcon name={item.icon} />
                                 <span className="gf-sidebar__label">{text}</span>
+                                <span className="gf-nav-tooltip" aria-hidden="true">{text}</span>
                               </Link>
                             </motion.div>
                           );
@@ -449,33 +481,81 @@ export function AppShell({ role, title, subtitle, headerActions, children }: App
           </div>
 
           <div className="gymai-profile-box gf-sidebar__footer">
-            <div className="gf-sidebar__footer-meta">
-              <div className="gymai-profile-box__name">
-                {user?.fullName ?? (locale === "en" ? "GymAI Account" : "Tài khoản GymAI")}
-              </div>
-              <div className="gymai-profile-box__role">
-                {ROLE_LABEL[currentRole][locale]}
+            <div className="gf-sidebar__footer-row">
+              <span
+                className="gf-sidebar__avatar"
+                title={user?.fullName ?? (locale === "en" ? "GymAI Account" : "Tài khoản GymAI")}
+                aria-hidden="true"
+              >
+                {userInitials}
+              </span>
+              <div className="gf-sidebar__footer-meta">
+                <div className="gymai-profile-box__name">
+                  {user?.fullName ?? (locale === "en" ? "GymAI Account" : "Tài khoản GymAI")}
+                </div>
+                <div className="gymai-profile-box__role">
+                  {ROLE_LABEL[currentRole][locale]}
+                </div>
               </div>
             </div>
-            <Button variant="ghost" size="sm" fullWidth onClick={handleLogout}>
+            <button
+              type="button"
+              className="gf-sidebar__logout-btn"
+              onClick={handleLogout}
+              title={locale === "en" ? "Log out" : "Đăng xuất"}
+              aria-label={locale === "en" ? "Log out" : "Đăng xuất"}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ flexShrink: 0 }}
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
               <span className="gf-sidebar__label">{locale === "en" ? "Log out" : "Đăng xuất"}</span>
-              {sidebarCollapsed && !drawerOpen && <span aria-hidden="true">↪</span>}
-            </Button>
+            </button>
           </div>
         </aside>
 
-        <main className="gymai-shell__main">
-          {(title || subtitle || headerActions) && (
-            <header className="gf-page-header">
-              <div>
-                {title && <h1 className="gf-page-header__title">{title}</h1>}
-                {subtitle && <p className="gf-page-header__sub">{subtitle}</p>}
-              </div>
-              {headerActions && <div className="gf-inline-row">{headerActions}</div>}
-            </header>
-          )}
-          {children}
-        </main>
+        <div className="gf-main-column">
+          <div className="gf-topbar">
+            <TopNavbarMenu role={currentRole} onNavigate={(path) => navigate(path)} />
+            <div className="gf-topbar__actions">
+              <button
+                type="button"
+                className="gf-topbar__cmdk"
+                onClick={() => setCmdkOpen(true)}
+                aria-label={locale === "en" ? "Quick Search" : "Tìm nhanh"}
+              >
+                <span>{locale === "en" ? "Quick Search" : "Tìm nhanh"}</span>
+                <kbd className="gymai-sidebar__cmdk-kbd">⌘K</kbd>
+              </button>
+              <ThemeToggle />
+              <LanguageToggle />
+            </div>
+          </div>
+          <main className="gymai-shell__main">
+            {(title || subtitle || headerActions) && (
+              <header className="gf-page-header">
+                <div>
+                  {title && <h1 className="gf-page-header__title">{title}</h1>}
+                  {subtitle && <p className="gf-page-header__sub">{subtitle}</p>}
+                </div>
+                {headerActions && <div className="gf-inline-row">{headerActions}</div>}
+              </header>
+            )}
+            {children}
+          </main>
+        </div>
       </div>
 
       <nav
