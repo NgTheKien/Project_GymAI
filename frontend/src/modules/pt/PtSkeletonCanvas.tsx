@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocale } from "../../shared/i18n/LocaleContext";
 import type { PtFrameDto } from "./ptApi";
 
 const SKELETON_EDGES: Array<[number, number]> = [
@@ -13,7 +14,9 @@ export interface PtSkeletonCanvasProps {
   label?: string;
 }
 
-export function PtSkeletonCanvas({ frames, fps, label = "Khung xương 2D" }: PtSkeletonCanvasProps) {
+export function PtSkeletonCanvas({ frames, fps, label }: PtSkeletonCanvasProps) {
+  const { t } = useLocale();
+  const resolvedLabel = label ?? t("Khung xương 2D", "2D Skeleton");
   const [frameIdx, setFrameIdx] = useState<number>(0);
   const [playing, setPlaying] = useState<boolean>(true);
 
@@ -46,22 +49,22 @@ export function PtSkeletonCanvas({ frames, fps, label = "Khung xương 2D" }: Pt
         <div className="gymai-skeleton-replay__hud-top">
           <span className="gymai-skeleton-replay__pill">
             <span className="gymai-skeleton-replay__dot" />
-            <span>{label}</span>
+            <span>{resolvedLabel}</span>
           </span>
           <span className="gymai-skeleton-replay__rep-tag tabular-nums">
-            Khung {frames.length > 0 ? frameIdx + 1 : 0}/{frames.length} · {fps} FPS
+            {t("Khung", "Frame")} {frames.length > 0 ? frameIdx + 1 : 0}/{frames.length} · {fps} FPS
           </span>
         </div>
 
         <svg
           viewBox="0 0 320 240"
           role="img"
-          aria-label="Phát lại khung xương 2D"
+          aria-label={t("Phát lại khung xương 2D", "2D skeleton replay")}
           style={{ width: "100%", height: "auto", aspectRatio: "4 / 3", display: "block", background: "#0A0A0A" }}
         >
           {frames.length === 0 ? (
             <text x="160" y="122" textAnchor="middle" fill="#a1a1aa" fontSize="12">
-              Không có dữ liệu khung hình 2D
+              {t("Không có dữ liệu khung hình 2D", "No 2D frame data")}
             </text>
           ) : (
             <>
@@ -98,13 +101,14 @@ export function PtSkeletonCanvas({ frames, fps, label = "Khung xương 2D" }: Pt
               className="gymai-skeleton-replay__play-btn"
               onClick={() => setPlaying((prev) => !prev)}
             >
-              {playing ? "⏸ Tạm dừng" : "▶ Phát tiếp"}
+              {playing ? t("Tạm dừng", "Pause") : t("Phát tiếp", "Play")}
             </button>
             <input
               type="range"
               min={0}
               max={frames.length - 1}
               value={frameIdx}
+              aria-label={t("Tua khung hình 2D", "Scrub 2D frame")}
               onChange={(e) => {
                 setPlaying(false);
                 setFrameIdx(Number(e.target.value));

@@ -643,12 +643,12 @@
 .gf-nav-item.is-active {
   color: var(--text-primary);
   font-weight: 600;
-  background: color-mix(in srgb, var(--brand-orange) 12%, var(--bg-surface));
-  border-color: color-mix(in srgb, var(--brand-orange) 34%, transparent);
+  background: color-mix(in srgb, var(--brand-pine) 12%, var(--bg-surface));
+  border-color: color-mix(in srgb, var(--brand-pine) 34%, transparent);
 }
 
 .gf-nav-item.is-active .gf-nav-icon {
-  color: var(--brand-orange);
+  color: var(--brand-pine);
 }
 
 .gf-nav-icon {
@@ -747,18 +747,18 @@
 }
 
 .gf-demo-card:hover {
-  border-color: var(--brand-orange);
+  border-color: var(--brand-pine);
 }
 
 .gf-demo-card.is-selected {
-  border-color: var(--brand-orange);
-  background: color-mix(in srgb, var(--brand-orange) 10%, var(--bg-surface));
+  border-color: var(--brand-pine);
+  background: color-mix(in srgb, var(--brand-pine) 10%, var(--bg-surface));
 }
 
 .gf-demo-card__role {
   font-size: 12px;
   font-weight: 600;
-  color: var(--brand-orange-light);
+  color: var(--brand-pine);
 }
 
 .gf-demo-card__email {
@@ -842,7 +842,7 @@
 .gf-field .select:focus,
 .gf-ex-row .input:focus {
   outline: none;
-  border-color: var(--brand-orange);
+  border-color: var(--brand-pine);
 }
 
 .gymai-sidebar__close {
@@ -1242,7 +1242,7 @@
   border-radius: 14px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 16px rgba(20, 20, 19, 0.08);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1325,6 +1325,31 @@
   z-index: 1;
   border-radius: calc(var(--gf-beam-radius, 12px) - 1px);
   background: var(--bg-surface);
+}
+
+.gymai-auth-visual {
+  --wordmark-gym: #F5F5F4;
+  --brand-orange: #B8F22C;
+}
+
+:root[data-theme="dark"] .gf-nav-item.is-active {
+  background: rgba(184, 242, 44, 0.1);
+  border-color: rgba(184, 242, 44, 0.34);
+}
+
+:root[data-theme="dark"] .gf-nav-item.is-active .gf-nav-icon,
+:root[data-theme="dark"] .gf-demo-card__role {
+  color: var(--brand-volt);
+}
+
+:root[data-theme="dark"] .gf-demo-card:hover,
+:root[data-theme="dark"] .gf-demo-card.is-selected,
+:root[data-theme="dark"] .gf-card .input:focus,
+:root[data-theme="dark"] .gf-card .select:focus,
+:root[data-theme="dark"] .gf-field .input:focus,
+:root[data-theme="dark"] .gf-field .select:focus,
+:root[data-theme="dark"] .gf-ex-row .input:focus {
+  border-color: var(--brand-volt);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1445,6 +1470,31 @@
 :root[data-theme="dark"] .gf-skeleton {
   background: linear-gradient(90deg, #1a1a1a 25%, #242426 50%, #1a1a1a 75%);
   background-size: 200% 100%;
+}
+
+.gymai-auth-visual {
+  --wordmark-gym: #F5F5F4;
+  --brand-orange: #B8F22C;
+}
+
+:root[data-theme="dark"] .gf-nav-item.is-active {
+  background: rgba(184, 242, 44, 0.1);
+  border-color: rgba(184, 242, 44, 0.34);
+}
+
+:root[data-theme="dark"] .gf-nav-item.is-active .gf-nav-icon,
+:root[data-theme="dark"] .gf-demo-card__role {
+  color: var(--brand-volt);
+}
+
+:root[data-theme="dark"] .gf-demo-card:hover,
+:root[data-theme="dark"] .gf-demo-card.is-selected,
+:root[data-theme="dark"] .gf-card .input:focus,
+:root[data-theme="dark"] .gf-card .select:focus,
+:root[data-theme="dark"] .gf-field .input:focus,
+:root[data-theme="dark"] .gf-field .select:focus,
+:root[data-theme="dark"] .gf-ex-row .input:focus {
+  border-color: var(--brand-volt);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1659,6 +1709,31 @@ body {
 
 .gymai-forge-tile.is-dimmed:hover {
   opacity: 0.72;
+}
+
+.gymai-auth-visual {
+  --wordmark-gym: #F5F5F4;
+  --brand-orange: #B8F22C;
+}
+
+:root[data-theme="dark"] .gf-nav-item.is-active {
+  background: rgba(184, 242, 44, 0.1);
+  border-color: rgba(184, 242, 44, 0.34);
+}
+
+:root[data-theme="dark"] .gf-nav-item.is-active .gf-nav-icon,
+:root[data-theme="dark"] .gf-demo-card__role {
+  color: var(--brand-volt);
+}
+
+:root[data-theme="dark"] .gf-demo-card:hover,
+:root[data-theme="dark"] .gf-demo-card.is-selected,
+:root[data-theme="dark"] .gf-card .input:focus,
+:root[data-theme="dark"] .gf-card .select:focus,
+:root[data-theme="dark"] .gf-field .input:focus,
+:root[data-theme="dark"] .gf-field .select:focus,
+:root[data-theme="dark"] .gf-ex-row .input:focus {
+  border-color: var(--brand-volt);
 }
 
 @media (prefers-reduced-motion: reduce) {

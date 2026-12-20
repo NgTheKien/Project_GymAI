@@ -91,7 +91,7 @@ export function CameraGuide({
             y1="16"
             x2="120"
             y2="324"
-            stroke="rgba(255, 90, 31, 0.45)"
+            stroke="rgba(184, 242, 44, 0.45)"
             strokeWidth="1.5"
             strokeDasharray="5 5"
           />
@@ -122,9 +122,9 @@ export function CameraGuide({
                 cx="120"
                 cy="52"
                 r="18"
-                stroke="#ff5a1f"
+                stroke="#B8F22C"
                 strokeWidth="2"
-                fill="rgba(255, 90, 31, 0.08)"
+                fill="rgba(184, 242, 44, 0.08)"
               />
               {/* Neck */}
               <line
@@ -138,9 +138,9 @@ export function CameraGuide({
               {/* Torso silhouette */}
               <path
                 d="M84 92 Q120 86 156 92 L144 176 L96 176 Z"
-                stroke="#ff5a1f"
+                stroke="#B8F22C"
                 strokeWidth="2"
-                fill="rgba(255, 90, 31, 0.08)"
+                fill="rgba(184, 242, 44, 0.08)"
                 strokeLinejoin="round"
               />
               {/* Arms */}
@@ -192,7 +192,7 @@ export function CameraGuide({
                   cx={cx}
                   cy={cy}
                   r="4"
-                  fill="#ff5a1f"
+                  fill="#B8F22C"
                   stroke="#ffffff"
                   strokeWidth="1.5"
                 />
@@ -205,25 +205,25 @@ export function CameraGuide({
                 cx="124"
                 cy="52"
                 r="17"
-                stroke="#ff5a1f"
+                stroke="#B8F22C"
                 strokeWidth="2"
-                fill="rgba(255, 90, 31, 0.08)"
+                fill="rgba(184, 242, 44, 0.08)"
               />
               {/* Ear alignment marker */}
               <circle cx="120" cy="54" r="3.5" fill="#ffffff" />
               {/* Spine / torso profile */}
               <path
                 d="M120 69 L120 92 Q108 134 118 176"
-                stroke="#ff5a1f"
+                stroke="#B8F22C"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 fill="none"
               />
               <path
                 d="M108 92 C100 120 102 150 112 176 L132 176 C138 148 138 118 130 92 Z"
-                stroke="rgba(255, 90, 31, 0.7)"
+                stroke="rgba(184, 242, 44, 0.7)"
                 strokeWidth="1.6"
-                fill="rgba(255, 90, 31, 0.08)"
+                fill="rgba(184, 242, 44, 0.08)"
               />
               {/* Side arm */}
               <path
@@ -256,7 +256,7 @@ export function CameraGuide({
                   cx={cx}
                   cy={cy}
                   r="4"
-                  fill="#ff5a1f"
+                  fill="#B8F22C"
                   stroke="#ffffff"
                   strokeWidth="1.5"
                 />

@@ -162,15 +162,6 @@ export function LegalPolicyPage({ initialTab = "privacy" }: { initialTab?: Legal
       <main className="flex-1 w-full mx-auto px-4 sm:px-6 py-10 md:py-14" style={{ maxWidth: 960 }}>
         <div className="flex flex-col gap-5 pb-8 border-b" style={{ borderColor: "var(--border-hairline)" }}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span
-              className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold"
-              style={{
-                background: "var(--brand-pine-soft)",
-                color: "var(--brand-pine)",
-              }}
-            >
-              {t("TÀI LIỆU PHÁP LÝ & TIN CẬY", "LEGAL & TRUST DOCUMENTATION")}
-            </span>
             <span className="tabular-nums text-xs" style={{ color: "var(--ink-muted)" }}>
               {t("Cập nhật: 04/2026 · Hiệu lực toàn hệ thống", "Updated: 04/2026 · System-wide")}
             </span>

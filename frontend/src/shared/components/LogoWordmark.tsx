@@ -88,20 +88,20 @@ export function LogoWordmark({ size = "md", className = "" }: LogoWordmarkProps)
             fill="var(--wordmark-gym, #f4f4f5)"
           />
 
-          {/* A — heavy condensed Flame Orange block */}
+          {/* A — heavy condensed block */}
           <path
             d="M185 6 C185 3 188 1 192 1 H228 C232 1 235 3 235 6 V61 C235 64 232 66 228 66 H215 V45 H205 V66 H192 C188 66 185 64 185 61 Z M205 15 V33 H215 V15 Z"
-            fill="var(--brand-orange, #ff5a1f)"
+            fill="var(--brand-orange, var(--brand-pine))"
           />
 
-          {/* I — heavy condensed Flame Orange pillar */}
+          {/* I — heavy condensed pillar */}
           <rect
             x="240"
             y="1"
             width="20"
             height="65"
             rx="5"
-            fill="var(--brand-orange, #ff5a1f)"
+            fill="var(--brand-orange, var(--brand-pine))"
           />
         </g>
       </svg>

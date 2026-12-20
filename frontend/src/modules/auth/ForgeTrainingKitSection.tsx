@@ -210,13 +210,7 @@ export function ForgeTrainingKitSection() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
         {/* Left Column — Dynamic Forge Copy + Session Picker */}
         <div className="lg:col-span-5 flex flex-col gap-5">
-          <div className="flex items-center justify-between gap-3">
-            <span
-              className="text-[11px] font-semibold uppercase tracking-[0.08em]"
-              style={{ color: "var(--brand-pine)" }}
-            >
-              {t("PHỐI HỢP BUỔI TẬP THỰC TẾ", "SESSION KIT BUILDER")}
-            </span>
+          <div className="flex items-center justify-end gap-3">
             <span className="tabular-nums text-xs font-medium" style={{ color: "var(--ink-muted)" }}>
               <SlidingNumber value={selectedIds.length} decimals={0} /> / {kitItems.length}{" "}
               {t("mục đã chọn", "selected")}

@@ -119,9 +119,9 @@ function drawPostureScene(
     const p1 = toPx(a);
     const p2 = toPx(b);
 
-    // Outer Flame Orange glow
+    // Outer Volt Lime glow
     ctx.beginPath();
-    ctx.strokeStyle = "rgba(255, 90, 31, 0.45)";
+    ctx.strokeStyle = "rgba(184, 242, 44, 0.35)";
     ctx.lineWidth = 6.5;
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
@@ -129,7 +129,7 @@ function drawPostureScene(
 
     // Inner crisp line
     ctx.beginPath();
-    ctx.strokeStyle = "#FF5A1F";
+    ctx.strokeStyle = "#B8F22C";
     ctx.lineWidth = 2.6;
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
@@ -137,17 +137,17 @@ function drawPostureScene(
   }
   ctx.restore();
 
-  // 4. Detected error highlight rings (Flame Orange halo)
+  // 4. Detected error highlight rings (Semantic Error Red halo)
   const findingCodes = new Set(findings.map((f) => f.code));
   const drawErrorRing = (cx: number, cy: number, radius: number, label: string) => {
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255, 90, 31, 0.16)";
+    ctx.fillStyle = "rgba(248, 113, 113, 0.16)";
     ctx.fill();
     ctx.lineWidth = 2.5;
-    ctx.strokeStyle = "#FF5A1F";
-    ctx.shadowColor = "rgba(255, 90, 31, 0.85)";
+    ctx.strokeStyle = "#F87171";
+    ctx.shadowColor = "rgba(248, 113, 113, 0.75)";
     ctx.shadowBlur = 14;
     ctx.stroke();
 
@@ -156,7 +156,7 @@ function drawPostureScene(
     ctx.setLineDash([4, 4]);
     ctx.arc(cx, cy, radius + 7, 0, Math.PI * 2);
     ctx.lineWidth = 1.4;
-    ctx.strokeStyle = "rgba(255, 190, 140, 0.85)";
+    ctx.strokeStyle = "rgba(252, 165, 165, 0.85)";
     ctx.shadowBlur = 0;
     ctx.stroke();
     ctx.setLineDash([]);
@@ -169,8 +169,8 @@ function drawPostureScene(
     const pillX = Math.min(Math.max(10, cx - pillW / 2), width - pillW - 10);
     const pillY = Math.max(10, cy - radius - 34);
 
-    ctx.fillStyle = "rgba(11, 11, 13, 0.88)";
-    ctx.strokeStyle = "#FF5A1F";
+    ctx.fillStyle = "rgba(10, 10, 10, 0.9)";
+    ctx.strokeStyle = "#F87171";
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.roundRect(pillX, pillY, pillW, pillH, 12);
@@ -224,7 +224,7 @@ function drawPostureScene(
     }
   }
 
-  // 5. Keypoint dots (Flame Orange ring + crisp white center)
+  // 5. Keypoint dots (Volt Lime ring + crisp white center)
   ctx.save();
   for (const kp of keypoints) {
     if ((kp.visibility ?? 1) < 0.25) continue;
@@ -234,12 +234,12 @@ function drawPostureScene(
 
     ctx.beginPath();
     ctx.arc(p.x, p.y, r + 2, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255, 90, 31, 0.35)";
+    ctx.fillStyle = "rgba(184, 242, 44, 0.28)";
     ctx.fill();
 
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-    ctx.fillStyle = isCore ? "#FF5A1F" : "rgba(255, 122, 61, 0.85)";
+    ctx.fillStyle = isCore ? "#B8F22C" : "rgba(184, 242, 44, 0.82)";
     ctx.fill();
 
     ctx.beginPath();
