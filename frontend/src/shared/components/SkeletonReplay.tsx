@@ -7,6 +7,7 @@ import type {
 } from "../../modules/video/videoApi";
 import type { CameraPresetId } from "./GymLab3D";
 import type { StudioExercise } from "./gymLab3dKinematics";
+import { useLocale } from "../i18n/LocaleContext";
 import { SegmentedMeter } from "../ui/MotionPrimitives";
 
 const GymLab3D = lazy(() => import("./GymLab3D"));
@@ -99,13 +100,14 @@ interface LiveJointMetrics {
 
 function computeLiveMetrics(
   frame: FrameKeypoints | undefined,
-  exercise: ExerciseType
+  exercise: ExerciseType,
+  t: (vi: string, en: string) => string
 ): LiveJointMetrics {
   if (!frame || frame.keypoints.length === 0) {
     return {
-      primaryLabel: "Góc khớp",
+      primaryLabel: t("Góc khớp", "Joint angle"),
       primaryValue: "—",
-      secondaryLabel: "Trục thân",
+      secondaryLabel: t("Trục thân", "Torso axis"),
       secondaryValue: "—",
     };
   }
@@ -127,9 +129,9 @@ function computeLiveMetrics(
       byIndex.get(16)
     );
     return {
-      primaryLabel: "Khuỷu trái",
+      primaryLabel: t("Khuỷu trái", "Left elbow"),
       primaryValue: leftElbow !== null ? `${leftElbow}°` : "—",
-      secondaryLabel: "Khuỷu phải",
+      secondaryLabel: t("Khuỷu phải", "Right elbow"),
       secondaryValue: rightElbow !== null ? `${rightElbow}°` : "—",
     };
   }
@@ -153,17 +155,17 @@ function computeLiveMetrics(
 
   if (exercise === "DEADLIFT") {
     return {
-      primaryLabel: "Góc hông",
+      primaryLabel: t("Góc hông", "Hip angle"),
       primaryValue: hipAngle !== null ? `${hipAngle}°` : "—",
-      secondaryLabel: "Nghiêng thân",
+      secondaryLabel: t("Nghiêng thân", "Torso lean"),
       secondaryValue: torsoLean !== null ? `${torsoLean}°` : "—",
     };
   }
 
   return {
-    primaryLabel: "Góc gối",
+    primaryLabel: t("Góc gối", "Knee angle"),
     primaryValue: kneeAngle !== null ? `${kneeAngle}°` : "—",
-    secondaryLabel: "Góc hông",
+    secondaryLabel: t("Góc hông", "Hip angle"),
     secondaryValue: hipAngle !== null ? `${hipAngle}°` : "—",
   };
 }
@@ -478,6 +480,7 @@ export function SkeletonReplay({
   onFrameChange,
   selectedRep = null,
 }: SkeletonReplayProps) {
+  const { t } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [internalFrame, setInternalFrame] = useState<number>(activeFrame ?? 0);
   const [playing, setPlaying] = useState<boolean>(false);
@@ -538,8 +541,8 @@ export function SkeletonReplay({
   }, [currentFrame, selectedRep]);
 
   const metrics = useMemo(
-    () => computeLiveMetrics(currentFrame, exercise),
-    [currentFrame, exercise]
+    () => computeLiveMetrics(currentFrame, exercise, t),
+    [currentFrame, exercise, t]
   );
 
   const handleScrub = (nextIdx: number) => {
@@ -575,9 +578,9 @@ export function SkeletonReplay({
             {viewMode === "3d" &&
               (
                 [
-                  { id: "front", label: "Chính diện" },
-                  { id: "side", label: "Nghiêng 90°" },
-                  { id: "threeQuarter", label: "Góc 3/4" },
+                  { id: "front", label: t("Chính diện", "Front") },
+                  { id: "side", label: t("Nghiêng 90°", "Side 90°") },
+                  { id: "threeQuarter", label: t("Góc 3/4", "3/4 View") },
                 ] as const
               ).map((cam) => (
                 <button
@@ -621,7 +624,7 @@ export function SkeletonReplay({
             </button>
             {selectedRep && (
               <span className="gymai-skeleton-replay__rep-tag tabular-nums">
-                Lần {selectedRep.repIndex} · Frame {selectedRep.peakFrameIndex + 1}
+                {t("Lần", "Rep")} {selectedRep.repIndex} · Frame {selectedRep.peakFrameIndex + 1}
               </span>
             )}
           </div>
@@ -642,7 +645,7 @@ export function SkeletonReplay({
                     fontSize: 12,
                   }}
                 >
-                  Đang nạp phòng Lab 3D…
+                  {t("Đang nạp phòng Lab 3D…", "Loading 3D Lab…")}
                 </div>
               }
             >
@@ -673,14 +676,14 @@ export function SkeletonReplay({
             width={560}
             height={420}
             className="gymai-skeleton-replay__canvas"
-            aria-label={`Trình phát khung xương 2D bài ${EXERCISE_LABEL[exercise]}`}
+            aria-label={t(`Trình phát khung xương 2D bài ${EXERCISE_LABEL[exercise]}`, `2D skeleton player for ${EXERCISE_LABEL[exercise]}`)}
           />
         )}
 
         {/* Live Joint Angle HUD */}
         <div
           className="gymai-skeleton-replay__angle-hud"
-          aria-label="Chỉ số góc khớp trực tiếp"
+          aria-label={t("Chỉ số góc khớp trực tiếp", "Live joint angle metrics")}
         >
           <div className="gymai-skeleton-replay__angle-item">
             <span className="gymai-skeleton-replay__angle-label">
@@ -709,15 +712,15 @@ export function SkeletonReplay({
             className="gymai-skeleton-replay__play-btn"
             onClick={() => setPlaying((prev) => !prev)}
             disabled={totalFrames <= 1}
-            aria-label={playing ? "Tạm dừng khung xương" : "Phát khung xương"}
+            aria-label={playing ? t("Tạm dừng khung xương", "Pause skeleton replay") : t("Phát khung xương", "Play skeleton replay")}
           >
-            {playing ? "Tạm dừng" : "Phát"}
+            {playing ? t("Tạm dừng", "Pause") : t("Phát", "Play")}
           </button>
 
           <div
             className="gymai-skeleton-replay__speed"
             role="group"
-            aria-label="Tốc độ phát khung xương"
+            aria-label={t("Tốc độ phát khung xương", "Skeleton playback speed")}
           >
             <button
               type="button"
@@ -755,13 +758,13 @@ export function SkeletonReplay({
           onChange={(e) => handleScrub(Number(e.target.value))}
           disabled={totalFrames <= 1}
           className="gymai-skeleton-replay__scrubber"
-          aria-label="Thanh tua từng khung hình khung xương"
+          aria-label={t("Thanh tua từng khung hình khung xương", "Skeleton frame scrubber")}
         />
 
         <div style={{ paddingTop: 6 }}>
           <SegmentedMeter
             darkSurface
-            label={`Ngưỡng ${metrics.primaryLabel}`}
+            label={`${t("Ngưỡng", "Threshold")} ${metrics.primaryLabel}`}
             valueText={metrics.primaryValue}
             percent={
               selectedRep && (selectedRep.kneeValgus || selectedRep.backRounding || !selectedRep.depthOk)
@@ -769,9 +772,9 @@ export function SkeletonReplay({
                 : 34
             }
             zones={[
-              { label: "Đạt chuẩn", tone: "ok", widthPct: 48 },
-              { label: "Cảnh báo", tone: "warn", widthPct: 26 },
-              { label: "Lỗi kỹ thuật", tone: "fault", widthPct: 26 },
+              { label: t("Đạt chuẩn", "Clean"), tone: "ok", widthPct: 48 },
+              { label: t("Cảnh báo", "Warning"), tone: "warn", widthPct: 26 },
+              { label: t("Lỗi kỹ thuật", "Form Fault"), tone: "fault", widthPct: 26 },
             ]}
           />
         </div>

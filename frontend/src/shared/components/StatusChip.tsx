@@ -1,3 +1,5 @@
+import { useLocale } from "../i18n/LocaleContext";
+
 export type StatusType =
   | "PENDING_REVIEW"
   | "APPROVED"
@@ -21,6 +23,7 @@ export type StatusIconName =
 
 export interface StatusMeta {
   label: string;
+  labelEn: string;
   tone: StatusTone;
   icon: StatusIconName;
 }
@@ -28,41 +31,49 @@ export interface StatusMeta {
 export const STATUS_META: Record<StatusType, StatusMeta> = {
   PENDING_REVIEW: {
     label: "Chờ PT duyệt",
+    labelEn: "Pending PT Review",
     tone: "warning",
     icon: "clock",
   },
   APPROVED: {
     label: "Đã duyệt",
+    labelEn: "Approved",
     tone: "success",
     icon: "check",
   },
   REVISED: {
     label: "PT đã chỉnh sửa",
+    labelEn: "PT Revised",
     tone: "info",
     icon: "edit",
   },
   REJECTED: {
     label: "Từ chối",
+    labelEn: "Rejected",
     tone: "danger",
     icon: "x",
   },
   AUTO_APPROVED: {
     label: "Tự động duyệt",
+    labelEn: "Auto-Approved",
     tone: "info",
     icon: "spark",
   },
   PARSE_FAILED: {
     label: "Cần sửa thủ công",
+    labelEn: "Manual Edit Needed",
     tone: "danger",
     icon: "alert",
   },
   ACTIVE: {
     label: "Đang hoạt động",
+    labelEn: "Active",
     tone: "success",
     icon: "dot",
   },
   LOCKED: {
     label: "Đã khóa",
+    labelEn: "Locked",
     tone: "danger",
     icon: "lock",
   },
@@ -142,6 +153,7 @@ export interface StatusChipProps {
 }
 
 export function StatusChip({ status, className = "" }: StatusChipProps) {
+  const { t } = useLocale();
   const meta = STATUS_META[status];
   return (
     <span
@@ -149,7 +161,7 @@ export function StatusChip({ status, className = "" }: StatusChipProps) {
       data-status={status}
     >
       <StatusIcon name={meta.icon} />
-      <span>{meta.label}</span>
+      <span>{t(meta.label, meta.labelEn)}</span>
     </span>
   );
 }
