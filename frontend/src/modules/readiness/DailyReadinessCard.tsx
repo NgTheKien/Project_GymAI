@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
   SectionCard,
-  StatTile,
   StatusBadge,
   type SemanticTone,
 } from "../../shared/ui/GymFlowPrimitives";
@@ -26,12 +25,14 @@ export function DailyReadinessCard({ onChanged }: { onChanged?: () => void }) {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [checkDate, setCheckDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [sleepHours, setSleepHours] = useState("7.5");
   const [sorenessLevel, setSorenessLevel] = useState(2);
   const [stressLevel, setStressLevel] = useState(2);
   const [energyLevel, setEnergyLevel] = useState(4);
   const [note, setNote] = useState("");
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     const res = await readinessApi.getMyHistory();
@@ -45,6 +46,10 @@ export function DailyReadinessCard({ onChanged }: { onChanged?: () => void }) {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    if (!checkDate || checkDate > todayIso) {
+      setErrorMsg(isEn ? "Check-in date cannot be in the future." : "Ngày check-in không được ở tương lai.");
+      return;
+    }
     const sleep = Number(sleepHours);
     if (!Number.isFinite(sleep) || sleep < 0 || sleep > 16) {
       setErrorMsg(isEn ? "Sleep hours must be between 0 and 16." : "Giờ ngủ phải từ 0 đến 16 giờ.");
@@ -99,24 +104,6 @@ export function DailyReadinessCard({ onChanged }: { onChanged?: () => void }) {
         ) : undefined
       }
     >
-      {summary && summary.totalCheckIns > 0 && (
-        <div className="gf-bento-grid">
-          <StatTile
-            label={isEn ? "Latest Score" : "Điểm gần nhất"}
-            value={`${summary.latestScore}/100`}
-            tone={latestMeta?.tone ?? "neutral"}
-          />
-          <StatTile
-            label={isEn ? "7-Day Average" : "Trung bình 7 ngày"}
-            value={summary.avg7DayScore ?? "—"}
-          />
-          <StatTile
-            label={isEn ? "Total Check-ins" : "Tổng số ngày ghi"}
-            value={summary.totalCheckIns}
-          />
-        </div>
-      )}
-
       {summary?.latestAdviceVi && (
         <div className="gf-callout">
           <strong>{isEn ? "Guidance: " : "Khuyến nghị hôm nay: "}</strong>
@@ -128,11 +115,17 @@ export function DailyReadinessCard({ onChanged }: { onChanged?: () => void }) {
         <div className="gf-chart-box">
           <div className="gf-chart-box__head">
             <span>{isEn ? "Recent readiness trend (0–100)" : "Xu hướng điểm sẵn sàng gần đây (0–100)"}</span>
-            <span>{isEn ? "Deload line: 55" : "Ngưỡng deload: 55"}</span>
+            <span className="tabular-nums">
+              {hoveredIdx != null && bars[hoveredIdx]
+                ? `${bars[hoveredIdx].checkDate}: ${bars[hoveredIdx].readinessScore}/100 (${bars[hoveredIdx].sleepHours}h)`
+                : isEn
+                  ? "Deload line: 55"
+                  : "Ngưỡng deload: 55"}
+            </span>
           </div>
           <svg
-            viewBox="0 0 420 96"
-            style={{ width: "100%", height: 96, display: "block" }}
+            viewBox="0 0 420 116"
+            style={{ width: "100%", height: 132, display: "block" }}
             role="img"
             aria-label={isEn ? "Readiness bar chart" : "Biểu đồ cột điểm sẵn sàng"}
           >
@@ -154,9 +147,32 @@ export function DailyReadinessCard({ onChanged }: { onChanged?: () => void }) {
               const y = 88 - barH;
               const fill = STATUS_META[item.statusCode]?.fill ?? "#0f766e";
               return (
-                <rect key={item.id} x={x} y={y} width={barW} height={barH} rx="4" fill={fill} fillOpacity="0.88">
-                  <title>{`${item.checkDate}: ${item.readinessScore}/100 (${item.sleepHours}h)`}</title>
-                </rect>
+                <g key={item.id}>
+                  <rect
+                    x={x}
+                    y={y}
+                    width={barW}
+                    height={barH}
+                    rx="4"
+                    fill={fill}
+                    fillOpacity={hoveredIdx === idx ? 1 : 0.85}
+                    style={{ cursor: "pointer", transition: "fill-opacity 120ms ease" }}
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                  >
+                    <title>{`${item.checkDate}: ${item.readinessScore}/100 (${item.sleepHours}h)`}</title>
+                  </rect>
+                  <text
+                    x={x + barW / 2}
+                    y={106}
+                    textAnchor="middle"
+                    fontSize="9.5"
+                    fill="currentColor"
+                    opacity="0.55"
+                  >
+                    {item.checkDate.slice(5)}
+                  </text>
+                </g>
               );
             })}
           </svg>
@@ -167,34 +183,40 @@ export function DailyReadinessCard({ onChanged }: { onChanged?: () => void }) {
         <div className="gf-form-grid">
           <label className="gf-field">
             <span className="gf-field__label">{isEn ? "Date" : "Ngày check-in"}</span>
-            <input className="input" type="date" value={checkDate} onChange={(e) => setCheckDate(e.target.value)} required />
+            <input className="input" type="date" max={todayIso} value={checkDate} onChange={(e) => setCheckDate(e.target.value)} required />
           </label>
           <label className="gf-field">
             <span className="gf-field__label">{isEn ? "Sleep (hours)" : "Giờ ngủ (giờ)"}</span>
-            <input className="input" type="number" step="0.5" value={sleepHours} onChange={(e) => setSleepHours(e.target.value)} required />
+            <input className="input" type="number" min={0} max={16} step="0.5" value={sleepHours} onChange={(e) => setSleepHours(e.target.value)} required />
           </label>
           <label className="gf-field">
             <span className="gf-field__label">{isEn ? "Soreness (1–5)" : "Độ mỏi cơ (1–5)"}</span>
             <select className="select" value={sorenessLevel} onChange={(e) => setSorenessLevel(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>{n}</option>
-              ))}
+              <option value={1}>{isEn ? "1 — Fresh / No soreness" : "1 — Hoàn toàn thoải mái"}</option>
+              <option value={2}>{isEn ? "2 — Mild tightness" : "2 — Hơi căng nhẹ"}</option>
+              <option value={3}>{isEn ? "3 — Moderate soreness" : "3 — Mỏi cơ vừa"}</option>
+              <option value={4}>{isEn ? "4 — Heavy soreness" : "4 — Mỏi nhiều"}</option>
+              <option value={5}>{isEn ? "5 — Severe / Painful" : "5 — Rất đau mỏi"}</option>
             </select>
           </label>
           <label className="gf-field">
             <span className="gf-field__label">{isEn ? "Stress (1–5)" : "Căng thẳng (1–5)"}</span>
             <select className="select" value={stressLevel} onChange={(e) => setStressLevel(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>{n}</option>
-              ))}
+              <option value={1}>{isEn ? "1 — Very calm" : "1 — Rất thư giãn"}</option>
+              <option value={2}>{isEn ? "2 — Low stress" : "2 — Ít căng thẳng"}</option>
+              <option value={3}>{isEn ? "3 — Moderate" : "3 — Bình thường"}</option>
+              <option value={4}>{isEn ? "4 — High stress" : "4 — Căng thẳng cao"}</option>
+              <option value={5}>{isEn ? "5 — Overwhelmed" : "5 — Quá tải / Kiệt sức"}</option>
             </select>
           </label>
           <label className="gf-field">
             <span className="gf-field__label">{isEn ? "Energy (1–5)" : "Năng lượng (1–5)"}</span>
             <select className="select" value={energyLevel} onChange={(e) => setEnergyLevel(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>{n}</option>
-              ))}
+              <option value={1}>{isEn ? "1 — Exhausted" : "1 — Rất mệt"}</option>
+              <option value={2}>{isEn ? "2 — Low energy" : "2 — Hơi uể oải"}</option>
+              <option value={3}>{isEn ? "3 — Average" : "3 — Trung bình"}</option>
+              <option value={4}>{isEn ? "4 — Good energy" : "4 — Sung sức"}</option>
+              <option value={5}>{isEn ? "5 — Peak readiness" : "5 — Đỉnh cao phong độ"}</option>
             </select>
           </label>
         </div>

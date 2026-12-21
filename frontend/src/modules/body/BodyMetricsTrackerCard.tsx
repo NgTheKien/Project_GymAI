@@ -3,9 +3,10 @@ import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
   EmptyState,
   SectionCard,
-  StatTile,
   StatusBadge,
 } from "../../shared/ui/GymFlowPrimitives";
+import { MorphingPageDots } from "../../shared/ui/MorphingPageDots";
+import { authApi } from "../auth/authApi";
 import {
   computeDeurenbergBodyFatPct,
   estimateSessionMetCalories,
@@ -16,6 +17,8 @@ import {
   type BodyMeasurementHistoryResponse,
 } from "./bodyMeasurementApi";
 
+const PAGE_SIZE = 6;
+
 export function BodyMetricsTrackerCard({ onChanged }: { onChanged?: () => void }) {
   const { locale } = useLocale();
   const isEn = locale === "en";
@@ -25,17 +28,22 @@ export function BodyMetricsTrackerCard({ onChanged }: { onChanged?: () => void }
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [measuredDate, setMeasuredDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [weightKg, setWeightKg] = useState("65");
   const [heightCm, setHeightCm] = useState("170");
   const [waistCm, setWaistCm] = useState("");
   const [note, setNote] = useState("");
 
-  // Integrated Deurenberg & MET reference inputs bound to live DB weight/BMI
+  // Integrated Deurenberg & MET reference inputs bound to live DB weight/BMI + Profile
   const [age, setAge] = useState("24");
   const [sex, setSex] = useState<BiologicalSex>("MALE");
   const [sessionMin, setSessionMin] = useState("45");
   const [metValue, setMetValue] = useState("6.0");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [page, setPage] = useState(0);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const loadHistory = useCallback(async () => {
     setLoading(true);
@@ -45,11 +53,27 @@ export function BodyMetricsTrackerCard({ onChanged }: { onChanged?: () => void }
       setWeightKg(String(data.items[0].weightKg));
       setHeightCm(String(data.items[0].heightCm));
     }
+    setPage(0);
     setLoading(false);
   }, []);
 
   useEffect(() => {
     void loadHistory();
+    authApi
+      .getMe()
+      .then((res) => {
+        const mp = res.data?.memberProfile ?? res.data?.profile;
+        if (mp?.birthYear) {
+          const calcAge = new Date().getFullYear() - mp.birthYear;
+          if (calcAge >= 12 && calcAge <= 95) setAge(String(calcAge));
+        }
+        if (mp?.gender === "FEMALE" || mp?.gender === "MALE") {
+          setSex(mp.gender);
+        }
+      })
+      .catch(() => {
+        // Non-blocking fallback to default age/sex
+      });
   }, [loadHistory]);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -59,12 +83,20 @@ export function BodyMetricsTrackerCard({ onChanged }: { onChanged?: () => void }
     const h = Number(heightCm);
     const waist = waistCm.trim() ? Number(waistCm) : null;
 
+    if (!measuredDate || measuredDate > todayIso) {
+      setErrorMsg(isEn ? "Measurement date cannot be in the future." : "Ngày đo không được ở tương lai.");
+      return;
+    }
     if (!Number.isFinite(w) || w < 20 || w > 300) {
       setErrorMsg(isEn ? "Weight must be between 20 and 300 kg." : "Cân nặng phải nằm trong khoảng 20–300 kg.");
       return;
     }
     if (!Number.isFinite(h) || h < 100 || h > 250) {
       setErrorMsg(isEn ? "Height must be between 100 and 250 cm." : "Chiều cao phải nằm trong khoảng 100–250 cm.");
+      return;
+    }
+    if (waist != null && (!Number.isFinite(waist) || waist < 40 || waist > 200)) {
+      setErrorMsg(isEn ? "Waist must be between 40 and 200 cm." : "Vòng eo phải nằm trong khoảng 40–200 cm.");
       return;
     }
 
@@ -93,10 +125,21 @@ export function BodyMetricsTrackerCard({ onChanged }: { onChanged?: () => void }
   };
 
   const handleDelete = async (id: number) => {
-    const ok = await bodyMeasurementApi.remove(id);
-    if (ok) {
-      await loadHistory();
-      onChanged?.();
+    setErrorMsg(null);
+    setDeletingId(id);
+    try {
+      const ok = await bodyMeasurementApi.remove(id);
+      if (ok) {
+        setConfirmDeleteId(null);
+        await loadHistory();
+        onChanged?.();
+      } else {
+        setErrorMsg(isEn ? "Could not delete measurement." : "Không xóa được lần đo này.");
+      }
+    } catch {
+      setErrorMsg(isEn ? "Could not delete measurement." : "Không xóa được lần đo này.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -157,32 +200,16 @@ export function BodyMetricsTrackerCard({ onChanged }: { onChanged?: () => void }
       }
     >
       {summary && summary.totalEntries > 0 && (
-        <div className="gf-bento-grid">
-          <StatTile
-            label={isEn ? "Latest Weight" : "Cân nặng gần nhất"}
-            value={`${summary.latestWeightKg} kg`}
-            hint={
-              summary.weightDeltaKg != null
-                ? `${summary.weightDeltaKg > 0 ? `+${summary.weightDeltaKg}` : summary.weightDeltaKg} kg`
-                : undefined
-            }
-          />
-          <StatTile
-            label={isEn ? "Asian BMI" : "BMI chuẩn Châu Á"}
-            value={summary.latestBmi ?? "—"}
-            hint={isEn ? summary.latestCategoryEn : summary.latestCategoryVi}
-            tone="accent"
-          />
-          <StatTile
-            label={isEn ? "Est. Body Fat (Deurenberg)" : "% Mỡ ước tính (Deurenberg)"}
-            value={estBodyFat != null ? `${estBodyFat}%` : "—"}
-            hint={summary.latestWaistCm != null ? `${isEn ? "Waist" : "Eo"} ${summary.latestWaistCm} cm` : undefined}
-          />
-          <StatTile
-            label={isEn ? "Session Burn (MET)" : "Tiêu hao buổi tập (MET)"}
-            value={estCalories != null ? `${estCalories} kcal` : "—"}
-            hint={`${sessionMin} ${isEn ? "min" : "phút"}`}
-          />
+        <div className="gf-inline-row" style={{ gap: 10, flexWrap: "wrap" }}>
+          <span className="gf-pill-stat">
+            <span>{isEn ? "Est. Body Fat (Deurenberg)" : "% Mỡ ước tính (Deurenberg)"}:</span>
+            <strong className="tabular-nums">{estBodyFat != null ? `${estBodyFat}%` : "—"}</strong>
+          </span>
+          <span className="gf-pill-stat">
+            <span>{isEn ? "Session Burn (MET)" : "Tiêu hao buổi tập (MET)"}:</span>
+            <strong className="tabular-nums">{estCalories != null ? `${estCalories} kcal` : "—"}</strong>
+            <span className="cb-muted">({sessionMin} {isEn ? "min" : "phút"})</span>
+          </span>
         </div>
       )}
 
@@ -191,33 +218,66 @@ export function BodyMetricsTrackerCard({ onChanged }: { onChanged?: () => void }
           <div className="gf-chart-box__head">
             <span>{isEn ? "Weight trajectory (kg)" : "Đường xu hướng cân nặng (kg)"}</span>
             <span className="tabular-nums">
-              {chartPoints.minW} – {chartPoints.maxW} kg
+              {hoveredIdx != null && chartPoints.coords[hoveredIdx]
+                ? `${chartPoints.coords[hoveredIdx].item.measuredDate}: ${chartPoints.coords[hoveredIdx].item.weightKg} kg (BMI ${chartPoints.coords[hoveredIdx].item.asianBmi})`
+                : `${chartPoints.minW} – ${chartPoints.maxW} kg`}
             </span>
           </div>
           <svg
-            viewBox={`0 0 ${chartPoints.width} ${chartPoints.height}`}
-            style={{ width: "100%", height: 104, display: "block" }}
+            viewBox={`0 0 ${chartPoints.width} ${chartPoints.height + 18}`}
+            style={{ width: "100%", height: 144, display: "block" }}
             role="img"
             aria-label={isEn ? "Weight trend line chart" : "Biểu đồ đường xu hướng cân nặng"}
           >
+            {[0.2, 0.5, 0.8].map((ratio) => {
+              const y = Math.round((14 + ratio * (chartPoints.height - 28)) * 10) / 10;
+              return (
+                <line
+                  key={ratio}
+                  x1={18}
+                  y1={y}
+                  x2={chartPoints.width - 18}
+                  y2={y}
+                  stroke="currentColor"
+                  strokeOpacity={0.08}
+                  strokeDasharray="3 4"
+                />
+              );
+            })}
             <polyline
               fill="none"
-              stroke="var(--gf-accent, #0f766e)"
+              stroke="var(--gf-accent, #1B4332)"
               strokeWidth="2.25"
               strokeLinejoin="round"
               strokeLinecap="round"
               points={chartPoints.polyline}
             />
-            {chartPoints.coords.map((pt) => (
-              <circle
-                key={pt.item.id}
-                cx={pt.x}
-                cy={pt.y}
-                r="3.5"
-                fill="var(--gf-accent, #0f766e)"
-              >
-                <title>{`${pt.item.measuredDate}: ${pt.item.weightKg} kg (BMI ${pt.item.asianBmi})`}</title>
-              </circle>
+            {chartPoints.coords.map((pt, idx) => (
+              <g key={pt.item.id}>
+                <circle
+                  cx={pt.x}
+                  cy={pt.y}
+                  r={hoveredIdx === idx ? 5.5 : 3.8}
+                  fill="var(--gf-accent, #1B4332)"
+                  style={{ cursor: "pointer", transition: "r 120ms ease" }}
+                  onMouseEnter={() => setHoveredIdx(idx)}
+                  onMouseLeave={() => setHoveredIdx(null)}
+                >
+                  <title>{`${pt.item.measuredDate}: ${pt.item.weightKg} kg (BMI ${pt.item.asianBmi})`}</title>
+                </circle>
+                {(idx === 0 || idx === chartPoints.coords.length - 1 || idx === Math.floor(chartPoints.coords.length / 2)) && (
+                  <text
+                    x={pt.x}
+                    y={chartPoints.height + 12}
+                    textAnchor={idx === 0 ? "start" : idx === chartPoints.coords.length - 1 ? "end" : "middle"}
+                    fontSize="10"
+                    fill="currentColor"
+                    opacity="0.55"
+                  >
+                    {pt.item.measuredDate.slice(5)}
+                  </text>
+                )}
+              </g>
             ))}
           </svg>
         </div>
@@ -252,7 +312,7 @@ export function BodyMetricsTrackerCard({ onChanged }: { onChanged?: () => void }
       <form onSubmit={handleSubmit} className="gf-form-grid gf-divider-top">
         <label className="gf-field">
           <span className="gf-field__label">{isEn ? "Date" : "Ngày đo"}</span>
-          <input className="input" type="date" value={measuredDate} onChange={(e) => setMeasuredDate(e.target.value)} required />
+          <input className="input" type="date" max={todayIso} value={measuredDate} onChange={(e) => setMeasuredDate(e.target.value)} required />
         </label>
         <label className="gf-field">
           <span className="gf-field__label">{isEn ? "Weight (kg)" : "Cân nặng (kg)"}</span>
@@ -299,7 +359,7 @@ export function BodyMetricsTrackerCard({ onChanged }: { onChanged?: () => void }
               </tr>
             </thead>
             <tbody>
-              {items.slice(0, 8).map((row) => (
+              {items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((row) => (
                 <tr key={row.id}>
                   <td className="tabular-nums" style={{ fontWeight: 500 }}>{row.measuredDate}</td>
                   <td className="tabular-nums">{row.weightKg} kg</td>
@@ -308,19 +368,47 @@ export function BodyMetricsTrackerCard({ onChanged }: { onChanged?: () => void }
                   </td>
                   <td className="tabular-nums">{row.waistCm != null ? `${row.waistCm} cm` : "—"}</td>
                   <td style={{ color: "var(--text-secondary)" }}>{row.note ?? "—"}</td>
-                  <td style={{ textAlign: "right" }}>
-                    <button
-                      type="button"
-                      className="gf-btn gf-btn--sm gf-btn--danger"
-                      onClick={() => void handleDelete(row.id)}
-                    >
-                      {isEn ? "Delete" : "Xóa"}
-                    </button>
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    {confirmDeleteId === row.id ? (
+                      <span style={{ display: "inline-flex", gap: 6 }}>
+                        <button
+                          type="button"
+                          className="gf-btn gf-btn--sm gf-btn--danger"
+                          disabled={deletingId === row.id}
+                          onClick={() => void handleDelete(row.id)}
+                        >
+                          {deletingId === row.id ? (isEn ? "Deleting..." : "Đang xóa...") : (isEn ? "Confirm" : "Xác nhận")}
+                        </button>
+                        <button
+                          type="button"
+                          className="gf-btn gf-btn--sm"
+                          disabled={deletingId === row.id}
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          {isEn ? "Cancel" : "Hủy"}
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="gf-btn gf-btn--sm gf-btn--danger"
+                        onClick={() => setConfirmDeleteId(row.id)}
+                      >
+                        {isEn ? "Delete" : "Xóa"}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <div style={{ marginTop: 12, display: "flex", justifyContent: "center" }}>
+            <MorphingPageDots
+              total={Math.ceil(items.length / PAGE_SIZE)}
+              activeIndex={page}
+              onChange={setPage}
+            />
+          </div>
         </div>
       ) : (
         <EmptyState

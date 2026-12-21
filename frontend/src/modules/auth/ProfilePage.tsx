@@ -47,6 +47,8 @@ export function ProfilePage() {
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [gender, setGender] = useState("");
   const [heightCm, setHeightCm] = useState("");
+  const [weightKg, setWeightKg] = useState("");
+  const [bodyFatPct, setBodyFatPct] = useState("");
   const [goal, setGoal] = useState("");
   const [address, setAddress] = useState("");
 
@@ -63,27 +65,38 @@ export function ProfilePage() {
         const mp = me.memberProfile ?? me.profile ?? null;
         setFullName(me.fullName ?? user?.fullName ?? "");
         if (me.role === "MEMBER") {
+          const nextPhone = mp?.phone ?? "";
+          const nextGoal = mp?.goal ?? "";
+          const nextAddress = mp?.address ?? "";
+          const nextWeight = mp?.weightKg ?? me.weightKg ?? null;
+          const nextBodyFat = mp?.bodyFatPct ?? me.bodyFatPct ?? null;
+          const nextHeight = mp?.heightCm ?? me.heightCm ?? null;
           setMember({
             id: me.id,
             code: `GYM-${String(me.id).padStart(4, "0")}`,
             fullName: me.fullName,
             email: me.email,
-            phone: null,
+            phone: mp?.phone ?? null,
             dateOfBirth: mp?.birthYear ? `${mp.birthYear}-01-01` : null,
             gender: mp?.gender ?? me.gender ?? null,
-            heightCm: mp?.heightCm ?? me.heightCm ?? null,
-            weightKg: mp?.weightKg ?? me.weightKg ?? null,
-            bodyFatPct: mp?.bodyFatPct ?? me.bodyFatPct ?? null,
+            heightCm: nextHeight,
+            weightKg: nextWeight,
+            bodyFatPct: nextBodyFat,
             birthYear: mp?.birthYear ?? me.birthYear ?? null,
-            goal: null,
-            address: null,
+            goal: mp?.goal ?? null,
+            address: mp?.address ?? null,
             trainerName: mp?.trainerName ?? me.trainer?.fullName ?? null,
             joinedAt: null,
             status: me.status,
           });
+          setPhone(nextPhone);
+          setGoal(nextGoal);
+          setAddress(nextAddress);
           setDateOfBirth(mp?.birthYear ? `${mp.birthYear}-01-01` : "");
           setGender(mp?.gender ?? me.gender ?? "");
-          setHeightCm((mp?.heightCm ?? me.heightCm) != null ? String(mp?.heightCm ?? me.heightCm) : "");
+          setHeightCm(nextHeight != null ? String(nextHeight) : "");
+          setWeightKg(nextWeight != null ? String(nextWeight) : "");
+          setBodyFatPct(nextBodyFat != null ? String(nextBodyFat) : "");
         }
       } else if (user) {
         setFullName(user.fullName);
@@ -101,10 +114,24 @@ export function ProfilePage() {
 
   const handleSaveAccount = async (e: FormEvent) => {
     e.preventDefault();
+    const trimmedName = fullName.trim();
+    const trimmedPhone = phone.trim();
+    if (!trimmedName) {
+      setToast({ variant: "error", message: t("Họ và tên không được để trống.", "Full name cannot be empty.") });
+      return;
+    }
+    if (trimmedPhone && !/^[0-9+\-\s]{8,20}$/.test(trimmedPhone)) {
+      setToast({ variant: "error", message: t("Số điện thoại không hợp lệ (8–20 ký tự số).", "Invalid phone number (8–20 digits).") });
+      return;
+    }
     setSaving(true);
     setToast(null);
     try {
-      await authApi.updateMe({ fullName: fullName.trim() });
+      await authApi.updateMe({
+        fullName: trimmedName,
+        ...(user?.role === "MEMBER" ? { phone: trimmedPhone, address: address.trim() } : {}),
+      });
+      await loadProfile();
       await refreshMe();
       setToast({ variant: "success", message: t("Đã lưu thông tin tài khoản.", "Account details saved.") });
     } catch (err) {
@@ -119,16 +146,43 @@ export function ProfilePage() {
 
   const handleSaveBody = async (e: FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setToast(null);
+    const parsedYear = dateOfBirth ? Number(dateOfBirth.slice(0, 4)) : null;
+    const currentYear = new Date().getFullYear();
+    const hVal = heightCm.trim() ? Math.round(Number(heightCm)) : null;
+    const wVal = weightKg.trim() ? Number(weightKg) : null;
+    const bfVal = bodyFatPct.trim() ? Number(bodyFatPct) : null;
+
+    if (hVal != null && (!Number.isFinite(hVal) || hVal < 50 || hVal > 280)) {
+      setToast({ variant: "error", message: t("Chiều cao phải từ 50 đến 280 cm.", "Height must be between 50 and 280 cm.") });
+      return;
+    }
+    if (wVal != null && (!Number.isFinite(wVal) || wVal < 20 || wVal > 400)) {
+      setToast({ variant: "error", message: t("Cân nặng phải từ 20 đến 400 kg.", "Weight must be between 20 and 400 kg.") });
+      return;
+    }
+    if (bfVal != null && (!Number.isFinite(bfVal) || bfVal < 1 || bfVal > 80)) {
+      setToast({ variant: "error", message: t("Tỷ lệ mỡ phải từ 1% đến 80%.", "Body fat must be between 1% and 80%.") });
+      return;
+    }
+    if (parsedYear != null && (Number.isNaN(parsedYear) || parsedYear < 1900 || parsedYear > currentYear)) {
+      setToast({ variant: "error", message: t("Năm sinh không hợp lệ.", "Invalid birth year.") });
+      return;
+    }
+
+    setSaving(true);
     try {
-      const parsedYear = dateOfBirth ? Number(dateOfBirth.slice(0, 4)) : null;
       await authApi.updateMe({
         gender: (gender || null) as Gender | null,
-        heightCm: heightCm.trim() ? Math.round(Number(heightCm)) : null,
-        birthYear: parsedYear && !Number.isNaN(parsedYear) ? parsedYear : null,
+        heightCm: hVal,
+        weightKg: wVal,
+        bodyFatPct: bfVal,
+        birthYear: parsedYear,
+        goal: goal.trim(),
+        address: address.trim(),
       });
       await loadProfile();
+      await refreshMe();
       setToast({ variant: "success", message: t("Đã cập nhật hồ sơ thể trạng & mục tiêu.", "Body metrics & goals updated.") });
     } catch (err) {
       setToast({
@@ -144,6 +198,23 @@ export function ProfilePage() {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
       setToast({ variant: "error", message: t("Mật khẩu nhập lại chưa khớp.", "Passwords do not match.") });
+      return;
+    }
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(newPassword)) {
+      setToast({
+        variant: "error",
+        message: t(
+          "Mật khẩu mới phải có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và số.",
+          "New password must be at least 8 characters with uppercase, lowercase, and a digit."
+        ),
+      });
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setToast({
+        variant: "error",
+        message: t("Mật khẩu mới phải khác mật khẩu hiện tại.", "New password must differ from current password."),
+      });
       return;
     }
     setSaving(true);
@@ -353,13 +424,39 @@ export function ProfilePage() {
               <span style={{ fontWeight: 500 }}>{t("Chiều cao (cm)", "Height (cm)")}</span>
               <input
                 type="number"
-                min={80}
-                max={250}
-                step={0.5}
+                min={50}
+                max={280}
+                step={1}
                 className="gymai-input"
                 value={heightCm}
                 onChange={(e) => setHeightCm(e.target.value)}
                 placeholder="170"
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+              <span style={{ fontWeight: 500 }}>{t("Cân nặng (kg)", "Weight (kg)")}</span>
+              <input
+                type="number"
+                min={20}
+                max={400}
+                step={0.1}
+                className="gymai-input"
+                value={weightKg}
+                onChange={(e) => setWeightKg(e.target.value)}
+                placeholder="65"
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+              <span style={{ fontWeight: 500 }}>{t("Tỷ lệ mỡ (%)", "Body fat (%)")}</span>
+              <input
+                type="number"
+                min={1}
+                max={80}
+                step={0.1}
+                className="gymai-input"
+                value={bodyFatPct}
+                onChange={(e) => setBodyFatPct(e.target.value)}
+                placeholder="18"
               />
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>

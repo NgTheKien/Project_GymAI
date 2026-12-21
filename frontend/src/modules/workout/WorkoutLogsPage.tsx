@@ -347,6 +347,7 @@ export function WorkoutLogsPage() {
   };
 
   const handleParse = async () => {
+    if (parsing) return;
     if (!rawText.trim()) {
       setToast({ variant: "warning", message: t("Vui lòng nhập câu mô tả buổi tập trước khi tách.", "Please enter a workout description before parsing.") });
       return;
@@ -416,6 +417,7 @@ export function WorkoutLogsPage() {
   };
 
   const handleSaveWorkout = async () => {
+    if (saving) return;
     if (rows.length === 0) {
       setToast({ variant: "warning", message: t("Cần ít nhất 1 hiệp tập để lưu buổi tập.", "Add at least 1 set to save this session.") });
       return;

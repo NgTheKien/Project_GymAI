@@ -13,45 +13,83 @@ import {
 import {
   adminKbTelemetryApi,
   type AiTelemetryResponse,
+  type KbAuditHistoryItem,
   type KbExerciseThresholdItem,
   type KbFaultRuleItem,
 } from "./adminKbTelemetryApi";
+import {
+  compareDryRunVerdicts,
+  type DryRunFaultCode,
+  type KbDryRunSample,
+} from "./kbDryRunHelper";
 
-type AdminKbTab = "FAULTS" | "THRESHOLDS";
+type AdminKbTab = "FAULTS" | "THRESHOLDS" | "HISTORY";
 
 export function AdminKbPage() {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const isEn = locale === "en";
   const [tab, setTab] = useState<AdminKbTab>("FAULTS");
   const [query, setQuery] = useState("");
   const [faults, setFaults] = useState<KbFaultRuleItem[]>([]);
   const [exercises, setExercises] = useState<KbExerciseThresholdItem[]>([]);
+  const [history, setHistory] = useState<KbAuditHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ variant: "success" | "error"; message: string } | null>(null);
 
   const [editingFault, setEditingFault] = useState<KbFaultRuleItem | null>(null);
   const [editingEx, setEditingEx] = useState<KbExerciseThresholdItem | null>(null);
+  const [baselineEx, setBaselineEx] = useState<KbExerciseThresholdItem | null>(null);
+  const [dryRunSample, setDryRunSample] = useState<KbDryRunSample>({
+    measuredAngleDeg: 88,
+    observedRomDeg: 65,
+    torsoLeanDeg: 32,
+  });
 
   const loadRules = useCallback(async (q?: string) => {
     setLoading(true);
     try {
-      const data = await adminKbTelemetryApi.listKbRules(q);
+      const [data, hist] = await Promise.all([
+        adminKbTelemetryApi.listKbRules(q),
+        adminKbTelemetryApi.listKbRuleHistory(25),
+      ]);
       setFaults(data.faults);
       setExercises(data.exercises);
+      setHistory(hist);
     } catch (err) {
       setToast({
         variant: "error",
-        message: err instanceof ApiError ? err.message : isEn ? "Failed to load KB rules." : "Không thể tải quy tắc Kho kiến thức.",
+        message: err instanceof ApiError ? err.message : t("Không thể tải quy tắc Kho kiến thức.", "Failed to load KB rules."),
       });
     } finally {
       setLoading(false);
     }
-  }, [isEn]);
+  }, [t]);
 
   useEffect(() => {
     void loadRules();
   }, [loadRules]);
+
+  const startEditingExercise = (ex: KbExerciseThresholdItem) => {
+    setBaselineEx({ ...ex });
+    setEditingEx({ ...ex });
+    setDryRunSample({
+      measuredAngleDeg: ex.targetAngleDeg,
+      observedRomDeg: ex.minRomDeg + 5,
+      torsoLeanDeg: ex.torsoLeanMaxDeg != null ? Math.max(5, ex.torsoLeanMaxDeg - 5) : null,
+    });
+  };
+
+  const dryRunComparison =
+    editingEx && baselineEx
+      ? compareDryRunVerdicts(baselineEx, editingEx, dryRunSample)
+      : null;
+
+  const formatFaultCode = (code: DryRunFaultCode) => {
+    if (code === "INSUFFICIENT_ROM") return t("Biên độ ROM chưa đủ", "Insufficient ROM");
+    if (code === "SHALLOW_DEPTH") return t("Chưa đạt góc mục tiêu", "Shallow Depth");
+    return t("Gập thân vượt ngưỡng", "Torso Lean Exceeded");
+  };
 
   const handleSaveFault = async () => {
     if (!editingFault) return;
@@ -66,9 +104,10 @@ export function AdminKbPage() {
       if (updated) {
         setFaults((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
         setEditingFault(null);
+        void adminKbTelemetryApi.listKbRuleHistory(25).then(setHistory);
         setToast({
           variant: "success",
-          message: isEn ? "Updated fault rule and logged audit event." : "Đã cập nhật quy tắc lỗi và ghi nhật ký kiểm toán.",
+          message: t("Đã cập nhật quy tắc lỗi và ghi nhật ký kiểm toán.", "Updated fault rule and logged audit event."),
         });
       }
     } catch (err) {
@@ -93,9 +132,11 @@ export function AdminKbPage() {
       if (updated) {
         setExercises((prev) => prev.map((e) => (e.code === updated.code ? updated : e)));
         setEditingEx(null);
+        setBaselineEx(null);
+        void adminKbTelemetryApi.listKbRuleHistory(25).then(setHistory);
         setToast({
           variant: "success",
-          message: isEn ? "Updated joint angle thresholds." : "Đã cập nhật ngưỡng góc khớp cho Rule Engine.",
+          message: t("Đã cập nhật ngưỡng góc khớp cho Rule Engine.", "Updated joint angle thresholds."),
         });
       }
     } catch (err) {
@@ -129,8 +170,9 @@ export function AdminKbPage() {
           active={tab}
           onChange={setTab}
           tabs={[
-            { key: "FAULTS", label: isEn ? "Fault Cues (VI/EN)" : "Hướng dẫn sửa lỗi (VI/EN)", badge: faults.length || undefined },
-            { key: "THRESHOLDS", label: isEn ? "Joint Angle Thresholds" : "Ngưỡng góc khớp bài tập", badge: exercises.length || undefined },
+            { key: "FAULTS", label: t("Hướng dẫn sửa lỗi (VI/EN)", "Fault Cues (VI/EN)"), badge: faults.length || undefined },
+            { key: "THRESHOLDS", label: t("Ngưỡng góc khớp bài tập", "Joint Angle Thresholds"), badge: exercises.length || undefined },
+            { key: "HISTORY", label: t("Lịch sử chỉnh sửa luật", "Rule Edit History"), badge: history.length || undefined },
           ]}
         />
 
@@ -148,7 +190,7 @@ export function AdminKbPage() {
                 </strong>
                 <div className="gf-form-grid">
                   <label className="gf-field">
-                    <span className="gf-field__label">Tên lỗi (VI)</span>
+                    <span className="gf-field__label">{t("Tên lỗi (VI)", "Fault Name (VI)")}</span>
                     <input
                       className="input"
                       value={editingFault.nameVi}
@@ -156,7 +198,7 @@ export function AdminKbPage() {
                     />
                   </label>
                   <label className="gf-field">
-                    <span className="gf-field__label">Fault Name (EN)</span>
+                    <span className="gf-field__label">{t("Tên lỗi (EN)", "Fault Name (EN)")}</span>
                     <input
                       className="input"
                       value={editingFault.nameEn ?? ""}
@@ -165,7 +207,7 @@ export function AdminKbPage() {
                   </label>
                 </div>
                 <label className="gf-field">
-                  <span className="gf-field__label">Hướng dẫn sửa lỗi (VI)</span>
+                  <span className="gf-field__label">{t("Hướng dẫn sửa lỗi (VI)", "Coaching Cue (VI)")}</span>
                   <textarea
                     className="input"
                     rows={2}
@@ -174,7 +216,7 @@ export function AdminKbPage() {
                   />
                 </label>
                 <label className="gf-field">
-                  <span className="gf-field__label">Coaching Cue (EN)</span>
+                  <span className="gf-field__label">{t("Hướng dẫn sửa lỗi (EN)", "Coaching Cue (EN)")}</span>
                   <textarea
                     className="input"
                     rows={2}
@@ -300,9 +342,151 @@ export function AdminKbPage() {
                     />
                   </label>
                 </div>
+                <div className="gf-inline-row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                  <span className="gf-field__label">
+                    {t("Chiều đo rep:", "Rep peak mode:")} <strong>{editingEx.repPeak ?? "MIN_ANGLE"}</strong>
+                  </span>
+                </div>
+
+                {/* Dry-run góc khớp trước khi lưu */}
+                <div
+                  className="gymai-card"
+                  style={{ padding: 14, borderStyle: "dashed" }}
+                >
+                  <div
+                    className="gf-inline-row"
+                    style={{ justifyContent: "space-between", marginBottom: 10, flexWrap: "wrap", gap: 8 }}
+                  >
+                    <strong>{t("Thử luật nhanh (Dry-run góc khớp)", "Quick Rule Dry-Run (Joint Angle)")}</strong>
+                    <div className="gf-inline-row">
+                      <button
+                        type="button"
+                        className="gf-btn gf-btn--sm"
+                        onClick={() =>
+                          setDryRunSample({
+                            measuredAngleDeg: editingEx.targetAngleDeg,
+                            observedRomDeg: editingEx.minRomDeg + 8,
+                            torsoLeanDeg:
+                              editingEx.torsoLeanMaxDeg != null
+                                ? Math.max(5, editingEx.torsoLeanMaxDeg - 4)
+                                : null,
+                          })
+                        }
+                      >
+                        {t("Mẫu đạt chuẩn", "Pass sample")}
+                      </button>
+                      <button
+                        type="button"
+                        className="gf-btn gf-btn--sm"
+                        onClick={() =>
+                          setDryRunSample({
+                            measuredAngleDeg:
+                              (editingEx.repPeak ?? "MIN_ANGLE") === "MAX_ANGLE"
+                                ? Math.max(10, editingEx.targetAngleDeg - 15)
+                                : Math.min(180, editingEx.targetAngleDeg + 15),
+                            observedRomDeg: Math.max(5, editingEx.minRomDeg - 6),
+                            torsoLeanDeg:
+                              editingEx.torsoLeanMaxDeg != null
+                                ? editingEx.torsoLeanMaxDeg + 6
+                                : null,
+                          })
+                        }
+                      >
+                        {t("Mẫu biên độ nông", "Shallow sample")}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="gf-form-grid">
+                    <label className="gf-field">
+                      <span className="gf-field__label">{t("Góc khớp đo được (°)", "Measured Angle (°)")}</span>
+                      <input
+                        className="input tabular-nums"
+                        type="number"
+                        step="1"
+                        min={0}
+                        max={180}
+                        value={dryRunSample.measuredAngleDeg}
+                        onChange={(e) =>
+                          setDryRunSample({ ...dryRunSample, measuredAngleDeg: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="gf-field">
+                      <span className="gf-field__label">{t("Biên độ ROM quan sát (°)", "Observed ROM (°)")}</span>
+                      <input
+                        className="input tabular-nums"
+                        type="number"
+                        step="1"
+                        min={0}
+                        max={180}
+                        value={dryRunSample.observedRomDeg}
+                        onChange={(e) =>
+                          setDryRunSample({ ...dryRunSample, observedRomDeg: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    {editingEx.torsoLeanMaxDeg != null && (
+                      <label className="gf-field">
+                        <span className="gf-field__label">{t("Góc gập thân mẫu (°)", "Sample Torso Lean (°)")}</span>
+                        <input
+                          className="input tabular-nums"
+                          type="number"
+                          step="1"
+                          min={0}
+                          max={90}
+                          value={dryRunSample.torsoLeanDeg ?? 0}
+                          onChange={(e) =>
+                            setDryRunSample({
+                              ...dryRunSample,
+                              torsoLeanDeg: e.target.value === "" ? null : Number(e.target.value),
+                            })
+                          }
+                        />
+                      </label>
+                    )}
+                  </div>
+
+                  {dryRunComparison && (
+                    <div
+                      className="gf-inline-row"
+                      style={{ marginTop: 12, justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}
+                    >
+                      <div className="gf-inline-row">
+                        <span className="gf-field__label">{t("Ngưỡng hiện tại:", "Current rule:")}</span>
+                        <StatusBadge tone={dryRunComparison.current.passed ? "ok" : "danger"}>
+                          {dryRunComparison.current.passed
+                            ? t("Đạt (PASS)", "PASS")
+                            : dryRunComparison.current.faults.map(formatFaultCode).join(", ")}
+                        </StatusBadge>
+                      </div>
+                      <div className="gf-inline-row">
+                        <span className="gf-field__label">{t("Ngưỡng mới:", "Draft rule:")}</span>
+                        <StatusBadge tone={dryRunComparison.draft.passed ? "ok" : "warn"}>
+                          {dryRunComparison.draft.passed
+                            ? t("Đạt (PASS)", "PASS")
+                            : dryRunComparison.draft.faults.map(formatFaultCode).join(", ")}
+                        </StatusBadge>
+                        {dryRunComparison.changed && (
+                          <StatusBadge tone="accent" dot={false}>
+                            {t("Thay đổi kết quả", "Verdict changed")}
+                          </StatusBadge>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <div className="gf-inline-row" style={{ justifyContent: "flex-end" }}>
-                  <button type="button" className="gf-btn gf-btn--sm" onClick={() => setEditingEx(null)}>
-                    {isEn ? "Cancel" : "Hủy"}
+                  <button
+                    type="button"
+                    className="gf-btn gf-btn--sm"
+                    onClick={() => {
+                      setEditingEx(null);
+                      setBaselineEx(null);
+                    }}
+                  >
+                    {t("Hủy", "Cancel")}
                   </button>
                   <button
                     type="button"
@@ -310,7 +494,7 @@ export function AdminKbPage() {
                     disabled={savingId === `ex-${editingEx.code}`}
                     onClick={() => void handleSaveExercise()}
                   >
-                    {isEn ? "Save thresholds" : "Lưu ngưỡng góc"}
+                    {t("Lưu ngưỡng góc", "Save thresholds")}
                   </button>
                 </div>
               </div>
@@ -339,8 +523,8 @@ export function AdminKbPage() {
                       <td className="tabular-nums">{ex.minRomDeg}°</td>
                       <td className="tabular-nums">{ex.torsoLeanMaxDeg != null ? `${ex.torsoLeanMaxDeg}°` : "—"}</td>
                       <td>
-                        <button type="button" className="gf-btn gf-btn--sm" onClick={() => setEditingEx({ ...ex })}>
-                          {isEn ? "Edit" : "Sửa"}
+                        <button type="button" className="gf-btn gf-btn--sm" onClick={() => startEditingExercise(ex)}>
+                          {t("Sửa", "Edit")}
                         </button>
                       </td>
                     </tr>
@@ -348,6 +532,65 @@ export function AdminKbPage() {
                 </tbody>
               </table>
             </div>
+          </SectionCard>
+        )}
+
+        {!loading && tab === "HISTORY" && (
+          <SectionCard
+            title={t("Lịch sử chỉnh sửa luật KB", "KB Rule Edit History")}
+            subtitle={t(
+              "Kéo trực tiếp từ nhật ký system_audit_events cho kb_faults và kb_exercises.",
+              "Pulled directly from system_audit_events for kb_faults and kb_exercises."
+            )}
+            actions={
+              <button type="button" className="gf-btn gf-btn--sm" onClick={() => void loadRules(query)}>
+                {t("Làm mới", "Refresh")}
+              </button>
+            }
+          >
+            {history.length === 0 ? (
+              <EmptyState
+                title={t("Chưa có lịch sử chỉnh sửa luật", "No rule edit history yet")}
+                description={t(
+                  "Mọi thao tác cập nhật lỗi hoặc ngưỡng góc khớp sẽ được ghi lại tại đây.",
+                  "Every fault cue or joint threshold update will appear here."
+                )}
+              />
+            ) : (
+              <div className="gymai-table-wrap">
+                <table className="gymai-table">
+                  <thead>
+                    <tr>
+                      <th>{t("Thời gian", "Time")}</th>
+                      <th>{t("Người sửa", "Actor")}</th>
+                      <th>{t("Thao tác", "Action")}</th>
+                      <th>{t("Đối tượng", "Target")}</th>
+                      <th>{t("Chi tiết", "Detail")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.map((item) => (
+                      <tr key={item.id}>
+                        <td className="tabular-nums" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+                          {item.createdAt.slice(0, 19).replace("T", " ")}
+                        </td>
+                        <td style={{ fontWeight: 500 }}>{item.actorName}</td>
+                        <td>
+                          <StatusBadge tone="accent" dot={false}>
+                            {item.actionCode}
+                          </StatusBadge>
+                        </td>
+                        <td className="tabular-nums">
+                          {item.entityName}
+                          {item.entityId ? ` #${item.entityId}` : ""}
+                        </td>
+                        <td style={{ color: "var(--text-secondary)" }}>{item.detail ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </SectionCard>
         )}
       </div>

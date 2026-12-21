@@ -1,3 +1,4 @@
+import { Member360Drawer } from "./Member360Drawer";
 import { TrainerMembersWorkspace } from "./TrainerMembersWorkspace";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -16,6 +17,7 @@ export function TrainerMembersPage() {
   const isEn = locale === "en";
   const [tab, setTab] = useState<TrainerMembersTab>("ASSIGNED");
   const [members, setMembers] = useState<AssignedMemberSummary[]>([]);
+  const [selectedMember, setSelectedMember] = useState<AssignedMemberSummary | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,7 +94,11 @@ export function TrainerMembersPage() {
                   </thead>
                   <tbody>
                     {members.map((m) => (
-                      <tr key={m.memberId}>
+                      <tr
+                        key={m.memberId}
+                        onClick={() => setSelectedMember(m)}
+                        style={{ cursor: "pointer" }}
+                      >
                         <td style={{ fontWeight: 600 }}>{m.fullName}</td>
                         <td>{m.email}</td>
                         <td className="tabular-nums">{m.heightCm ? `${m.heightCm} cm` : "—"} · {m.weightKg ? `${m.weightKg} kg` : "—"}</td>
@@ -102,7 +108,14 @@ export function TrainerMembersPage() {
                             {m.pendingReviewCount} {isEn ? "pending" : "chờ duyệt"}
                           </span>
                         </td>
-                        <td><Link to="/pt/reviews"><Button variant="secondary" size="sm">{isEn ? "Review" : "Duyệt bài"}</Button></Link></td>
+                        <td>
+                          <div style={{ display: "inline-flex", gap: 6 }} onClick={(e) => e.stopPropagation()}>
+                            <Button type="button" variant="primary" size="sm" onClick={() => setSelectedMember(m)}>
+                              {isEn ? "360° Profile" : "Hồ sơ 360°"}
+                            </Button>
+                            <Link to="/pt/reviews"><Button variant="secondary" size="sm">{isEn ? "Review" : "Duyệt bài"}</Button></Link>
+                          </div>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -114,6 +127,7 @@ export function TrainerMembersPage() {
           <TrainerMembersWorkspace />
         )}
       </div>
+      <Member360Drawer member={selectedMember} onClose={() => setSelectedMember(null)} />
     </AppShell>
   );
 }

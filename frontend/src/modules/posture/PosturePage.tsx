@@ -6,6 +6,7 @@ import { CaptureGuideBanner } from "../../shared/components/CaptureGuideBanner";
 import { Toast, type ToastVariant } from "../../shared/components/Toast";
 import { MESSAGES, type MessageCode } from "../../shared/constants/messages";
 import { useLocale } from "../../shared/i18n/LocaleContext";
+import { MorphingPageDots } from "../../shared/ui/MorphingPageDots";
 import {
   extractPoseKeypointsFromFile,
   getSamplePostureData,
@@ -13,11 +14,15 @@ import {
 } from "./poseExtractor";
 import {
   analyzePosture,
+  listPostureAnalyses,
   type PostureAnalyzeResponse,
   type PostureFinding,
   type PostureKeypoint,
   type PostureViewType,
 } from "./postureApi";
+
+const HISTORY_PAGE_SIZE = 5;
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
 interface ToastState {
   code?: MessageCode;
@@ -48,10 +53,25 @@ export function PosturePage() {
   const [isObjectUrl, setIsObjectUrl] = useState(false);
   const [keypoints, setKeypoints] = useState<PostureKeypoint[]>([]);
   const [result, setResult] = useState<PostureAnalyzeResponse | null>(null);
+  const [history, setHistory] = useState<PostureAnalyzeResponse[]>([]);
+  const [historyPage, setHistoryPage] = useState(0);
   const [extracting, setExtracting] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    listPostureAnalyses()
+      .then((res) => {
+        if (res.data && res.data.length > 0) {
+          setHistory(res.data);
+          setResult((prev) => prev ?? res.data![0]);
+        }
+      })
+      .catch(() => {
+        // Non-blocking history fetch
+      });
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -75,6 +95,8 @@ export function PosturePage() {
       const res = await analyzePosture({ viewType: targetView, keypoints: pts });
       if (res.data) {
         setResult(res.data);
+        setHistory((prev) => [res.data!, ...prev.filter((item) => item.id !== res.data!.id)]);
+        setHistoryPage(0);
         setToast({
           message: t(MESSAGES["MSG-10"], "Posture analysis completed."),
           variant: "success",
@@ -108,6 +130,20 @@ export function PosturePage() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setToast({
+        message: t("Vui lòng chọn tệp ảnh hợp lệ (JPG, PNG, WEBP).", "Please select a valid image file (JPG, PNG, WEBP)."),
+        variant: "error",
+      });
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setToast({
+        message: t("Ảnh vượt quá giới hạn 15MB.", "Image exceeds the 15MB size limit."),
+        variant: "error",
+      });
+      return;
+    }
     setToast(null);
     setResult(null);
     setExtracting(true);
@@ -408,6 +444,72 @@ export function PosturePage() {
             )}
           </article>
         </section>
+
+        {history.length > 0 && (
+          <section className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+                {t("Lịch sử đánh giá tư thế", "Posture assessment history")}
+              </h2>
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                {history.length} {t("bản ghi", "records")}
+              </span>
+            </div>
+
+            <div className="gymai-table-wrap">
+              <table className="gymai-table">
+                <thead>
+                  <tr>
+                    <th>{t("Thời gian", "Date")}</th>
+                    <th>{t("Góc chụp", "View")}</th>
+                    <th>{t("Phát hiện", "Findings")}</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {history
+                    .slice(historyPage * HISTORY_PAGE_SIZE, (historyPage + 1) * HISTORY_PAGE_SIZE)
+                    .map((item) => {
+                      const active = result?.id === item.id;
+                      return (
+                        <tr key={item.id}>
+                          <td className="tabular-nums">
+                            {new Date(item.createdAt).toLocaleString(isEn ? "en-US" : "vi-VN")}
+                          </td>
+                          <td>{item.viewType}</td>
+                          <td>
+                            {item.findings.length === 0
+                              ? t("Đạt chuẩn", "Within threshold")
+                              : item.findings.map((f) => f.labelVi).join(", ")}
+                          </td>
+                          <td style={{ textAlign: "right" }}>
+                            <Button
+                              type="button"
+                              variant={active ? "primary" : "secondary"}
+                              onClick={() => {
+                                setResult(item);
+                                setViewType(item.viewType);
+                              }}
+                            >
+                              {active ? t("Đang xem", "Viewing") : t("Xem lại", "View")}
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <MorphingPageDots
+                total={Math.ceil(history.length / HISTORY_PAGE_SIZE)}
+                activeIndex={historyPage}
+                onChange={setHistoryPage}
+              />
+            </div>
+          </section>
+        )}
       </div>
     </AppShell>
   );

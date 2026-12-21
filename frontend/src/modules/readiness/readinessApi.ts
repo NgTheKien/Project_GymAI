@@ -86,4 +86,15 @@ export const readinessApi = {
       return null;
     }
   },
+
+  async getMemberHistory(memberId: number): Promise<ReadinessHistoryResponse | null> {
+    try {
+      const res = await apiRequest<ReadinessHistoryResponse>(
+        `/api/v1/pt/members/${memberId}/readiness`
+      );
+      return res.data ?? null;
+    } catch {
+      return null;
+    }
+  },
 };

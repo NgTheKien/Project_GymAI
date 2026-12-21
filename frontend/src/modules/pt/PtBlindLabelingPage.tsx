@@ -70,7 +70,14 @@ export function PtBlindLabelingPage() {
     try {
       const res = await ptApi.submitBlindLabels(activeTask.videoAnalysisId, entries);
       if (res.data) {
-        setTasks((prev) => prev.map((t) => (t.videoAnalysisId === activeTask.videoAnalysisId ? { ...t, myLabels: res.data! } : t)));
+        const refreshed = await ptApi.listBlindEvalTasks();
+        if (refreshed.data) {
+          setTasks(refreshed.data);
+          const updatedTask = refreshed.data.find((x) => x.videoAnalysisId === activeTask.videoAnalysisId);
+          if (updatedTask) hydrateMapFromTask(updatedTask);
+        } else {
+          setTasks((prev) => prev.map((t) => (t.videoAnalysisId === activeTask.videoAnalysisId ? { ...t, myLabels: res.data! } : t)));
+        }
         setToast({ variant: "success", message: t(`Đã lưu nhãn chuẩn cho Mẫu ẩn danh #${activeTask.videoAnalysisId}.`, `Saved ground-truth labels for Blind Sample #${activeTask.videoAnalysisId}.`) });
       }
     } catch (err) {
@@ -147,7 +154,32 @@ export function PtBlindLabelingPage() {
               <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>
                 {t("Mẫu ẩn danh", "Blind Sample")} #{activeTask.videoAnalysisId} · {EXERCISE_LABELS[activeTask.exercise] ?? activeTask.exercise}
               </h2>
-              <span className="gymai-chip gymai-chip--info">{t("Chế độ mù đôi (Blind Mode)", "Double-Blind Mode")}</span>
+              <span className="gymai-chip gymai-chip--info">{t("Mù hoàn toàn (Strict Blind Mode)", "Strict Blind Mode")}</span>
+            </div>
+
+            <div className="gymai-auth-notice" style={{ fontSize: 13 }}>
+              {activeTask.agreementRevealed ? (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                  <span>
+                    <strong>{t("Độ đồng thuận liên đánh giá (Inter-Rater Agreement):", "Inter-Rater Agreement:")}</strong>{" "}
+                    <span className="tabular-nums">
+                      {activeTask.interRaterAgreementPct != null
+                        ? `${activeTask.interRaterAgreementPct}%`
+                        : t("Đang chờ thêm HLV thứ 2 chấm để tính % đồng thuận", "Waiting for a 2nd trainer to compute agreement %")}
+                    </span>
+                  </span>
+                  <span className="gymai-chip gymai-chip--success tabular-nums">
+                    {activeTask.raterCount ?? 1} {t("HLV đã gắn nhãn", "trainers labeled")}
+                  </span>
+                </div>
+              ) : (
+                <span>
+                  {t(
+                    "Chế độ mù hoàn toàn đang bật: tên hội viên, kết luận AI và % đồng thuận được ẩn cho tới khi bạn gửi nhãn.",
+                    "Strict Blind Mode active: member name, AI verdict, and agreement % stay hidden until you submit labels."
+                  )}
+                </span>
+              )}
             </div>
 
             <PtSkeletonCanvas frames={activeTask.frames} fps={activeTask.fps} label={`${t("Mẫu ẩn danh", "Blind Sample")} #${activeTask.videoAnalysisId}`} />

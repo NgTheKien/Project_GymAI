@@ -112,8 +112,9 @@ export function LoginPage() {
       {/* Left Athletic Visual Panel — Carbon & Volt Studio */}
       <aside className="gymai-auth-visual" aria-label={t("Hình ảnh phòng tập GymAI", "GymAI strength studio")}>
         <img
-          src="/images/hero-studio-warm.jpg"
+          src="/images/hero-studio-warm.webp"
           alt={t("Phòng tập GymAI ánh sáng tự nhiên tối giản", "Minimalist natural-light GymAI strength studio")}
+          decoding="async"
           className="gymai-auth-visual__img"
         />
         <div

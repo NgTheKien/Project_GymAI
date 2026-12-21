@@ -12,6 +12,7 @@ import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
 import { MorphingPageDots } from "../../shared/ui/MorphingPageDots";
 import type { AccountStatus, UserRole } from "../auth/authApi";
 import { adminApi, type AdminUserItem } from "./adminApi";
+import { getEligibleTransferTargets } from "./adminWorkflowHelpers";
 
 type AdminUsersTab = "USERS" | "AUDIT";
 
@@ -32,6 +33,9 @@ export function AdminUsersPage() {
   const [usersPage, setUsersPage] = useState(0);
   const [busyUserId, setBusyUserId] = useState<number | null>(null);
   const [pendingToggleUser, setPendingToggleUser] = useState<AdminUserItem | null>(null);
+  const [blockedLockTrainer, setBlockedLockTrainer] = useState<AdminUserItem | null>(null);
+  const [transferTargetId, setTransferTargetId] = useState<string>("");
+  const [transferring, setTransferring] = useState(false);
 
   const [selectedMemberId, setSelectedMemberId] = useState<string>("");
   const [selectedTrainerId, setSelectedTrainerId] = useState<string>("");
@@ -82,6 +86,27 @@ export function AdminUsersPage() {
     () => users.filter((u) => u.role === "TRAINER" && u.status === "ACTIVE"),
     [users]
   );
+  const eligibleTransferTargets = useMemo(
+    () =>
+      blockedLockTrainer
+        ? getEligibleTransferTargets(users, blockedLockTrainer.id)
+        : [],
+    [users, blockedLockTrainer]
+  );
+
+  const openLockOrTransferFlow = (user: AdminUserItem) => {
+    if (
+      user.status === "ACTIVE" &&
+      user.role === "TRAINER" &&
+      (user.assignedMemberCount ?? 0) > 0
+    ) {
+      const targets = getEligibleTransferTargets(users, user.id);
+      setTransferTargetId(targets[0] ? String(targets[0].id) : "");
+      setBlockedLockTrainer(user);
+      return;
+    }
+    setPendingToggleUser(user);
+  };
 
   const handleToggleStatus = async (user: AdminUserItem) => {
     const nextStatus: AccountStatus =
@@ -99,6 +124,12 @@ export function AdminUsersPage() {
       setToastVariant("success");
       setToastCode("MSG-01");
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409 && user.role === "TRAINER") {
+        const targets = getEligibleTransferTargets(users, user.id);
+        setTransferTargetId(targets[0] ? String(targets[0].id) : "");
+        setBlockedLockTrainer(user);
+        return;
+      }
       setToastVariant("error");
       setToastMessage(
         err instanceof ApiError
@@ -108,6 +139,37 @@ export function AdminUsersPage() {
     } finally {
       setBusyUserId(null);
       setPendingToggleUser(null);
+    }
+  };
+
+  const handleTransferAndLock = async () => {
+    if (!blockedLockTrainer || !transferTargetId) return;
+    setTransferring(true);
+    setToastCode(undefined);
+    setToastMessage(undefined);
+    try {
+      const res = await adminApi.transferTrainerMembers(blockedLockTrainer.id, {
+        targetTrainerId: Number(transferTargetId),
+        lockSourceTrainer: true,
+      });
+      await loadUsers();
+      setBlockedLockTrainer(null);
+      setToastVariant("success");
+      setToastMessage(
+        t(
+          `Đã chuyển ${res.data?.transferredMemberCount ?? 0} hội viên sang ${res.data?.targetTrainerName ?? "PT mới"} và khóa tài khoản PT.`,
+          `Transferred ${res.data?.transferredMemberCount ?? 0} members to ${res.data?.targetTrainerName ?? "target PT"} and locked trainer.`
+        )
+      );
+    } catch (err) {
+      setToastVariant("error");
+      setToastMessage(
+        err instanceof ApiError
+          ? err.message
+          : t("Không thể chuyển hội viên sang PT khác.", "Could not transfer members to another PT.")
+      );
+    } finally {
+      setTransferring(false);
     }
   };
 
@@ -237,7 +299,7 @@ export function AdminUsersPage() {
               <option value="">{t("Chưa gán (Tự động duyệt)", "Unassigned (Auto-approve)")}</option>
               {trainers.map((tr) => (
                 <option key={tr.id} value={tr.id}>
-                  {tr.fullName} ({tr.email})
+                  {tr.fullName} ({tr.assignedMemberCount ?? 0} {t("HV", "members")} · {tr.pendingVideoReviewCount ?? 0} {t("chờ duyệt", "pending")})
                 </option>
               ))}
             </select>
@@ -310,7 +372,7 @@ export function AdminUsersPage() {
                 <th>{t("Họ và tên", "Full Name")}</th>
                 <th>Email</th>
                 <th>{t("Vai trò", "Role")}</th>
-                <th>{t("PT phụ trách", "Assigned PT")}</th>
+                <th>{t("PT phụ trách / Tải công việc", "Assigned PT / Workload")}</th>
                 <th>{t("Trạng thái", "Status")}</th>
                 <th style={{ textAlign: "right" }}>{t("Thao tác", "Actions")}</th>
               </tr>
@@ -337,9 +399,16 @@ export function AdminUsersPage() {
                     <td style={{ color: "var(--text-secondary)" }}>{u.email}</td>
                     <td>{isEn ? ROLE_LABEL[u.role].en : ROLE_LABEL[u.role].vi}</td>
                     <td style={{ color: "var(--text-secondary)" }}>
-                      {u.role === "MEMBER"
-                        ? u.trainerName ?? t("Chưa phân công", "Unassigned")
-                        : "—"}
+                      {u.role === "MEMBER" ? (
+                        u.trainerName ?? t("Chưa phân công", "Unassigned")
+                      ) : u.role === "TRAINER" ? (
+                        <span className="tabular-nums">
+                          {u.assignedMemberCount ?? 0} {t("hội viên", "members")} ·{" "}
+                          {u.pendingVideoReviewCount ?? 0} {t("video chờ duyệt", "pending reviews")}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
                     </td>
                     <td>
                       <StatusChip status={u.status} />
@@ -350,7 +419,7 @@ export function AdminUsersPage() {
                         size="sm"
                         loading={busyUserId === u.id}
                         disabled={u.role === "ADMIN"}
-                        onClick={() => setPendingToggleUser(u)}
+                        onClick={() => openLockOrTransferFlow(u)}
                       >
                         {u.status === "ACTIVE" ? t("Khóa", "Lock") : t("Mở khóa", "Unlock")}
                       </Button>
@@ -400,6 +469,84 @@ export function AdminUsersPage() {
           }
         }}
       />
+
+      {blockedLockTrainer && (
+        <div
+          className="gymai-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !transferring) {
+              setBlockedLockTrainer(null);
+            }
+          }}
+        >
+          <div
+            className="gymai-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("Chặn khóa PT đang phụ trách hội viên", "Cannot lock PT with assigned members")}
+          >
+            <h2 className="gymai-modal__title">
+              {t("Không thể khóa PT ngay", "Cannot Lock Trainer Yet")}
+            </h2>
+            <p className="gymai-modal__desc">
+              {t(
+                `PT "${blockedLockTrainer.fullName}" đang phụ trách ${blockedLockTrainer.assignedMemberCount ?? 0} hội viên (${blockedLockTrainer.pendingVideoReviewCount ?? 0} video chờ duyệt). Hãy chuyển toàn bộ hội viên sang một PT đang hoạt động trước khi khóa.`,
+                `Trainer "${blockedLockTrainer.fullName}" currently manages ${blockedLockTrainer.assignedMemberCount ?? 0} members (${blockedLockTrainer.pendingVideoReviewCount ?? 0} pending video reviews). Transfer all members to an active trainer before locking.`
+              )}
+            </p>
+
+            {eligibleTransferTargets.length === 0 ? (
+              <div className="gymai-auth-notice" style={{ marginBottom: 16 }}>
+                {t(
+                  "Hiện không còn PT nào khác ở trạng thái hoạt động để tiếp nhận hội viên.",
+                  "No other active trainer is available to receive members."
+                )}
+              </div>
+            ) : (
+              <div className="gymai-field" style={{ marginBottom: 18 }}>
+                <label className="gymai-label" htmlFor="bulk-transfer-target">
+                  {t("Chọn PT tiếp nhận", "Select Target Trainer")}
+                </label>
+                <select
+                  id="bulk-transfer-target"
+                  className="gymai-select"
+                  value={transferTargetId}
+                  onChange={(e) => setTransferTargetId(e.target.value)}
+                  disabled={transferring}
+                >
+                  {eligibleTransferTargets.map((pt) => (
+                    <option key={pt.id} value={pt.id}>
+                      {pt.fullName} ({pt.assignedMemberCount ?? 0} {t("HV", "members")} · {pt.pendingVideoReviewCount ?? 0} {t("chờ duyệt", "pending")})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="gymai-modal__actions">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={transferring}
+                onClick={() => setBlockedLockTrainer(null)}
+              >
+                {t("Hủy", "Cancel")}
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                loading={transferring}
+                disabled={eligibleTransferTargets.length === 0 || !transferTargetId}
+                onClick={() => void handleTransferAndLock()}
+              >
+                {t("Chuyển nhanh toàn bộ hội viên sang PT khác", "Transfer all members to another PT & Lock")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
         </>
       )}
       </div>

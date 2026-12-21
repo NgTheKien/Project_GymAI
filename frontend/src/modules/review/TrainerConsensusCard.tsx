@@ -65,11 +65,13 @@ export function TrainerConsensusCard() {
     }
   };
 
-  // Live batch fault ratio computed directly from DB clips (replaces static TrainerBlindReviewHelper)
+  // Live batch fault ratio computed only from revealed DB clips (Strict Blind Mode)
   const batchFaultRatioPct = useMemo(() => {
-    if (!overview || overview.clips.length === 0) return 0;
-    const faulty = overview.clips.filter((c) => c.majorityLabel !== "GOOD_FORM").length;
-    return Math.round((faulty / overview.clips.length) * 1000) / 10;
+    if (!overview) return 0;
+    const revealedClips = overview.clips.filter((c) => c.revealed !== false && c.majorityLabel != null);
+    if (revealedClips.length === 0) return 0;
+    const faulty = revealedClips.filter((c) => c.majorityLabel !== "GOOD_FORM").length;
+    return Math.round((faulty / revealedClips.length) * 1000) / 10;
   }, [overview]);
 
   return (
@@ -146,12 +148,20 @@ export function TrainerConsensusCard() {
                 <tr key={c.clipId}>
                   <td style={{ fontWeight: 500 }}>#{c.clipId} · {c.exerciseName}</td>
                   <td>
-                    <StatusBadge tone={c.majorityLabel === "GOOD_FORM" ? "ok" : "warn"}>
-                      {c.majorityLabel}
-                    </StatusBadge>
+                    {c.revealed === false || !c.majorityLabel ? (
+                      <StatusBadge tone="warn">
+                        {isEn ? "Locked — submit vote to reveal" : "Đang ẩn — gửi nhãn để mở"}
+                      </StatusBadge>
+                    ) : (
+                      <StatusBadge tone={c.majorityLabel === "GOOD_FORM" ? "ok" : "warn"}>
+                        {c.majorityLabel}
+                      </StatusBadge>
+                    )}
                   </td>
                   <td className="tabular-nums">{c.totalVotes}</td>
-                  <td className="tabular-nums" style={{ fontWeight: 600 }}>{c.agreementPct}%</td>
+                  <td className="tabular-nums" style={{ fontWeight: 600 }}>
+                    {c.revealed === false ? "—" : `${c.agreementPct}%`}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -52,6 +52,13 @@ export function analyzePosture(
   });
 }
 
+export function listPostureAnalyses(): Promise<ApiResponse<PostureAnalyzeResponse[]>> {
+  return apiRequest<PostureAnalyzeResponse[]>("/api/v1/posture/analyses", {
+    method: "GET",
+  });
+}
+
 export const postureApi = {
   analyze: analyzePosture,
+  listHistory: listPostureAnalyses,
 };

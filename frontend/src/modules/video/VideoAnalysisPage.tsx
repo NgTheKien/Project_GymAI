@@ -256,6 +256,20 @@ export function VideoAnalysisPage() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    if (!file.type.startsWith("video/")) {
+      setToast({
+        message: t("Vui lòng chọn tệp video hợp lệ (MP4, MOV, WEBM).", "Please select a valid video file (MP4, MOV, WEBM)."),
+        variant: "error",
+      });
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setToast({
+        message: t("Video vượt quá giới hạn 100MB.", "Video exceeds the 100MB size limit."),
+        variant: "error",
+      });
+      return;
+    }
     setToast(null);
     setResult(null);
     setSuggestedType(null);
@@ -566,6 +580,24 @@ export function VideoAnalysisPage() {
                 </h2>
                 <StatusChip status={result.status} />
               </div>
+
+              {result.repCount === 0 && (
+                <div
+                  style={{
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    border: "1px solid var(--status-warn, #b45309)",
+                    background: "var(--bg-surface)",
+                    fontSize: 13,
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  {t(
+                    "AI chưa đếm được rep nào (0 rep). Hãy quay đủ toàn thân, đủ ánh sáng và đặt góc máy ngang/chéo 45° rồi thử lại.",
+                    "No reps were detected (0 reps). Ensure full-body framing, good lighting, and a side or 45° camera angle, then retry."
+                  )}
+                </div>
+              )}
 
               {result.status === "PENDING_REVIEW" && (
                 <div

@@ -39,9 +39,11 @@ export interface ClipConsensusItem {
   exerciseName: string;
   sessionDate: string;
   totalVotes: number;
-  majorityLabel: BlindLabelCode;
+  majorityLabel: BlindLabelCode | null;
   agreementPct: number;
   voteBreakdown: Record<string, number>;
+  revealed?: boolean;
+  myLabel?: BlindLabelCode | null;
 }
 
 export interface ConsensusOverviewResponse {

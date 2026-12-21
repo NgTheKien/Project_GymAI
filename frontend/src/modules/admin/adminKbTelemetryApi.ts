@@ -17,9 +17,20 @@ export interface KbExerciseThresholdItem {
   nameEn: string;
   patternCode: string;
   primaryJoint: string;
+  repPeak?: string;
   targetAngleDeg: number;
   minRomDeg: number;
   torsoLeanMaxDeg: number | null;
+}
+
+export interface KbAuditHistoryItem {
+  id: number;
+  actorName: string;
+  actionCode: string;
+  entityName: string;
+  entityId: string | null;
+  detail: string | null;
+  createdAt: string;
 }
 
 export interface KbRulesResponse {
@@ -91,6 +102,17 @@ export const adminKbTelemetryApi = {
       return res.data ?? null;
     } catch {
       return null;
+    }
+  },
+
+  async listKbRuleHistory(limit = 25): Promise<KbAuditHistoryItem[]> {
+    try {
+      const res = await apiRequest<KbAuditHistoryItem[]>(
+        `/api/v1/admin/kb-rules/history?limit=${limit}`
+      );
+      return res.data ?? [];
+    } catch {
+      return [];
     }
   },
 };

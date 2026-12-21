@@ -212,8 +212,10 @@ export function LandingPage() {
           }}
         >
           <img
-            src="/images/hero-studio-warm.jpg"
+            src="/images/hero-studio-warm.webp"
             alt={t("Phòng tập GymAI ánh sáng tự nhiên tối giản", "Minimalist natural-light GymAI strength studio")}
+            fetchPriority="high"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover"
           />
           <div

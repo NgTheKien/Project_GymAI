@@ -145,11 +145,13 @@ export async function extractPoseKeypointsFromFile(
     }
 
     // Core posture joints: shoulders (11,12), hips (23,24), ankles (27,28)
+    // Accept either >=4 visible core joints (FRONT) or one complete visible side (SIDE).
     const coreIndices = [11, 12, 23, 24, 27, 28];
-    const visibleCore = coreIndices.filter(
-      (i) => (raw[i]?.visibility ?? 1) >= 0.35
-    ).length;
-    if (visibleCore < 4) {
+    const isVisible = (idx: number) => (raw[idx]?.visibility ?? 1) >= 0.35;
+    const visibleCore = coreIndices.filter(isVisible).length;
+    const hasLeftSide = [11, 23, 27].every(isVisible);
+    const hasRightSide = [12, 24, 28].every(isVisible);
+    if (visibleCore < 4 && !hasLeftSide && !hasRightSide) {
       throw new PoseExtractionError(MESSAGES["MSG-02"]);
     }
 
@@ -165,6 +167,7 @@ export async function extractPoseKeypointsFromFile(
 
     return { previewUrl, keypoints };
   } catch (err) {
+    URL.revokeObjectURL(previewUrl);
     if (err instanceof PoseExtractionError) {
       throw err;
     }

@@ -25,3 +25,25 @@ export function summarizeRoleCounts<T extends { role?: string }>(
     number
   >;
 }
+
+export function getEligibleTransferTargets<
+  T extends { id: number; role: string; status: string }
+>(users: T[], sourceTrainerId: number): T[] {
+  return users.filter(
+    (u) => u.role === "TRAINER" && u.status === "ACTIVE" && u.id !== sourceTrainerId
+  );
+}
+
+export type DashboardVideoFilterMode = "ALL" | "DISAGREED" | "IN_EVAL";
+
+export function filterDashboardVideos<
+  T extends { aiPtDisagreed?: boolean; inEvalSet?: boolean }
+>(videos: T[], mode: DashboardVideoFilterMode): T[] {
+  if (mode === "DISAGREED") {
+    return videos.filter((v) => Boolean(v.aiPtDisagreed));
+  }
+  if (mode === "IN_EVAL") {
+    return videos.filter((v) => Boolean(v.inEvalSet));
+  }
+  return videos;
+}

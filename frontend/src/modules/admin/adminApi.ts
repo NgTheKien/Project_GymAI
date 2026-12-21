@@ -9,7 +9,17 @@ export interface AdminUserItem {
   status: AccountStatus;
   trainerId?: number | null;
   trainerName?: string | null;
+  assignedMemberCount?: number;
+  pendingVideoReviewCount?: number;
   createdAt?: string;
+}
+
+export interface BulkTransferTrainerResponse {
+  sourceTrainerId: number;
+  targetTrainerId: number;
+  targetTrainerName: string;
+  transferredMemberCount: number;
+  sourceTrainerStatus: AccountStatus;
 }
 
 export interface ListUsersParams {
@@ -50,5 +60,18 @@ export const adminApi = {
       method: "POST",
       body: JSON.stringify(payload),
     });
+  },
+
+  transferTrainerMembers(
+    sourceTrainerId: number,
+    payload: { targetTrainerId: number; lockSourceTrainer: boolean }
+  ): Promise<ApiResponse<BulkTransferTrainerResponse>> {
+    return apiRequest<BulkTransferTrainerResponse>(
+      `/api/v1/admin/trainers/${sourceTrainerId}/transfer-members`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
   },
 };
