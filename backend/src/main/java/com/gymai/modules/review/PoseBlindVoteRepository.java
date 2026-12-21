@@ -6,5 +6,6 @@ import java.util.Optional;
 
 public interface PoseBlindVoteRepository extends JpaRepository<PoseBlindVote, Long> {
     Optional<PoseBlindVote> findByClipIdAndTrainerId(Long clipId, Long trainerId);
+    List<PoseBlindVote> findByTrainerId(Long trainerId);
     List<PoseBlindVote> findTop200ByOrderByCreatedAtDescIdDesc();
 }

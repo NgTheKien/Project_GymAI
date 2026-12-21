@@ -5,6 +5,7 @@ import com.gymai.common.GymAiException;
 import com.gymai.modules.posture.PostureDtos.KeypointDto;
 import com.gymai.modules.video.VideoDtos.AnalyzeVideoRequest;
 import com.gymai.modules.video.VideoDtos.FrameKeypointsDto;
+import com.gymai.modules.video.VideoDtos.RepFaultDto;
 import com.gymai.modules.video.VideoDtos.RepResultDto;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -66,13 +67,13 @@ public class VideoRuleEngine {
 
     public AngleRange computePrimaryAngleRange(ExerciseType exercise, List<FrameKeypointsDto> frames) {
         if (exercise == null || frames == null || frames.isEmpty()) {
-            return new AngleRange(75.0, 165.0);
+            return new AngleRange(0.0, 0.0);
         }
         List<FrameKeypointsDto> sorted = new ArrayList<>(frames);
         sorted.sort(Comparator.comparingInt(FrameKeypointsDto::frameIndex));
         List<ValidFrame> validFrames = extractValidFrames(exercise, sorted);
         if (validFrames.isEmpty()) {
-            return new AngleRange(75.0, 165.0);
+            return new AngleRange(0.0, 0.0);
         }
         double min = Double.POSITIVE_INFINITY;
         double max = Double.NEGATIVE_INFINITY;
@@ -119,11 +120,72 @@ public class VideoRuleEngine {
             int durationMs = Math.max(1, (int) Math.round(frameSpan * 1000.0 / request.fps()));
 
             boolean depthOk = isDepthOk(request.exercise(), trough.primaryAngle());
-            boolean kneeValgus = isKneeValgus(request.exercise(), trough.visible());
-            boolean backRounding = isBackRounding(request.exercise(), trough.visible());
+            Double kneeRatio = request.exercise() == ExerciseType.BENCH_PRESS ? null : kneeToAnkleRatio(trough.visible());
+            boolean kneeValgus = kneeRatio != null && kneeRatio < KNEE_VALGUS_RATIO_THRESHOLD;
+            Double maxTorsoLean = request.exercise() == ExerciseType.BENCH_PRESS
+                    ? null
+                    : maxTorsoLeanDeg(validFrames, startPos, endPos);
+            double backMax = (request.exercise() == ExerciseType.SQUAT)
+                    ? SQUAT_BACK_ROUNDING_MAX_DEG
+                    : DEADLIFT_BACK_ROUNDING_MAX_DEG;
+            boolean backRounding = maxTorsoLean != null && maxTorsoLean > backMax;
             boolean asymmetry = isAsymmetry(trough.leftAngle(), trough.rightAngle());
             boolean isSlow = durationMs > SLOW_REP_MS_THRESHOLD;
-            boolean aiFlagged = !depthOk || kneeValgus || backRounding || asymmetry || isSlow;
+
+            List<RepFaultDto> faults = new ArrayList<>();
+            if (!depthOk) {
+                faults.add(new RepFaultDto(
+                        "SHALLOW_DEPTH",
+                        "Chưa đủ độ sâu",
+                        round1(trough.primaryAngle()),
+                        depthMaxDeg(request.exercise()),
+                        "°",
+                        "Hạ sâu hơn tới ngưỡng chuẩn trước khi đẩy lên."
+                ));
+            }
+            if (kneeValgus) {
+                faults.add(new RepFaultDto(
+                        "KNEE_VALGUS",
+                        "Chụm gối vào trong",
+                        round2(kneeRatio),
+                        KNEE_VALGUS_RATIO_THRESHOLD,
+                        "tỉ lệ gối/cổ chân",
+                        "Đẩy đầu gối hướng theo mũi chân, siết cơ mông."
+                ));
+            }
+            if (backRounding) {
+                faults.add(new RepFaultDto(
+                        "BACK_ROUNDING",
+                        "Cong lưng",
+                        round1(maxTorsoLean),
+                        backMax,
+                        "°",
+                        "Giữ lưng trung lập, gồng core trước khi hạ hoặc kéo tạ."
+                ));
+            }
+            if (asymmetry) {
+                double diff = Math.abs(trough.leftAngle() - trough.rightAngle());
+                faults.add(new RepFaultDto(
+                        "ASYMMETRY",
+                        "Lệch hai bên",
+                        round1(diff),
+                        ASYMMETRY_MAX_DIFF_DEG,
+                        "°",
+                        "Phân bổ lực đều hai bên và kiểm soát tốc độ hạ tạ."
+                ));
+            }
+            if (isSlow) {
+                faults.add(new RepFaultDto(
+                        "SLOW_TEMPO",
+                        "Nhịp rep chậm",
+                        (double) durationMs,
+                        (double) SLOW_REP_MS_THRESHOLD,
+                        "ms",
+                        "Giảm nhẹ mức tạ để giữ nhịp kiểm soát ổn định."
+                ));
+            }
+
+            boolean aiFlagged = !faults.isEmpty();
 
             int repIndex = i + 1;
             String summaryVi = buildRepSummaryVi(repIndex, depthOk, kneeValgus, backRounding, asymmetry, durationMs, isSlow);
@@ -138,7 +200,8 @@ public class VideoRuleEngine {
                     isSlow,
                     aiFlagged,
                     trough.frameIndex(),
-                    summaryVi
+                    summaryVi,
+                    List.copyOf(faults)
             ));
         }
 
@@ -205,17 +268,14 @@ public class VideoRuleEngine {
     }
 
     private boolean hasRequiredLandmarks(ExerciseType exercise, Map<Integer, KeypointDto> visible) {
-        boolean hasLeftCore = hasAll(visible, LEFT_SHOULDER, LEFT_HIP, LEFT_KNEE, LEFT_ANKLE);
-        boolean hasRightCore = hasAll(visible, RIGHT_SHOULDER, RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE);
-        if (!hasLeftCore && !hasRightCore) {
-            return false;
-        }
         if (exercise == ExerciseType.BENCH_PRESS) {
             boolean hasLeftArm = hasAll(visible, LEFT_SHOULDER, LEFT_ELBOW, LEFT_WRIST);
             boolean hasRightArm = hasAll(visible, RIGHT_SHOULDER, RIGHT_ELBOW, RIGHT_WRIST);
             return hasLeftArm || hasRightArm;
         }
-        return true;
+        boolean hasLeftCore = hasAll(visible, LEFT_SHOULDER, LEFT_HIP, LEFT_KNEE, LEFT_ANKLE);
+        boolean hasRightCore = hasAll(visible, RIGHT_SHOULDER, RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE);
+        return hasLeftCore || hasRightCore;
     }
 
     private Double computeSideAngle(ExerciseType exercise, Map<Integer, KeypointDto> visible, boolean left) {
@@ -322,47 +382,63 @@ public class VideoRuleEngine {
         return pos;
     }
 
-    private boolean isDepthOk(ExerciseType exercise, double minAngle) {
+    private double depthMaxDeg(ExerciseType exercise) {
         return switch (exercise) {
-            case SQUAT -> minAngle <= SQUAT_DEPTH_MAX_DEG;
-            case BENCH_PRESS -> minAngle <= BENCH_DEPTH_MAX_DEG;
-            case DEADLIFT -> minAngle <= DEADLIFT_DEPTH_MAX_DEG;
+            case SQUAT -> SQUAT_DEPTH_MAX_DEG;
+            case BENCH_PRESS -> BENCH_DEPTH_MAX_DEG;
+            case DEADLIFT -> DEADLIFT_DEPTH_MAX_DEG;
         };
     }
 
-    private boolean isKneeValgus(ExerciseType exercise, Map<Integer, KeypointDto> visible) {
-        if (exercise == ExerciseType.BENCH_PRESS) {
-            return false;
-        }
+    private boolean isDepthOk(ExerciseType exercise, double minAngle) {
+        return minAngle <= depthMaxDeg(exercise);
+    }
+
+    private Double kneeToAnkleRatio(Map<Integer, KeypointDto> visible) {
         if (!hasAll(visible, LEFT_KNEE, RIGHT_KNEE, LEFT_ANKLE, RIGHT_ANKLE)) {
-            return false;
+            return null;
         }
         double kneeSpan = Math.abs(visible.get(LEFT_KNEE).x() - visible.get(RIGHT_KNEE).x());
         double ankleSpan = Math.abs(visible.get(LEFT_ANKLE).x() - visible.get(RIGHT_ANKLE).x());
         if (ankleSpan < MIN_ANKLE_SPAN_FOR_VALGUS) {
-            return false;
+            return null;
         }
-        return (kneeSpan / ankleSpan) < KNEE_VALGUS_RATIO_THRESHOLD;
+        return kneeSpan / ankleSpan;
     }
 
-    private boolean isBackRounding(ExerciseType exercise, Map<Integer, KeypointDto> visible) {
-        if (exercise == ExerciseType.BENCH_PRESS) {
-            return false;
+    private Double maxTorsoLeanDeg(List<ValidFrame> frames, int startPos, int endPos) {
+        Double max = null;
+        for (int k = Math.max(0, startPos); k <= Math.min(frames.size() - 1, endPos); k++) {
+            Double lean = torsoLeanDeg(frames.get(k).visible());
+            if (lean != null && (max == null || lean > max)) {
+                max = lean;
+            }
         }
+        return max;
+    }
+
+    private Double torsoLeanDeg(Map<Integer, KeypointDto> visible) {
         double[] shoulder = averagePoint(visible.get(LEFT_SHOULDER), visible.get(RIGHT_SHOULDER));
         double[] hip = averagePoint(visible.get(LEFT_HIP), visible.get(RIGHT_HIP));
         if (shoulder == null || hip == null) {
-            return false;
+            return null;
         }
         double dx = Math.abs(shoulder[0] - hip[0]);
         double dy = hip[1] - shoulder[1];
-        double torsoLeanDeg = dy >= 0
+        if (Math.hypot(dx, dy) < EPSILON) {
+            return null;
+        }
+        return dy >= 0
                 ? Math.toDegrees(Math.atan2(dx, Math.max(dy, EPSILON)))
                 : 90.0 + Math.toDegrees(Math.atan2(-dy, Math.max(dx, EPSILON)));
-        double maxLean = (exercise == ExerciseType.SQUAT)
-                ? SQUAT_BACK_ROUNDING_MAX_DEG
-                : DEADLIFT_BACK_ROUNDING_MAX_DEG;
-        return torsoLeanDeg > maxLean;
+    }
+
+    private static double round1(double v) {
+        return Math.round(v * 10.0) / 10.0;
+    }
+
+    private static double round2(double v) {
+        return Math.round(v * 100.0) / 100.0;
     }
 
     private boolean isAsymmetry(Double leftAngle, Double rightAngle) {

@@ -1,15 +1,18 @@
 package com.gymai.modules.posture;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gymai.common.ErrorCode;
 import com.gymai.common.GymAiException;
 import com.gymai.modules.ai.GymAiOrchestrator;
 import com.gymai.modules.posture.PostureDtos.AnalyzePostureRequest;
 import com.gymai.modules.posture.PostureDtos.PostureAnalysisResponse;
+import com.gymai.modules.posture.PostureDtos.PostureFinding;
 import com.gymai.modules.posture.PostureDtos.PostureRatios;
 import com.gymai.modules.posture.PostureRuleEngine.PostureEvaluation;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,6 +74,33 @@ public class PostureService {
                 saved.getAiFeedback(),
                 saved.getCreatedAt()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public List<PostureAnalysisResponse> listHistory(Long memberId) {
+        return postureAnalysisRepository.findTop20ByMemberIdOrderByCreatedAtDesc(memberId)
+                .stream()
+                .map(item -> new PostureAnalysisResponse(
+                        item.getId(),
+                        item.getViewType(),
+                        fromJson(item.getRatiosJson(), new TypeReference<PostureRatios>() {}),
+                        fromJson(item.getFindingsJson(), new TypeReference<List<PostureFinding>>() {}),
+                        item.getAiFeedback(),
+                        item.getCreatedAt()
+                ))
+                .toList();
+    }
+
+    private <T> T fromJson(String json, TypeReference<T> typeRef) {
+        try {
+            String normalized = json;
+            if (normalized != null && normalized.startsWith("\"")) {
+                normalized = objectMapper.readValue(normalized, String.class);
+            }
+            return objectMapper.readValue(normalized, typeRef);
+        } catch (JsonProcessingException ex) {
+            throw new GymAiException(ErrorCode.INTERNAL_SERVER_ERROR, "Failed to parse posture payload");
+        }
     }
 
     private String toJson(Object value) {

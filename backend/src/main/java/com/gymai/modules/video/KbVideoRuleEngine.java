@@ -78,6 +78,27 @@ public class KbVideoRuleEngine {
     ) {
     }
 
+    public VideoRuleEngine.AngleRange computePrimaryAngleRange(KbRuleProfile profile, List<FrameKeypointsDto> frames) {
+        if (profile == null || frames == null || frames.isEmpty()) {
+            return new VideoRuleEngine.AngleRange(0.0, 0.0);
+        }
+        List<FrameKeypointsDto> sorted = new ArrayList<>(frames);
+        sorted.sort(Comparator.comparingInt(FrameKeypointsDto::frameIndex));
+        List<ValidFrame> validFrames = extractValidFrames(profile, sorted);
+        if (validFrames.isEmpty()) {
+            return new VideoRuleEngine.AngleRange(0.0, 0.0);
+        }
+        double min = Double.POSITIVE_INFINITY;
+        double max = Double.NEGATIVE_INFINITY;
+        for (ValidFrame vf : validFrames) {
+            min = Math.min(min, vf.rawAngle());
+            max = Math.max(max, vf.rawAngle());
+        }
+        double clampedMin = round1(Math.max(0.0, Math.min(200.0, min)));
+        double clampedMax = round1(Math.max(clampedMin, Math.min(200.0, max)));
+        return new VideoRuleEngine.AngleRange(clampedMin, clampedMax);
+    }
+
     public List<RepResultDto> evaluate(AnalyzeVideoRequest request, KbRuleProfile profile) {
         if (request == null || profile == null || request.frames() == null || request.fps() <= 0) {
             throw new GymAiException(ErrorCode.UNPROCESSABLE_ENTITY, MSG_02_INVALID_SKELETON);

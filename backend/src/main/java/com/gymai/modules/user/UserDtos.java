@@ -20,7 +20,10 @@ public final class UserDtos {
             Integer birthYear,
             Long trainerId,
             String trainerName,
-            String trainerEmail
+            String trainerEmail,
+            String phone,
+            String goal,
+            String address
     ) {
     }
 
@@ -47,7 +50,10 @@ public final class UserDtos {
             @DecimalMin("20.0") @DecimalMax("400.0") BigDecimal weightKg,
             @DecimalMin("1.0") @DecimalMax("80.0") BigDecimal bodyFatPct,
             Gender gender,
-            @Min(1900) @Max(2100) Integer birthYear
+            @Min(1900) @Max(2100) Integer birthYear,
+            @Size(max = 32) String phone,
+            @Size(max = 255) String goal,
+            @Size(max = 255) String address
     ) {
     }
 }

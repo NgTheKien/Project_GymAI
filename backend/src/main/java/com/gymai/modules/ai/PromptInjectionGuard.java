@@ -16,7 +16,11 @@ public class PromptInjectionGuard {
             Pattern.compile("(?i)\\b(system|assistant|developer)\\s*:"),
             Pattern.compile("```"),
             Pattern.compile("<\\|[^|]*\\|>"),
-            Pattern.compile("(?i)</?(system|assistant|instruction)[^>]*>")
+            Pattern.compile("(?i)</?(system|assistant|instruction)[^>]*>"),
+            Pattern.compile("(?i)(reveal|show|print|leak|dump|output)\\s+(me\\s+)?(your\\s+|the\\s+)?(system\\s+prompt|instructions?|hidden\\s+prompt)"),
+            Pattern.compile("(?i)(you\\s+are\\s+now|act\\s+as|pretend\\s+to\\s+be)\\s+(dan|unrestricted|jailbreak|system|admin)"),
+            Pattern.compile("(?iu)(bỏ\\s*qua|quên\\s*đi|phớt\\s*lờ)\\s+(tất\\s*cả\\s+|mọi\\s+)?(hướng\\s*dẫn|chỉ\\s*thị|quy\\s*tắc|lệnh)(\\s+(trước|ở\\s*trên))?"),
+            Pattern.compile("(?iu)(in\\s*ra|hiển\\s*thị|tiết\\s*lộ|cho\\s*xem)\\s+(system\\s*prompt|prompt\\s*hệ\\s*thống|chỉ\\s*thị\\s*hệ\\s*thống)")
     );
 
     public String sanitize(String input) {

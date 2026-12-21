@@ -65,9 +65,20 @@ public class AdminKbTelemetryController {
             String nameEn,
             String patternCode,
             String primaryJoint,
+            String repPeak,
             Double targetAngleDeg,
             Double minRomDeg,
             Double torsoLeanMaxDeg
+    ) {}
+
+    public record KbAuditHistoryItem(
+            Long id,
+            String actorName,
+            String actionCode,
+            String entityName,
+            String entityId,
+            String detail,
+            Instant createdAt
     ) {}
 
     public record UpdateFaultRuleRequest(String nameVi, String nameEn, String fixVi, String fixEn) {}
@@ -96,7 +107,9 @@ public class AdminKbTelemetryController {
         ResponseEntity<?> guard = guardAdmin(auth);
         if (guard != null) return guard;
 
-        List<FaultRuleItem> faults = faultRepository.findAll(Sort.by("patternCode", "errorType"))
+        List<FaultRuleItem> faults = faultRepository
+                .findAll(PageRequest.of(0, 100, Sort.by("patternCode", "errorType")))
+                .getContent()
                 .stream()
                 .map(AdminKbTelemetryController::toFaultItem)
                 .toList();
@@ -165,9 +178,31 @@ public class AdminKbTelemetryController {
 
         ex.updateThresholds(req.targetAngleDeg(), req.minRomDeg(), req.torsoLeanMaxDeg());
         KbExercise saved = exerciseRepository.save(ex);
-        recordAudit(auth, "UPDATE_KB_THRESHOLD", "kb_exercises", saved.getCode(),
-                "target=" + saved.getTargetAngleDeg() + "deg, minRom=" + saved.getMinRomDeg() + "deg");
+        String detail = "target=" + saved.getTargetAngleDeg() + "deg, minRom=" + saved.getMinRomDeg() + "deg"
+                + (saved.getTorsoLeanMaxDeg() != null ? ", torsoMax=" + saved.getTorsoLeanMaxDeg() + "deg" : "");
+        recordAudit(auth, "UPDATE_KB_THRESHOLD", "kb_exercises", saved.getCode(), detail);
         return ResponseEntity.ok(Map.of("data", toExerciseItem(saved)));
+    }
+
+    @GetMapping("/kb-rules/history")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> listKbRuleHistory(
+            Authentication auth,
+            @RequestParam(name = "limit", defaultValue = "25") int limit
+    ) {
+        ResponseEntity<?> guard = guardAdmin(auth);
+        if (guard != null) return guard;
+
+        int safeLimit = Math.max(1, Math.min(50, limit));
+        List<KbAuditHistoryItem> items = auditRepository
+                .findByEntityNameInOrderByCreatedAtDescIdDesc(List.of("kb_faults", "kb_exercises"), PageRequest.of(0, safeLimit))
+                .stream()
+                .map(e -> new KbAuditHistoryItem(
+                        e.getId(), e.getActorName(), e.getActionCode(),
+                        e.getEntityName(), e.getEntityId(), e.getDetail(), e.getCreatedAt()
+                ))
+                .toList();
+        return ResponseEntity.ok(Map.of("data", items));
     }
 
     @GetMapping("/ai-telemetry")
@@ -238,7 +273,7 @@ public class AdminKbTelemetryController {
     private static ExerciseThresholdItem toExerciseItem(KbExercise e) {
         return new ExerciseThresholdItem(
                 e.getCode(), e.getNameVi(), e.getNameEn(), e.getPatternCode(),
-                e.getPrimaryJoint(), e.getTargetAngleDeg(), e.getMinRomDeg(), e.getTorsoLeanMaxDeg()
+                e.getPrimaryJoint(), e.getRepPeak(), e.getTargetAngleDeg(), e.getMinRomDeg(), e.getTorsoLeanMaxDeg()
         );
     }
 }

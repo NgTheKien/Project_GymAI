@@ -73,4 +73,43 @@ class PoseReviewServiceTest {
         verify(sessionRepo, times(1)).findAllById(any());
         verify(sessionRepo, never()).findById(any());
     }
+
+    @Test
+    void strictBlindModeHidesConsensusUntilTrainerSubmitsVote() {
+        PoseSessionMetricRepository sessionRepo = Mockito.mock(PoseSessionMetricRepository.class);
+        PoseBlindVoteRepository voteRepo = Mockito.mock(PoseBlindVoteRepository.class);
+        UserRepository userRepo = Mockito.mock(UserRepository.class);
+        MemberProfileRepository profileRepo = Mockito.mock(MemberProfileRepository.class);
+
+        PoseBlindVote v1 = new PoseBlindVote(10L, 1L, "KNEE_VALGUS", 90, null);
+        PoseBlindVote v2 = new PoseBlindVote(10L, 2L, "KNEE_VALGUS", 85, null);
+
+        when(sessionRepo.existsById(10L)).thenReturn(true);
+        when(voteRepo.findTop200ByOrderByCreatedAtDescIdDesc())
+                .thenReturn(List.of(v1))
+                .thenReturn(List.of(v1, v2));
+        when(voteRepo.findByTrainerId(2L))
+                .thenReturn(List.of())
+                .thenReturn(List.of(v2));
+        when(voteRepo.findByClipIdAndTrainerId(10L, 2L)).thenReturn(Optional.empty());
+        when(voteRepo.save(any())).thenReturn(v2);
+
+        PoseReviewService service = new PoseReviewService(sessionRepo, voteRepo, userRepo, profileRepo);
+
+        PoseReviewDtos.ConsensusOverviewResponse masked = service.getConsensusOverview(2L, false);
+        assertEquals(1, masked.clips().size());
+        assertFalse(masked.clips().get(0).revealed());
+        assertNull(masked.clips().get(0).majorityLabel());
+        assertEquals(0.0, masked.clips().get(0).agreementPct());
+        assertTrue(masked.clips().get(0).voteBreakdown().isEmpty());
+
+        PoseReviewDtos.ConsensusOverviewResponse revealed = service.submitBlindVote(
+                2L,
+                new PoseReviewDtos.SubmitBlindVoteRequest(10L, "KNEE_VALGUS", 85, null)
+        );
+        assertTrue(revealed.clips().get(0).revealed());
+        assertEquals("KNEE_VALGUS", revealed.clips().get(0).majorityLabel());
+        assertEquals(100.0, revealed.clips().get(0).agreementPct());
+        assertEquals("KNEE_VALGUS", revealed.clips().get(0).myLabel());
+    }
 }

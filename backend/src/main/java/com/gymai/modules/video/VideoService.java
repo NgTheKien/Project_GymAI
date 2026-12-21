@@ -7,6 +7,7 @@ import com.gymai.common.GymAiException;
 import com.gymai.modules.ai.GymAiOrchestrator;
 import com.gymai.modules.auth.AuthenticatedUser;
 import com.gymai.modules.kb.KbDtos.KbRuleBundle;
+import com.gymai.modules.kb.KbDtos.KbRuleProfile;
 import com.gymai.modules.kb.KbService;
 import com.gymai.modules.review.PoseReviewDtos;
 import com.gymai.modules.review.PoseReviewService;
@@ -82,14 +83,16 @@ public class VideoService {
         ExerciseType replayProfile;
         String exerciseCode = null;
         String exerciseNameVi = null;
+        KbRuleProfile kbProfile = null;
 
         if (useKnowledgeBase) {
             KbRuleBundle bundle = kbService.requireRuleBundle(request.exerciseCode());
-            repDtos = kbVideoRuleEngine.evaluate(request, bundle.profile());
+            kbProfile = bundle.profile();
+            repDtos = kbVideoRuleEngine.evaluate(request, kbProfile);
             aiFeedback = aiOrchestrator.explainVideoWithKnowledge(bundle.knowledge(), repDtos);
-            replayProfile = bundle.profile().replayProfile();
-            exerciseCode = bundle.profile().exerciseCode();
-            exerciseNameVi = bundle.profile().exerciseNameVi();
+            replayProfile = kbProfile.replayProfile();
+            exerciseCode = kbProfile.exerciseCode();
+            exerciseNameVi = kbProfile.exerciseNameVi();
         } else {
             repDtos = videoRuleEngine.evaluate(request);
             aiFeedback = aiOrchestrator.explainVideo(request.exercise(), repDtos);
@@ -139,6 +142,7 @@ public class VideoService {
         recordPoseSessionMetric(
                 memberId,
                 replayProfile,
+                kbProfile,
                 request.frames(),
                 saved.getExerciseNameVi() != null ? saved.getExerciseNameVi() : saved.getExercise().name(),
                 repDtos,
@@ -221,6 +225,7 @@ public class VideoService {
     private void recordPoseSessionMetric(
             Long memberId,
             ExerciseType exercise,
+            KbRuleProfile kbProfile,
             List<VideoDtos.FrameKeypointsDto> frames,
             String exerciseLabel,
             List<RepResultDto> repDtos,
@@ -230,7 +235,9 @@ public class VideoService {
         try {
             int reps = repDtos.size();
             int score = Math.max(0, Math.min(100, (int) Math.round(((reps - faultyReps) * 100.0) / reps)));
-            VideoRuleEngine.AngleRange range = videoRuleEngine.computePrimaryAngleRange(exercise, frames);
+            VideoRuleEngine.AngleRange range = kbProfile != null
+                    ? kbVideoRuleEngine.computePrimaryAngleRange(kbProfile, frames)
+                    : videoRuleEngine.computePrimaryAngleRange(exercise, frames);
             String faultCodes = repDtos.stream()
                     .filter(r -> r.faults() != null)
                     .flatMap(r -> r.faults().stream().map(f -> f.errorType()))

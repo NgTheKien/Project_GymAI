@@ -31,6 +31,17 @@ public final class AuthDtos {
     ) {
     }
 
+    public record ChangePasswordRequest(
+            @NotBlank String currentPassword,
+            @NotBlank
+            @Pattern(
+                    regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$",
+                    message = "Password must be at least 8 characters with uppercase, lowercase, and a digit (BR-11)"
+            )
+            String newPassword
+    ) {
+    }
+
     public record UserSummary(
             Long id,
             String email,

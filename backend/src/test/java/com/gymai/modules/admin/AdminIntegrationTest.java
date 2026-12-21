@@ -45,6 +45,10 @@ class AdminIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        jdbcTemplate.execute("DELETE FROM system_audit_events");
+        jdbcTemplate.execute("DELETE FROM video_labels");
+        jdbcTemplate.execute("DELETE FROM rep_results");
+        jdbcTemplate.execute("DELETE FROM video_analyses");
         jdbcTemplate.execute("DELETE FROM audit_logs");
         jdbcTemplate.execute("DELETE FROM member_profiles");
         jdbcTemplate.execute("DELETE FROM trainer_profiles");
@@ -173,5 +177,80 @@ class AdminIntegrationTest {
                         ))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void adminListUsersReturnsTrainerWorkloadCounts() throws Exception {
+        jdbcTemplate.update("UPDATE member_profiles SET trainer_id = ? WHERE user_id = ?", trainerId, memberId);
+        jdbcTemplate.update(
+                "INSERT INTO video_analyses (member_id, exercise, fps, frame_count, keypoints_json, rep_count, in_eval_set, status) VALUES (?, 'SQUAT', 30, 10, '[]', 2, false, 'PENDING_REVIEW')",
+                memberId
+        );
+
+        mockMvc.perform(get("/api/v1/admin/users")
+                        .param("role", "TRAINER")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].assignedMemberCount").value(1))
+                .andExpect(jsonPath("$.data[0].pendingVideoReviewCount").value(1));
+
+        mockMvc.perform(get("/api/v1/admin/users")
+                        .param("role", "MEMBER")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].trainerName").value("PT Hung"));
+    }
+
+    @Test
+    void lockingTrainerWithAssignedMembersReturns409AndBulkTransferLocksAtomically() throws Exception {
+        jdbcTemplate.update("UPDATE member_profiles SET trainer_id = ? WHERE user_id = ?", trainerId, memberId);
+
+        String hash = encoder.encode("Secret123");
+        jdbcTemplate.update(
+                "INSERT INTO users (email, password_hash, full_name, role, status) VALUES (?, ?, ?, 'TRAINER', 'ACTIVE')",
+                "trainer2@gymai.vn", hash, "PT Lan"
+        );
+        Long trainer2Id = jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, "trainer2@gymai.vn");
+        jdbcTemplate.update("INSERT INTO trainer_profiles (user_id, specialty) VALUES (?, ?)", trainer2Id, "Hypertrophy");
+
+        mockMvc.perform(patch("/api/v1/admin/users/{id}/status", trainerId)
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("status", "LOCKED"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
+
+        mockMvc.perform(post("/api/v1/admin/trainers/{id}/transfer-members", trainerId)
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "targetTrainerId", trainer2Id,
+                                "lockSourceTrainer", true
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.transferredMemberCount").value(1))
+                .andExpect(jsonPath("$.data.sourceTrainerStatus").value("LOCKED"))
+                .andExpect(jsonPath("$.data.targetTrainerId").value(trainer2Id));
+
+        Long updatedTrainerId = jdbcTemplate.queryForObject(
+                "SELECT trainer_id FROM member_profiles WHERE user_id = ?",
+                Long.class,
+                memberId
+        );
+        assertThat(updatedTrainerId).isEqualTo(trainer2Id);
+    }
+
+    @Test
+    void dashboardFlagsAiPtDisagreedVideos() throws Exception {
+        jdbcTemplate.update(
+                "INSERT INTO video_analyses (member_id, exercise, fps, frame_count, keypoints_json, rep_count, in_eval_set, status) VALUES (?, 'SQUAT', 30, 10, '[]', 2, false, 'REVISED')",
+                memberId
+        );
+
+        mockMvc.perform(get("/api/v1/admin/dashboard")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.videos[0].aiPtDisagreed").value(true))
+                .andExpect(jsonPath("$.data.videos[0].disagreementSource").value("PT_REVIEW"));
     }
 }

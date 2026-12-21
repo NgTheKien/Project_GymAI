@@ -80,7 +80,9 @@ public class PoseReviewController {
     public ResponseEntity<?> getConsensus(Authentication auth) {
         ResponseEntity<?> denied = guardTrainerOrAdmin(auth);
         if (denied != null) return denied;
-        return ResponseEntity.ok(Map.of("data", service.getConsensusOverview()));
+        Long callerId = userResolver.resolveUserId(auth).orElse(null);
+        if (callerId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(Map.of("data", service.getConsensusOverview(callerId, userResolver.isAdmin(auth))));
     }
 
     @PostMapping("/api/v1/pt/blind-consensus")

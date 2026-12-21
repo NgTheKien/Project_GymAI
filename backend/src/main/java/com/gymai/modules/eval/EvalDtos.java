@@ -22,7 +22,10 @@ public final class EvalDtos {
             int repCount,
             List<FrameKeypointsDto> frames,
             List<MyLabelEntry> myLabels,
-            Instant createdAt
+            Instant createdAt,
+            Double interRaterAgreementPct,
+            Integer raterCount,
+            boolean agreementRevealed
     ) {}
 
     public record LabelDecisionInput(

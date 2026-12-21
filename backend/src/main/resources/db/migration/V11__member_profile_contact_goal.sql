@@ -1,0 +1,3 @@
+ALTER TABLE member_profiles ADD COLUMN phone VARCHAR(32) NULL;
+ALTER TABLE member_profiles ADD COLUMN goal VARCHAR(255) NULL;
+ALTER TABLE member_profiles ADD COLUMN address VARCHAR(255) NULL;

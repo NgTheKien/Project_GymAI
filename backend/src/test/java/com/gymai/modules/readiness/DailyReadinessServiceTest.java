@@ -107,4 +107,29 @@ class DailyReadinessServiceTest {
         verify(sessionRepo, times(1)).findLastSessionDateByMemberIds(any());
         verify(userRepo, times(1)).findAllById(any());
     }
+
+    @Test
+    void getHistoryForTrainerEnforcesAssignmentAndReturnsMemberHistory() {
+        DailyReadinessRepository readinessRepo = Mockito.mock(DailyReadinessRepository.class);
+        CoachingNoteRepository noteRepo = Mockito.mock(CoachingNoteRepository.class);
+        UserRepository userRepo = Mockito.mock(UserRepository.class);
+        MemberProfileRepository profileRepo = Mockito.mock(MemberProfileRepository.class);
+        WorkoutSessionRepository sessionRepo = Mockito.mock(WorkoutSessionRepository.class);
+
+        when(profileRepo.findByTrainerId(3L)).thenReturn(List.of(new MemberProfile(21L)));
+        when(profileRepo.findByTrainerId(99L)).thenReturn(List.of());
+        when(readinessRepo.findTop14ByMemberIdOrderByCheckDateDescIdDesc(21L)).thenReturn(List.of(
+                new DailyReadiness(21L, LocalDate.now(), BigDecimal.valueOf(7.5), 2, 2, 4, 84, "READY", null)
+        ));
+
+        DailyReadinessService service = new DailyReadinessService(
+                readinessRepo, noteRepo, userRepo, profileRepo, sessionRepo
+        );
+
+        DailyReadinessDtos.ReadinessHistoryResponse res = service.getHistoryForTrainer(3L, false, 21L);
+        assertEquals(1, res.items().size());
+        assertEquals(84, res.summary().latestScore());
+
+        assertThrows(SecurityException.class, () -> service.getHistoryForTrainer(99L, false, 21L));
+    }
 }

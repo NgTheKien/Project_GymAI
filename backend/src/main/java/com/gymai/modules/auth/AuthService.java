@@ -3,6 +3,7 @@ package com.gymai.modules.auth;
 import com.gymai.common.ErrorCode;
 import com.gymai.common.GymAiException;
 import com.gymai.modules.auth.AuthDtos.AuthResponse;
+import com.gymai.modules.auth.AuthDtos.ChangePasswordRequest;
 import com.gymai.modules.auth.AuthDtos.LoginRequest;
 import com.gymai.modules.auth.AuthDtos.RegisterRequest;
 import com.gymai.modules.auth.AuthDtos.UserSummary;
@@ -87,6 +88,29 @@ public class AuthService {
 
         auditService.log(user.getId(), "LOGIN_SUCCESS", "users", user.getId());
         return buildAuthResponse(user);
+    }
+
+    @Transactional
+    public void changePassword(Long userId, ChangePasswordRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new GymAiException(ErrorCode.NOT_FOUND, "User not found"));
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new GymAiException(
+                    ErrorCode.BAD_REQUEST,
+                    "MSG-09: Mật khẩu hiện tại không chính xác."
+            );
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+            throw new GymAiException(
+                    ErrorCode.BAD_REQUEST,
+                    "Mật khẩu mới phải khác mật khẩu hiện tại."
+            );
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+        auditService.log(userId, "CHANGE_PASSWORD", "users", userId);
     }
 
     private AuthResponse buildAuthResponse(User user) {

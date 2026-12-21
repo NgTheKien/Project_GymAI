@@ -72,6 +72,25 @@ public class DailyReadinessService {
         return new DailyReadinessDtos.ReadinessHistoryResponse(summary, items);
     }
 
+    @Transactional(readOnly = true)
+    public DailyReadinessDtos.ReadinessHistoryResponse getHistoryForTrainer(
+            Long trainerId,
+            boolean isAdmin,
+            Long memberId
+    ) {
+        if (memberId == null) {
+            throw new IllegalArgumentException("memberId is required");
+        }
+        if (!isAdmin) {
+            boolean assigned = memberProfileRepository.findByTrainerId(trainerId).stream()
+                    .anyMatch(p -> p != null && memberId.equals(p.getUserId()));
+            if (!assigned) {
+                throw new SecurityException("Forbidden: member is not assigned to this trainer");
+            }
+        }
+        return getHistory(memberId);
+    }
+
     @Transactional
     public DailyReadinessDtos.ReadinessItem upsert(
             Long memberId,

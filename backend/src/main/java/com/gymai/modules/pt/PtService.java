@@ -4,6 +4,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gymai.common.ErrorCode;
 import com.gymai.common.GymAiException;
+import com.gymai.modules.coaching.CoachingNoteDtos;
+import com.gymai.modules.coaching.CoachingNoteService;
 import com.gymai.modules.pt.PtDtos.AssignedMemberSummary;
 import com.gymai.modules.pt.PtDtos.PtVideoReviewItem;
 import com.gymai.modules.pt.PtDtos.SubmitPtReviewRequest;
@@ -38,6 +40,7 @@ public class PtService {
     private final VideoAnalysisRepository videoAnalysisRepository;
     private final RepResultRepository repResultRepository;
     private final AuditService auditService;
+    private final CoachingNoteService coachingNoteService;
     private final ObjectMapper objectMapper;
 
     public PtService(
@@ -46,6 +49,7 @@ public class PtService {
             VideoAnalysisRepository videoAnalysisRepository,
             RepResultRepository repResultRepository,
             AuditService auditService,
+            CoachingNoteService coachingNoteService,
             ObjectMapper objectMapper
     ) {
         this.memberProfileRepository = memberProfileRepository;
@@ -53,6 +57,7 @@ public class PtService {
         this.videoAnalysisRepository = videoAnalysisRepository;
         this.repResultRepository = repResultRepository;
         this.auditService = auditService;
+        this.coachingNoteService = coachingNoteService;
         this.objectMapper = objectMapper;
     }
 
@@ -148,10 +153,9 @@ public class PtService {
         VideoAnalysis video = videoAnalysisRepository.findById(videoId)
                 .orElseThrow(() -> new GymAiException(ErrorCode.NOT_FOUND, "Không tìm thấy phiên phân tích video."));
 
-        MemberProfile memberProfile = memberProfileRepository.findById(video.getMemberId())
-                .orElseThrow(() -> new GymAiException(ErrorCode.FORBIDDEN, "Access denied"));
-
-        if (memberProfile.getTrainerId() == null || !memberProfile.getTrainerId().equals(trainerId)) {
+        boolean assigned = memberProfileRepository.findByTrainerId(trainerId).stream()
+                .anyMatch(p -> p.getUserId() != null && p.getUserId().equals(video.getMemberId()));
+        if (!assigned) {
             throw new GymAiException(ErrorCode.FORBIDDEN, "Bạn không phụ trách hội viên của bài tập này.");
         }
 
@@ -171,6 +175,26 @@ public class PtService {
                 "video_analyses",
                 saved.getId()
         );
+
+        if (request.status() == ReviewStatus.REVISED || request.status() == ReviewStatus.REJECTED) {
+            String rawExercise = saved.getExerciseNameVi() != null && !saved.getExerciseNameVi().isBlank()
+                    ? saved.getExerciseNameVi().trim()
+                    : saved.getExercise().name();
+            String exerciseName = rawExercise.substring(0, Math.min(120, rawExercise.length()));
+            String rawContent = "[" + request.status().name() + " #" + saved.getId() + "] " + note;
+            String noteContent = rawContent.substring(0, Math.min(1000, rawContent.length()));
+            coachingNoteService.createNote(
+                    trainerId,
+                    false,
+                    new CoachingNoteDtos.CreateCoachingNoteRequest(
+                            saved.getMemberId(),
+                            exerciseName,
+                            "TECHNIQUE",
+                            "HIGH",
+                            noteContent
+                    )
+            );
+        }
 
         User member = userRepository.findById(saved.getMemberId()).orElse(null);
         List<RepResultDto> reps = repResultRepository.findByVideoAnalysisIdOrderByRepIndexAsc(saved.getId())

@@ -2,11 +2,15 @@ package com.gymai.modules.auth;
 
 import com.gymai.common.ApiResponse;
 import com.gymai.modules.auth.AuthDtos.AuthResponse;
+import com.gymai.modules.auth.AuthDtos.ChangePasswordRequest;
 import com.gymai.modules.auth.AuthDtos.LoginRequest;
 import com.gymai.modules.auth.AuthDtos.RegisterRequest;
 import jakarta.validation.Valid;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,5 +38,15 @@ public class AuthController {
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
         AuthResponse response = authService.login(request);
         return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    @PostMapping("/change-password")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<Map<String, Boolean>>> changePassword(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        authService.changePassword(currentUser.id(), request);
+        return ResponseEntity.ok(ApiResponse.ok(Map.of("changed", true), "MSG-01: Đã đổi mật khẩu thành công!"));
     }
 }

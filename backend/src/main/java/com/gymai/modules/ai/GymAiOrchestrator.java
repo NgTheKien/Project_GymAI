@@ -78,7 +78,7 @@ public class GymAiOrchestrator {
     private static final Pattern REPS_PATTERN =
             Pattern.compile("(\\d+)\\s*(?:cai|lan|rep)\\b");
     private static final Pattern RPE_PATTERN =
-            Pattern.compile("\\brpe\\s*(\\d{1,2})\\b");
+            Pattern.compile("\\brpe\\s*[:=]?\\s*(\\d{1,2}(?:[.,]\\d)?)\\b");
 
     public record ParsedWorkoutItem(
             ExerciseType exercise,
@@ -193,6 +193,7 @@ public class GymAiOrchestrator {
         String maskedText = piiMaskingService.mask(sanitized, explicitPiiNames);
 
         if (maskedText.isBlank()) {
+            recordTelemetry(useCase, apiKey.isBlank() ? "deterministic-fallback" : model, elapsedMs(startNanos), "PARSE_FAILED", apiKey.isBlank());
             return new WorkoutParseResult(false, MAX_WORKOUT_PARSE_ATTEMPTS, maskedText, null, List.of());
         }
 
@@ -218,6 +219,7 @@ public class GymAiOrchestrator {
                         statusCode, attempt, MAX_WORKOUT_PARSE_ATTEMPTS, traceId, ex.getMessage());
                 if (statusCode == 429 || statusCode == 503) {
                     // Fast-fail on Gemini overload so user can enter sets manually right away
+                    recordTelemetry(useCase, model, elapsedMs(startNanos), "PARSE_FAILED", false);
                     return new WorkoutParseResult(false, attempt, maskedText, null, List.of());
                 }
             } catch (Exception ex) {
@@ -227,6 +229,7 @@ public class GymAiOrchestrator {
         }
 
         long latencyMs = elapsedMs(startNanos);
+        recordTelemetry(useCase, apiKey.isBlank() ? "deterministic-fallback" : model, latencyMs, "PARSE_FAILED", apiKey.isBlank());
         log.info("ai_trace traceId={} useCase={} attempts={} latencyMs={} status=PARSE_FAILED",
                 traceId, useCase, MAX_WORKOUT_PARSE_ATTEMPTS, latencyMs);
         return new WorkoutParseResult(false, MAX_WORKOUT_PARSE_ATTEMPTS, maskedText, null, List.of());
@@ -285,7 +288,8 @@ public class GymAiOrchestrator {
     }
 
     private List<ParsedWorkoutItem> parseWorkoutDeterministic(String safeText) {
-        String[] segments = safeText.split("[,;\\n]+|\\bvà\\b|\\bva\\b|\\+");
+        // Split on commas unless flanked by digits on both sides (keeps Vietnamese decimal commas like 82,5kg intact)
+        String[] segments = safeText.split("(?<!\\d),|,(?!\\d)|[;\\n]+|(?U)\\bvà\\b|\\bva\\b|\\+");
         List<ParsedWorkoutItem> items = new ArrayList<>();
         for (String seg : segments) {
             ParsedWorkoutItem item = parseSingleSegment(seg);
@@ -342,8 +346,8 @@ public class GymAiOrchestrator {
         int rpe = 7;
         Matcher rpeMatcher = RPE_PATTERN.matcher(normalized);
         if (rpeMatcher.find()) {
-            int rawRpe = Integer.parseInt(rpeMatcher.group(1));
-            rpe = Math.max(1, Math.min(10, rawRpe));
+            double rawRpe = Double.parseDouble(rpeMatcher.group(1).replace(',', '.'));
+            rpe = Math.max(1, Math.min(10, (int) Math.round(rawRpe)));
         }
 
         int safeSets = Math.max(1, Math.min(30, sets));
@@ -352,13 +356,13 @@ public class GymAiOrchestrator {
     }
 
     private ExerciseType detectExercise(String normalized) {
-        if (normalized.matches(".*\\bsquat\\b.*")) {
+        if (normalized.matches(".*(\\bsquat\\b|\\bganh\\s*(?:ta|dui)\\b|\\bsq\\b).*")) {
             return ExerciseType.SQUAT;
         }
-        if (normalized.matches(".*(\\bbench(?:\\s+press)?\\b|\\bday\\s+nguc\\b).*")) {
+        if (normalized.matches(".*(\\bbench(?:\\s+press)?\\b|\\bday\\s*(?:nguc|ta)\\b|\\bnam\\s+day\\b|\\bbp\\b).*")) {
             return ExerciseType.BENCH_PRESS;
         }
-        if (normalized.matches(".*(\\bdeadlift\\b|\\bkeo\\s+ta\\b).*")) {
+        if (normalized.matches(".*(\\bdeadlift\\b|\\bkeo\\s*(?:ta|lung)\\b|\\bdl\\b).*")) {
             return ExerciseType.DEADLIFT;
         }
         return null;

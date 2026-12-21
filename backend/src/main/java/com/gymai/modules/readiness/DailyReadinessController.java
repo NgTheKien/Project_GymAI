@@ -53,4 +53,27 @@ public class DailyReadinessController {
         }
         return ResponseEntity.ok(Map.of("data", service.getTrainerRadar(trainerId)));
     }
+
+    @GetMapping("/api/v1/pt/members/{memberId}/readiness")
+    public ResponseEntity<?> getMemberReadinessForTrainer(
+            Authentication auth,
+            @PathVariable Long memberId
+    ) {
+        Long trainerId = userResolver.resolveUserId(auth).orElse(null);
+        if (trainerId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!userResolver.isTrainerOrAdmin(auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Forbidden: TRAINER or ADMIN role required"));
+        }
+        try {
+            return ResponseEntity.ok(Map.of(
+                    "data",
+                    service.getHistoryForTrainer(trainerId, userResolver.isAdmin(auth), memberId)
+            ));
+        } catch (SecurityException ex) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", ex.getMessage()));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+        }
+    }
 }

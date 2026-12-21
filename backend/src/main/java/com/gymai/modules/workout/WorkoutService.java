@@ -64,14 +64,18 @@ public class WorkoutService {
         return Math.round(raw * 10.0) / 10.0;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public ParseWorkoutResponse parse(Long memberId, ParseWorkoutRequest request) {
         User user = userRepository.findById(memberId)
                 .orElseThrow(() -> new GymAiException(ErrorCode.NOT_FOUND, "User not found"));
 
-        Set<String> explicitNames = user.getFullName() != null && !user.getFullName().isBlank()
-                ? Set.of(user.getFullName())
-                : Set.of();
+        Set<String> explicitNames = new java.util.LinkedHashSet<>();
+        if (user.getFullName() != null && !user.getFullName().isBlank()) {
+            explicitNames.add(user.getFullName());
+        }
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            explicitNames.add(user.getEmail());
+        }
 
         WorkoutParseResult result = aiOrchestrator.parseWorkout(request.rawText(), explicitNames);
         if (!result.success()) {

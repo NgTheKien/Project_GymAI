@@ -61,7 +61,9 @@ public final class PoseReviewDtos {
             int totalVotes,
             String majorityLabel,
             double agreementPct,
-            Map<String, Long> voteBreakdown
+            Map<String, Long> voteBreakdown,
+            boolean revealed,
+            String myLabel
     ) {}
 
     public record ConsensusOverviewResponse(

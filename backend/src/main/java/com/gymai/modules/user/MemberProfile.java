@@ -35,6 +35,15 @@ public class MemberProfile {
     @Column(name = "trainer_id")
     private Long trainerId;
 
+    @Column(name = "phone", length = 32)
+    private String phone;
+
+    @Column(name = "goal", length = 255)
+    private String goal;
+
+    @Column(name = "address", length = 255)
+    private String address;
+
     public MemberProfile() {
     }
 
@@ -96,5 +105,29 @@ public class MemberProfile {
 
     public void setTrainerId(Long trainerId) {
         this.trainerId = trainerId;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getGoal() {
+        return goal;
+    }
+
+    public void setGoal(String goal) {
+        this.goal = goal;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
     }
 }

@@ -1,5 +1,7 @@
 package com.gymai.modules.auditexplorer;
 
+import java.util.Collection;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,4 +27,9 @@ public interface SystemAuditEventRepository extends JpaRepository<SystemAuditEve
     );
 
     long countBySeverity(String severity);
+
+    List<SystemAuditEvent> findByEntityNameInOrderByCreatedAtDescIdDesc(
+            Collection<String> entityNames,
+            Pageable pageable
+    );
 }

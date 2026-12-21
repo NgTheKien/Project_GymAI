@@ -265,14 +265,28 @@ public class PoseReviewService {
                 .orElseGet(() -> new PoseBlindVote(req.clipId(), trainerId, label, confidence, comment));
 
         voteRepository.save(vote);
-        return getConsensusOverview();
+        return getConsensusOverview(trainerId, false);
     }
 
     @Transactional(readOnly = true)
     public PoseReviewDtos.ConsensusOverviewResponse getConsensusOverview() {
+        return getConsensusOverview(null, true);
+    }
+
+    @Transactional(readOnly = true)
+    public PoseReviewDtos.ConsensusOverviewResponse getConsensusOverview(Long trainerId, boolean isAdmin) {
         List<PoseBlindVote> allVotes = voteRepository.findTop200ByOrderByCreatedAtDescIdDesc();
         if (allVotes.isEmpty()) {
             return new PoseReviewDtos.ConsensusOverviewResponse(0, 0, 0.0, List.of());
+        }
+
+        Map<Long, String> myVotesByClip = new HashMap<>();
+        if (!isAdmin && trainerId != null) {
+            for (PoseBlindVote mv : voteRepository.findByTrainerId(trainerId)) {
+                if (mv != null && mv.getClipId() != null) {
+                    myVotesByClip.put(mv.getClipId(), mv.getLabelCode());
+                }
+            }
         }
 
         Map<Long, List<PoseBlindVote>> byClip = new LinkedHashMap<>();
@@ -289,11 +303,25 @@ public class PoseReviewService {
         }
 
         List<PoseReviewDtos.ClipConsensusItem> clipItems = new ArrayList<>();
-        double agreementSum = 0.0;
+        double revealedAgreementSum = 0.0;
+        int revealedCount = 0;
 
         for (Map.Entry<Long, List<PoseBlindVote>> entry : byClip.entrySet()) {
             Long clipId = entry.getKey();
             List<PoseBlindVote> votes = entry.getValue();
+            boolean revealed = isAdmin || (trainerId != null && myVotesByClip.containsKey(clipId));
+
+            PoseSessionMetric clip = clipMap.get(clipId);
+            String exName = clip != null ? clip.getExerciseName() : "Clip #" + clipId;
+            LocalDate date = clip != null ? clip.getSessionDate() : LocalDate.now();
+
+            if (!revealed) {
+                clipItems.add(new PoseReviewDtos.ClipConsensusItem(
+                        clipId, exName, date, votes.size(), null, 0.0, Map.of(), false, null
+                ));
+                continue;
+            }
+
             Map<String, Long> counts = new LinkedHashMap<>();
             for (PoseBlindVote v : votes) {
                 counts.merge(v.getLabelCode(), 1L, Long::sum);
@@ -305,18 +333,15 @@ public class PoseReviewService {
                     .orElse("GOOD_FORM");
             long topVotes = counts.getOrDefault(majority, 0L);
             double agreement = round1((topVotes * 100.0) / votes.size());
-            agreementSum += agreement;
-
-            PoseSessionMetric clip = clipMap.get(clipId);
-            String exName = clip != null ? clip.getExerciseName() : "Clip #" + clipId;
-            LocalDate date = clip != null ? clip.getSessionDate() : LocalDate.now();
+            revealedAgreementSum += agreement;
+            revealedCount++;
 
             clipItems.add(new PoseReviewDtos.ClipConsensusItem(
-                    clipId, exName, date, votes.size(), majority, agreement, counts
+                    clipId, exName, date, votes.size(), majority, agreement, counts, true, myVotesByClip.get(clipId)
             ));
         }
 
-        double avgAgreement = round1(agreementSum / clipItems.size());
+        double avgAgreement = revealedCount > 0 ? round1(revealedAgreementSum / revealedCount) : 0.0;
         return new PoseReviewDtos.ConsensusOverviewResponse(
                 allVotes.size(),
                 clipItems.size(),

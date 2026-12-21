@@ -15,9 +15,12 @@ import com.gymai.modules.video.VideoAnalysis;
 import com.gymai.modules.video.VideoAnalysisRepository;
 import com.gymai.modules.video.VideoDtos.FrameKeypointsDto;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,29 +51,79 @@ public class EvalService {
         if (evalVideos.isEmpty()) return List.of();
 
         List<Long> videoIds = evalVideos.stream().map(VideoAnalysis::getId).toList();
-        Map<Long, List<MyLabelEntry>> myLabelsByVideo = videoLabelRepository
-                .findByTrainerIdAndVideoAnalysisIdIn(trainerId, videoIds)
-                .stream()
-                .collect(Collectors.groupingBy(
-                        VideoLabel::getVideoAnalysisId,
-                        Collectors.mapping(
-                                l -> new MyLabelEntry(l.getRepIndex(), l.getErrorType(), l.isError()),
-                                Collectors.toList()
-                        )
-                ));
+        List<VideoLabel> allLabels = videoLabelRepository.findByVideoAnalysisIdIn(videoIds);
+
+        Map<Long, List<VideoLabel>> allLabelsByVideo = allLabels.stream()
+                .collect(Collectors.groupingBy(VideoLabel::getVideoAnalysisId));
 
         return evalVideos.stream()
-                .map(v -> new BlindEvalTaskDto(
-                        v.getId(),
-                        v.getExercise(),
-                        v.getFps(),
-                        v.getFrameCount(),
-                        v.getRepCount(),
-                        parseFrames(v.getKeypointsJson()),
-                        myLabelsByVideo.getOrDefault(v.getId(), List.of()),
-                        v.getCreatedAt()
-                ))
+                .map(v -> {
+                    List<VideoLabel> videoLabels = allLabelsByVideo.getOrDefault(v.getId(), List.of());
+                    List<MyLabelEntry> myLabels = videoLabels.stream()
+                            .filter(l -> trainerId.equals(l.getTrainerId()))
+                            .map(l -> new MyLabelEntry(l.getRepIndex(), l.getErrorType(), l.isError()))
+                            .toList();
+
+                    if (myLabels.isEmpty()) {
+                        return new BlindEvalTaskDto(
+                                v.getId(),
+                                v.getExercise(),
+                                v.getFps(),
+                                v.getFrameCount(),
+                                v.getRepCount(),
+                                parseFrames(v.getKeypointsJson()),
+                                myLabels,
+                                v.getCreatedAt(),
+                                null,
+                                0,
+                                false
+                        );
+                    }
+
+                    Set<Long> raterIds = new LinkedHashSet<>();
+                    for (VideoLabel l : videoLabels) {
+                        if (l.getTrainerId() != null) {
+                            raterIds.add(l.getTrainerId());
+                        }
+                    }
+                    int raterCount = raterIds.size();
+                    Double agreementPct = computeInterRaterAgreement(videoLabels, raterCount);
+
+                    return new BlindEvalTaskDto(
+                            v.getId(),
+                            v.getExercise(),
+                            v.getFps(),
+                            v.getFrameCount(),
+                            v.getRepCount(),
+                            parseFrames(v.getKeypointsJson()),
+                            myLabels,
+                            v.getCreatedAt(),
+                            agreementPct,
+                            raterCount,
+                            true
+                    );
+                })
                 .toList();
+    }
+
+    private Double computeInterRaterAgreement(List<VideoLabel> videoLabels, int raterCount) {
+        if (raterCount < 2 || videoLabels.isEmpty()) {
+            return null;
+        }
+        record Bucket(int repIndex, VideoErrorType errorType) {}
+        Map<Bucket, List<VideoLabel>> buckets = videoLabels.stream()
+                .collect(Collectors.groupingBy(l -> new Bucket(l.getRepIndex(), l.getErrorType())));
+
+        double sum = 0.0;
+        int count = 0;
+        for (List<VideoLabel> bucketVotes : buckets.values()) {
+            if (bucketVotes.size() < 2) continue;
+            long pos = bucketVotes.stream().filter(VideoLabel::isError).count();
+            long neg = bucketVotes.size() - pos;
+            sum += (Math.max(pos, neg) * 100.0) / bucketVotes.size();
+            count++;
+        }
+        return count > 0 ? round1(sum / count) : null;
     }
 
     @Transactional
@@ -164,6 +217,53 @@ public class EvalService {
             metrics.add(new ErrorAccuracyMetric(type, labelVi(type), samples, tp, fp, fn, precision, recall, f1));
         }
         return List.copyOf(metrics);
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> findBlindEvalDisagreedVideoIds(Collection<Long> videoIds) {
+        if (videoIds == null || videoIds.isEmpty()) return Set.of();
+
+        List<VideoLabel> allLabels = videoLabelRepository.findByVideoAnalysisIdIn(videoIds);
+        if (allLabels.isEmpty()) return Set.of();
+
+        List<RepResult> allReps = repResultRepository
+                .findByVideoAnalysisIdInOrderByVideoAnalysisIdAscRepIndexAsc(videoIds);
+        Map<String, RepResult> repMap = new LinkedHashMap<>();
+        for (RepResult rep : allReps) {
+            repMap.put(rep.getVideoAnalysisId() + ":" + rep.getRepIndex(), rep);
+        }
+
+        record BucketKey(Long videoId, int repIndex, VideoErrorType errorType) {}
+        Map<BucketKey, List<VideoLabel>> grouped = allLabels.stream()
+                .collect(Collectors.groupingBy(
+                        l -> new BucketKey(l.getVideoAnalysisId(), l.getRepIndex(), l.getErrorType())
+                ));
+
+        Set<Long> disagreedVideoIds = new LinkedHashSet<>();
+        for (Map.Entry<BucketKey, List<VideoLabel>> entry : grouped.entrySet()) {
+            List<VideoLabel> votes = entry.getValue();
+            if (votes.size() < 2) continue;
+
+            long positiveVotes = votes.stream().filter(VideoLabel::isError).count();
+            long negativeVotes = votes.size() - positiveVotes;
+            if (positiveVotes == negativeVotes) continue;
+
+            boolean groundTruthError = positiveVotes > negativeVotes;
+            RepResult rep = repMap.get(entry.getKey().videoId() + ":" + entry.getKey().repIndex());
+            if (rep == null) continue;
+
+            boolean aiPredictedError = switch (entry.getKey().errorType()) {
+                case SHALLOW_DEPTH -> !rep.isDepthOk();
+                case KNEE_VALGUS -> rep.isKneeValgus();
+                case BACK_ROUNDING -> rep.isBackRounding();
+                case ASYMMETRY -> rep.isAsymmetry();
+            };
+
+            if (aiPredictedError != groundTruthError) {
+                disagreedVideoIds.add(entry.getKey().videoId());
+            }
+        }
+        return disagreedVideoIds;
     }
 
     private List<ErrorAccuracyMetric> defaultZeroMetrics() {
