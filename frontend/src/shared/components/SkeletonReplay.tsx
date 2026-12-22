@@ -25,6 +25,10 @@ export interface SkeletonReplayProps {
   activeFrame?: number;
   onFrameChange?: (frameIndex: number) => void;
   selectedRep?: RepResultItem | null;
+  /** Controlled playback state when synced with an external <video> element */
+  externalPlaying?: boolean;
+  onTogglePlay?: () => void;
+  defaultViewMode?: "2d" | "3d";
 }
 
 const SKELETON_CONNECTIONS: ReadonlyArray<[number, number]> = [
@@ -479,13 +483,17 @@ export function SkeletonReplay({
   activeFrame,
   onFrameChange,
   selectedRep = null,
+  externalPlaying,
+  onTogglePlay,
+  defaultViewMode = "2d",
 }: SkeletonReplayProps) {
   const { t } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [internalFrame, setInternalFrame] = useState<number>(activeFrame ?? 0);
-  const [playing, setPlaying] = useState<boolean>(false);
+  const [internalPlaying, setInternalPlaying] = useState<boolean>(false);
+  const playing = externalPlaying ?? internalPlaying;
   const [speed, setSpeed] = useState<0.5 | 1>(1);
-  const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
+  const [viewMode, setViewMode] = useState<"2d" | "3d">(defaultViewMode);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>("threeQuarter");
   const [cameraPresetNonce, setCameraPresetNonce] = useState<number>(0);
 
@@ -505,7 +513,7 @@ export function SkeletonReplay({
   useEffect(() => {
     if (!selectedRep || totalFrames === 0) return;
     const target = Math.min(maxIndex, Math.max(0, selectedRep.peakFrameIndex));
-    setPlaying(false);
+    setInternalPlaying(false);
     setInternalFrame(target);
     onFrameChange?.(target);
   }, [selectedRep?.repIndex, selectedRep?.peakFrameIndex, maxIndex, totalFrames]);
@@ -517,9 +525,9 @@ export function SkeletonReplay({
     }
   }, [activeFrame, maxIndex]);
 
-  // Playback timer
+  // Playback timer (only runs when not driven externally by a <video> element)
   useEffect(() => {
-    if (!playing || totalFrames <= 1) return;
+    if (externalPlaying !== undefined || !internalPlaying || totalFrames <= 1) return;
     const intervalMs = Math.max(40, Math.round(1000 / (fps * speed)));
     const timer = window.setInterval(() => {
       setInternalFrame((prev) => {
@@ -530,7 +538,7 @@ export function SkeletonReplay({
     }, intervalMs);
 
     return () => window.clearInterval(timer);
-  }, [playing, fps, speed, totalFrames, onFrameChange]);
+  }, [externalPlaying, internalPlaying, fps, speed, totalFrames, onFrameChange]);
 
   const currentFrame = frames[currentFrameIdx];
 
@@ -546,7 +554,7 @@ export function SkeletonReplay({
   );
 
   const handleScrub = (nextIdx: number) => {
-    setPlaying(false);
+    setInternalPlaying(false);
     setInternalFrame(nextIdx);
     onFrameChange?.(nextIdx);
   };
@@ -710,7 +718,13 @@ export function SkeletonReplay({
           <button
             type="button"
             className="gymai-skeleton-replay__play-btn"
-            onClick={() => setPlaying((prev) => !prev)}
+            onClick={() => {
+              if (onTogglePlay) {
+                onTogglePlay();
+              } else {
+                setInternalPlaying((prev) => !prev);
+              }
+            }}
             disabled={totalFrames <= 1}
             aria-label={playing ? t("Tạm dừng khung xương", "Pause skeleton replay") : t("Phát khung xương", "Play skeleton replay")}
           >

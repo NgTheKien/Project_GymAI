@@ -8,6 +8,7 @@ import {
 } from "framer-motion";
 import type { CameraPresetId } from "../../shared/components/GymLab3D";
 import { useLocale, type Locale } from "../../shared/i18n/LocaleContext";
+import { resolveWorkoutVideoUrl } from "../video/workoutVideoCatalog";
 import {
   GlidePillTabs,
   MonotoneShineBorder,
@@ -377,12 +378,14 @@ export function InteractiveBiomechanicsLab({
   const isEn = locale === "en";
   const reduced = useReducedMotion();
   const labRef = useRef<HTMLDivElement | null>(null);
+  const labVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const [activeId, setActiveId] = useState<LabExerciseId>(initialExercise);
   const [aiEnabled, setAiEnabled] = useState<boolean>(true);
   const [selectedMetricIdx, setSelectedMetricIdx] = useState<number>(1);
   const [repPhase, setRepPhase] = useState<number>(50);
   const [playing, setPlaying] = useState<boolean>(false);
+  const [videoFailed, setVideoFailed] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<"3d" | "2d">(() =>
     typeof window !== "undefined" ? "3d" : "2d"
   );
@@ -435,6 +438,27 @@ export function InteractiveBiomechanicsLab({
   const exercises = LAB_BY_LOCALE[locale];
   const current = exercises[activeId];
   const activeMetric = current.metrics[selectedMetricIdx] ?? current.metrics[0];
+  const currentVideoUrl = resolveWorkoutVideoUrl(
+    undefined,
+    activeId === "bench" ? "BENCH_PRESS" : activeId === "deadlift" ? "DEADLIFT" : "SQUAT"
+  );
+
+  useEffect(() => {
+    setVideoFailed(false);
+  }, [activeId]);
+
+  useEffect(() => {
+    const vid = labVideoRef.current;
+    if (!vid || viewMode !== "2d") return;
+    if (playing && !reduced) {
+      void vid.play().catch(() => {});
+    } else {
+      vid.pause();
+      if (Number.isFinite(vid.duration) && vid.duration > 0) {
+        vid.currentTime = (repPhase / 100) * vid.duration;
+      }
+    }
+  }, [playing, repPhase, viewMode, reduced, currentVideoUrl]);
 
   // Smooth rep cycle: 0% = top, 50% = bottom peak, 100% = top lockout
   const depthFactor = Math.sin((repPhase / 100) * Math.PI);
@@ -655,16 +679,36 @@ export function InteractiveBiomechanicsLab({
                 transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
                 className="absolute inset-0 w-full h-full"
               >
-                <img
-                  src={current.image}
-                  alt={current.alt}
-                  className="w-full h-full object-cover block"
-                  style={{
-                    opacity: aiEnabled ? 0.78 : 0.96,
-                    filter: aiEnabled ? "saturate(0.84) contrast(1.06)" : "none",
-                    transition: "opacity var(--ease-view), filter var(--ease-view)",
-                  }}
-                />
+                {typeof window !== "undefined" && !videoFailed ? (
+                  <video
+                    ref={labVideoRef}
+                    key={currentVideoUrl}
+                    src={currentVideoUrl}
+                    poster={current.image}
+                    crossOrigin="anonymous"
+                    muted
+                    loop
+                    playsInline
+                    onError={() => setVideoFailed(true)}
+                    className="w-full h-full object-cover block"
+                    style={{
+                      opacity: aiEnabled ? 0.78 : 0.96,
+                      filter: aiEnabled ? "saturate(0.84) contrast(1.06)" : "none",
+                      transition: "opacity var(--ease-view), filter var(--ease-view)",
+                    }}
+                  />
+                ) : (
+                  <img
+                    src={current.image}
+                    alt={current.alt}
+                    className="w-full h-full object-cover block"
+                    style={{
+                      opacity: aiEnabled ? 0.78 : 0.96,
+                      filter: aiEnabled ? "saturate(0.84) contrast(1.06)" : "none",
+                      transition: "opacity var(--ease-view), filter var(--ease-view)",
+                    }}
+                  />
+                )}
                 <div
                   aria-hidden="true"
                   style={{

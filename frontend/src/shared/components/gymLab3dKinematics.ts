@@ -245,24 +245,56 @@ export function retargetLandmarksToPose3D(
     sampleShoulder.y >= 0 &&
     sampleShoulder.y <= 1.2;
 
+  const base = sampleExercisePose3D(fallbackExercise, fallbackPhase);
+
   const toVec = (idx: number, fb: Vec3): Vec3 => {
     const lm = byIdx.get(idx);
     if (!lm || (lm.visibility ?? 1) < 0.2) return fb;
     if (isNormalized2D) {
+      const zVal = Math.abs(lm.z ?? 0) > 0.01 ? (lm.z ?? 0) * -0.9 : fb[2];
       return [
         (lm.x - 0.5) * 1.4,
         Math.max(0.06, (1 - lm.y) * 1.75),
-        ((lm.z ?? 0) * -0.9),
+        zVal,
       ];
     }
     return [-lm.x, -lm.y + 0.96, -(lm.z ?? 0)];
   };
 
-  const base = sampleExercisePose3D(fallbackExercise, fallbackPhase);
-  const lShoulder = toVec(11, base.lShoulder);
-  const rShoulder = toVec(12, base.rShoulder);
-  const lHip = toVec(23, base.lHip);
-  const rHip = toVec(24, base.rHip);
+  let lAnkle = toVec(27, base.lAnkle);
+  let rAnkle = toVec(28, base.rAnkle);
+  let lKnee = toVec(25, base.lKnee);
+  let rKnee = toVec(26, base.rKnee);
+  let lHip = toVec(23, base.lHip);
+  let rHip = toVec(24, base.rHip);
+  let lShoulder = toVec(11, base.lShoulder);
+  let rShoulder = toVec(12, base.rShoulder);
+  let lElbow = toVec(13, base.lElbow);
+  let rElbow = toVec(14, base.rElbow);
+  let lWrist = toVec(15, base.lWrist);
+  let rWrist = toVec(16, base.rWrist);
+  let head = toVec(0, [base.head[0], base.head[1], base.head[2]]);
+
+  // Ground lowest ankle to floor (y = 0.07) so 3D athlete never floats or sinks
+  const minAnkleY = Math.min(lAnkle[1], rAnkle[1]);
+  const groundOffset = 0.07 - minAnkleY;
+  if (Math.abs(groundOffset) > 0.01) {
+    const shift = (v: Vec3): Vec3 => [v[0], Math.max(0.05, v[1] + groundOffset), v[2]];
+    lAnkle = shift(lAnkle);
+    rAnkle = shift(rAnkle);
+    lKnee = shift(lKnee);
+    rKnee = shift(rKnee);
+    lHip = shift(lHip);
+    rHip = shift(rHip);
+    lShoulder = shift(lShoulder);
+    rShoulder = shift(rShoulder);
+    lElbow = shift(lElbow);
+    rElbow = shift(rElbow);
+    lWrist = shift(lWrist);
+    rWrist = shift(rWrist);
+    head = shift(head);
+  }
+
   const neck: Vec3 = [
     (lShoulder[0] + rShoulder[0]) / 2,
     (lShoulder[1] + rShoulder[1]) / 2 + 0.05,
@@ -276,21 +308,21 @@ export function retargetLandmarksToPose3D(
   const spineMid: Vec3 = lerpVec3(pelvis, neck, 0.5);
 
   return applyJointConstraints({
-    head: toVec(0, [neck[0], neck[1] + 0.17, neck[2] + 0.02]),
+    head,
     neck,
     lShoulder,
     rShoulder,
-    lElbow: toVec(13, base.lElbow),
-    rElbow: toVec(14, base.rElbow),
-    lWrist: toVec(15, base.lWrist),
-    rWrist: toVec(16, base.rWrist),
+    lElbow,
+    rElbow,
+    lWrist,
+    rWrist,
     spineMid,
     pelvis,
     lHip,
     rHip,
-    lKnee: toVec(25, base.lKnee),
-    rKnee: toVec(26, base.rKnee),
-    lAnkle: toVec(27, base.lAnkle),
-    rAnkle: toVec(28, base.rAnkle),
+    lKnee,
+    rKnee,
+    lAnkle,
+    rAnkle,
   });
 }

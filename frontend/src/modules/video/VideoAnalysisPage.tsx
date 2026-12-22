@@ -4,6 +4,7 @@ import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { CaptureGuideBanner } from "../../shared/components/CaptureGuideBanner";
+import { SkeletonReplay } from "../../shared/components/SkeletonReplay";
 import { StatusChip } from "../../shared/components/StatusChip";
 import { Toast, type ToastVariant } from "../../shared/components/Toast";
 import { MESSAGES, type MessageCode } from "../../shared/constants/messages";
@@ -35,6 +36,7 @@ import {
   getSampleVideoFrames,
   VideoPoseExtractionError,
 } from "./videoPoseExtractor";
+import { resolveWorkoutVideoUrl } from "./workoutVideoCatalog";
 
 const mediaManifest = mediaManifestRaw as { imgDirs?: string[]; gifs?: string[] };
 
@@ -138,7 +140,12 @@ export function VideoAnalysisPage() {
   const [history, setHistory] = useState<VideoAnalysisResult[]>([]);
   const [historyPage, setHistoryPage] = useState(0);
   const [loadingHistory, setLoadingHistory] = useState(true);
+  const [localVideoUrl, setLocalVideoUrl] = useState<string | null>(null);
+  const [videoLoadError, setVideoLoadError] = useState(false);
+  const [activeFrame, setActiveFrame] = useState<number>(0);
+  const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const loadHistory = async () => {
     setLoadingHistory(true);
@@ -190,6 +197,40 @@ export function VideoAnalysisPage() {
   const exercise: ExerciseType = kbReady && selectedKb ? selectedKb.replayProfile : legacyExercise;
   const sampleSupported = !kbReady || supportsSampleVideo(selectedKb);
   const mediaSrc = useMemo(() => resolveVisualMedia(selectedKb, exercise), [selectedKb, exercise]);
+  const activeVideoUrl = useMemo(
+    () => localVideoUrl ?? resolveWorkoutVideoUrl(kbReady && selectedKb ? selectedKb.code : undefined, exercise),
+    [localVideoUrl, kbReady, selectedKb, exercise]
+  );
+
+  useEffect(() => {
+    setVideoLoadError(false);
+  }, [activeVideoUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (localVideoUrl) {
+        URL.revokeObjectURL(localVideoUrl);
+      }
+    };
+  }, [localVideoUrl]);
+
+  useEffect(() => {
+    if (!isVideoPlaying || frames.length <= 1) return;
+    let rafId = 0;
+    const syncFrame = () => {
+      const vid = videoRef.current;
+      if (vid && Number.isFinite(vid.duration) && vid.duration > 0) {
+        const idx = Math.min(
+          frames.length - 1,
+          Math.max(0, Math.floor((vid.currentTime / vid.duration) * frames.length))
+        );
+        setActiveFrame(idx);
+      }
+      rafId = window.requestAnimationFrame(syncFrame);
+    };
+    rafId = window.requestAnimationFrame(syncFrame);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isVideoPlaying, frames.length]);
 
   const selectedRep: RepResultItem | null = useMemo(() => {
     if (!result || result.reps.length === 0) return null;
@@ -201,6 +242,12 @@ export function VideoAnalysisPage() {
     setFrames([]);
     setSuggestedType(null);
     setSelectedRepIndex(1);
+    setActiveFrame(0);
+    setIsVideoPlaying(false);
+    setLocalVideoUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
     setToast(null);
   };
 
@@ -273,6 +320,13 @@ export function VideoAnalysisPage() {
     setToast(null);
     setResult(null);
     setSuggestedType(null);
+    setActiveFrame(0);
+    setIsVideoPlaying(false);
+    const objectUrl = URL.createObjectURL(file);
+    setLocalVideoUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return objectUrl;
+    });
     setExtracting(true);
     setExtractProgress(0);
     try {
@@ -311,8 +365,19 @@ export function VideoAnalysisPage() {
     setToast(null);
     setResult(null);
     setSuggestedType(null);
+    setActiveFrame(0);
+    setLocalVideoUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
     const sample = getSampleVideoFrames(exercise);
     setFrames(sample.frames);
+    if (videoRef.current) {
+      videoRef.current.currentTime = 0;
+      void videoRef.current.play().catch(() => {
+        // Autoplay may be deferred; user controls remain available
+      });
+    }
     await runServerAnalysis(exercise, sample.fps, sample.frames);
   };
 
@@ -493,17 +558,42 @@ export function VideoAnalysisPage() {
 
           <div
             style={{
-              height: 240,
-              borderRadius: 8,
+              height: 280,
+              borderRadius: 10,
               border: "1px solid var(--border-subtle)",
-              background: "var(--bg-surface)",
+              background: "#0A0A0A",
               overflow: "hidden",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            {mediaSrc ? (
+            {!videoLoadError && activeVideoUrl ? (
+              <video
+                ref={videoRef}
+                key={activeVideoUrl}
+                src={activeVideoUrl}
+                poster={mediaSrc ?? undefined}
+                crossOrigin="anonymous"
+                muted
+                loop
+                playsInline
+                controls
+                onPlay={() => setIsVideoPlaying(true)}
+                onPause={() => setIsVideoPlaying(false)}
+                onTimeUpdate={() => {
+                  const vid = videoRef.current;
+                  if (!vid || frames.length <= 1 || !Number.isFinite(vid.duration) || vid.duration <= 0) return;
+                  const idx = Math.min(
+                    frames.length - 1,
+                    Math.max(0, Math.floor((vid.currentTime / vid.duration) * frames.length))
+                  );
+                  setActiveFrame(idx);
+                }}
+                onError={() => setVideoLoadError(true)}
+                style={{ width: "100%", height: "100%", objectFit: "contain", background: "#0A0A0A" }}
+              />
+            ) : mediaSrc ? (
               <img
                 src={mediaSrc}
                 alt={activeName}
@@ -511,7 +601,7 @@ export function VideoAnalysisPage() {
               />
             ) : (
               <span style={{ fontSize: 14, color: "var(--text-secondary)" }}>
-                {t("Chưa có ảnh minh họa", "No preview image yet")}
+                {t("Chưa có video minh họa", "No preview video yet")}
               </span>
             )}
           </div>
@@ -698,7 +788,32 @@ export function VideoAnalysisPage() {
               )}
 
               {resultTab === "REPLAY" && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                  <SkeletonReplay
+                    frames={frames}
+                    fps={10}
+                    exercise={result.exercise}
+                    activeFrame={activeFrame}
+                    selectedRep={selectedRep}
+                    externalPlaying={isVideoPlaying}
+                    defaultViewMode="3d"
+                    onFrameChange={(idx) => {
+                      setActiveFrame(idx);
+                      const vid = videoRef.current;
+                      if (vid && frames.length > 1 && Number.isFinite(vid.duration) && vid.duration > 0) {
+                        vid.currentTime = (idx / frames.length) * vid.duration;
+                      }
+                    }}
+                    onTogglePlay={() => {
+                      const vid = videoRef.current;
+                      if (!vid) return;
+                      if (vid.paused) {
+                        void vid.play().catch(() => {});
+                      } else {
+                        vid.pause();
+                      }
+                    }}
+                  />
                   <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
                     {t(
                       "Chọn nhanh rep có lỗi để kiểm tra khung hình đáy rep (trough) và chỉ số lệch.",
