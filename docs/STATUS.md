@@ -1,4 +1,4 @@
-# Trạng thái triển khai dự án GymAI (Cập nhật: 16/12/2026)
+# Trạng thái triển khai dự án GymAI (Cập nhật: 22/12/2026)
 
 ## 1. Tổng quan tiến độ theo SRS v2.1
 Toàn bộ các Use Case cốt lõi từ **UC-01 đến UC-11** cùng **Kho kiến thức V2 (58 bài tập / 9 nhóm chuyển động)** đã được hiện thực hóa và kiểm thử tự động (Backend JUnit/H2 + Frontend Vitest).
@@ -20,4 +20,9 @@ Toàn bộ các Use Case cốt lõi từ **UC-01 đến UC-11** cùng **Kho ki�
 ## 2. Mở rộng ngoài SRS v2.1 (Đã tích hợp & Ghi nhận nguồn)
 - **Kho kiến thức V2 (`V2__exercise_knowledge_base.sql`):** 4 bảng `kb_sources`, `kb_movement_patterns` (9 nhóm), `kb_exercises` (58 bài/máy), `kb_faults` (33 lỗi sinh cơ học + cách sửa), giữ nguyên tương thích ngược với 11 bảng V1.
 - **Thư viện bài tập & Lịch tập trình duyệt (`/atlas`):** Tra cứu 22 nhóm cơ, 13 dụng cụ và lưu lịch tập A/B cục bộ.
+- **Nâng cấp Đợt 1–4 (Member / PT / Admin / Hardening):**
+  - **Member:** Today Hub (deload + ghi chú PT), Video AI Lab 3 tab, so sánh phiên tư thế (`compare-latest`), hồ sơ & readiness (`V4`–`V11`).
+  - **PT:** `Member360Drawer`, hàng đợi duyệt video/log, Blind Consensus (`PoseReviewService`) kèm kiểm soát phân công chống IDOR chéo PT.
+  - **Admin:** Tải công việc PT (`assignedMemberCount` + `pendingVideoReviewCount`), chặn khóa PT đang có hội viên kèm chuyển nhanh 1 bước, Dashboard 3 khối (Vận hành / Chất lượng AI + lọc bất đồng AI↔PT / Audit Explorer xuất CSV UTF-8 BOM), KB Dry-run góc khớp & lịch sử chỉnh sửa luật.
+  - **Chất lượng & Kiểm thử:** Backend `./gradlew test` xanh, Frontend Vitest (`48` files, `147` tests) + `vite build` xanh, 100% song ngữ VI/EN qua `useLocale()`, Docker Compose 3 container sẵn sàng.
 - **Tái dùng kinh nghiệm hạ tầng:** Tham khảo cấu trúc triển khai Docker Compose + Cloudflare Tunnel và bố cục sơ đồ giải phẫu Mặt trước/Mặt sau từ dự án nhóm GymFlow; toàn bộ phần lõi phân tích hình học khung xương, Rule Engine, ẩn danh PII và đánh giá Precision/Recall được phát triển độc lập cho đồ án tốt nghiệp GymAI.
