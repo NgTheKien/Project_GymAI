@@ -1,243 +1,189 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import mediaManifestRaw from "./gymflowMediaManifest.json";
 import { getMuscleGroupMeta, type AtlasExercise } from "./trainingAtlasData";
+
+const mediaManifest = mediaManifestRaw as { imgDirs?: string[]; gifs?: string[] };
 
 export interface ExerciseMotionPlayerProps {
   exercise: AtlasExercise;
   compact?: boolean;
 }
 
-function getHeroPhotoForExercise(ex: AtlasExercise): string | null {
-  if (ex.coreAiExercise === "SQUAT") return "/images/hero-squat.png";
-  if (ex.coreAiExercise === "BENCH_PRESS") return "/images/bench-press.png";
-  if (ex.coreAiExercise === "DEADLIFT") return "/images/deadlift.png";
-  return null;
-}
+const EXPLICIT_IMG_DIR: Record<string, string> = {
+  "barbell-back-squat": "Barbell_Squat",
+  "pause-squat": "Front_Barbell_Squat",
+  "sumo-barbell-squat": "Sumo_Deadlift",
+  "barbell-bench-press": "Barbell_Bench_Press_-_Medium_Grip",
+  "dumbbell-bench-press": "Dumbbell_Bench_Press",
+  "incline-dumbbell-press": "Incline_Dumbbell_Press",
+  "close-grip-bench-press": "Close-Grip_Barbell_Bench_Press",
+  "parallel-bar-dip": "Dips_-_Chest_Version",
+  "conventional-deadlift": "Barbell_Deadlift",
+  "romanian-deadlift": "Romanian_Deadlift",
+  "stiff-leg-deadlift": "Stiff-Legged_Dumbbell_Deadlift",
+  "overhead-barbell-press": "Standing_Military_Press",
+  "dumbbell-lateral-raise": "Side_Lateral_Raise",
+  "cable-rear-delt-fly": "Cable_Rear_Delt_Fly",
+  "cable-triceps-pushdown": "Triceps_Pushdown",
+  "overhead-dumbbell-triceps": "Standing_Dumbbell_Triceps_Extension",
+  "standing-barbell-curl": "Barbell_Curl",
+  "incline-dumbbell-curl": "Dumbbell_Bicep_Curl",
+  "ez-preacher-curl": "Preacher_Curl",
+  "seated-wrist-curl": "Palms-Up_Barbell_Wrist_Curl_Over_A_Bench",
+  "reverse-grip-ez-curl": "Reverse_Barbell_Curl",
+  "plate-pinch-carry": "Plate_Pinch",
+  "barbell-shrug": "Barbell_Shrug",
+  "dumbbell-shrug": "Dumbbell_Shrug",
+  "cable-face-pull": "Face_Pull",
+  "seated-cable-row": "Seated_Cable_Rows",
+  "chest-supported-tbar-row": "T-Bar_Row_with_Handle",
+  "bent-over-barbell-row": "Bent_Over_Barbell_Row",
+  "lat-pulldown": "Wide-Grip_Lat_Pulldown",
+  "pull-up": "Pullups",
+  "straight-arm-cable-pulldown": "Straight-Arm_Pulldown",
+  "front-plank": "Plank",
+  "kneeling-cable-crunch": "Cable_Crunch",
+  "kneeling-cable-chop": "Standing_Cable_Wood_Chop",
+  "side-plank": "Side_Bridge",
+  "weighted-russian-twist": "Russian_Twist",
+  "barbell-hip-thrust": "Barbell_Hip_Thrust",
+  "glute-bridge": "Butt_Lift_Bridge",
+  "leg-press": "Leg_Press",
+  "stability-ball-wall-squat": "Bodyweight_Squat",
+  "leg-extension": "Leg_Extensions",
+  "seated-leg-curl": "Seated_Leg_Curl",
+  "stability-ball-leg-curl": "Lying_Leg_Curls",
+  "machine-hip-adduction": "Thigh_Adductor",
+  "machine-hip-abduction": "Thigh_Abductor",
+  "standing-calf-raise": "Standing_Calf_Raises",
+  "seated-calf-raise": "Seated_Calf_Raise",
+  "hanging-leg-raise": "Hanging_Leg_Raise",
+  "it-band-foam-roll": "Hamstring-SMR",
+  "chin-tuck-neck-reset": "Side_Neck_Stretch",
+  "plantar-massage-ball-roll": "Calves-SMR",
+};
 
-type MotionArchetype = "SQUAT" | "PRESS" | "HINGE" | "PULL" | "CORE_MOBILITY";
+const EXPLICIT_GIF_FILE: Record<string, string> = {
+  "barbell-back-squat": "0043.gif",
+  "barbell-bench-press": "0025.gif",
+  "dumbbell-bench-press": "0289.gif",
+  "incline-dumbbell-press": "0314.gif",
+  "conventional-deadlift": "0032.gif",
+  "romanian-deadlift": "0085.gif",
+  "overhead-barbell-press": "0091.gif",
+  "dumbbell-lateral-raise": "0334.gif",
+  "cable-triceps-pushdown": "0200.gif",
+  "standing-barbell-curl": "0031.gif",
+  "seated-cable-row": "0861.gif",
+  "bent-over-barbell-row": "0027.gif",
+  "lat-pulldown": "0197.gif",
+  "pull-up": "0652.gif",
+  "barbell-hip-thrust": "3224.gif",
+  "leg-press": "0739.gif",
+  "leg-extension": "0585.gif",
+  "seated-leg-curl": "0599.gif",
+};
 
-function resolveArchetype(ex: AtlasExercise): MotionArchetype {
-  if (ex.coreAiExercise === "SQUAT" || ex.primaryMuscle === "QUADS" || ex.primaryMuscle === "ADDUCTORS" || ex.primaryMuscle === "CALVES") {
-    return "SQUAT";
+function resolveMediaAssets(ex: AtlasExercise): {
+  img0: string | null;
+  img1: string | null;
+  gif: string | null;
+} {
+  const dirs = mediaManifest.imgDirs ?? [];
+  const gifs = mediaManifest.gifs ?? [];
+
+  let matchedDir = EXPLICIT_IMG_DIR[ex.id] && dirs.includes(EXPLICIT_IMG_DIR[ex.id])
+    ? EXPLICIT_IMG_DIR[ex.id]
+    : null;
+
+  if (!matchedDir && dirs.length > 0) {
+    const tokens = ex.englishName
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter((t) => t.length > 2);
+    let bestScore = 0;
+    for (const dir of dirs) {
+      const lowerDir = dir.toLowerCase();
+      const score = tokens.reduce((acc, tok) => (lowerDir.includes(tok) ? acc + 1 : acc), 0);
+      if (score > bestScore) {
+        bestScore = score;
+        matchedDir = dir;
+      }
+    }
   }
-  if (ex.coreAiExercise === "BENCH_PRESS" || ex.primaryMuscle === "CHEST" || ex.primaryMuscle === "TRICEPS" || ex.primaryMuscle === "SHOULDERS") {
-    return "PRESS";
-  }
-  if (ex.coreAiExercise === "DEADLIFT" || ex.primaryMuscle === "LOWER_BACK" || ex.primaryMuscle === "HAMSTRINGS" || ex.primaryMuscle === "GLUTES") {
-    return "HINGE";
-  }
-  if (ex.primaryMuscle === "LATS" || ex.primaryMuscle === "UPPER_BACK" || ex.primaryMuscle === "BICEPS" || ex.primaryMuscle === "TRAPS") {
-    return "PULL";
-  }
-  return "CORE_MOBILITY";
+
+  const gifFile = EXPLICIT_GIF_FILE[ex.id] && gifs.includes(EXPLICIT_GIF_FILE[ex.id])
+    ? EXPLICIT_GIF_FILE[ex.id]
+    : null;
+
+  return {
+    img0: matchedDir ? `/exercise-img/${matchedDir}/0.jpg` : null,
+    img1: matchedDir ? `/exercise-img/${matchedDir}/1.jpg` : null,
+    gif: gifFile ? `/exercise-gif/${gifFile}` : null,
+  };
 }
 
 export function ExerciseMotionPlayer({ exercise, compact = false }: ExerciseMotionPlayerProps) {
-  const [mode, setMode] = useState<"MOTION" | "VIDEO">("MOTION");
-  const [playing, setPlaying] = useState<boolean>(true);
-  const [slowMo, setSlowMo] = useState<boolean>(false);
-  const [phase, setPhase] = useState<number>(0); // 0..1..0 cycle
+  const assets = useMemo(() => resolveMediaAssets(exercise), [exercise]);
+  const [mode, setMode] = useState<"PHOTO_GIF" | "VIDEO">("PHOTO_GIF");
+  const [frameIndex, setFrameIndex] = useState<0 | 1>(0);
+  const [showGif, setShowGif] = useState<boolean>(true);
+  const [imgError, setImgError] = useState<boolean>(false);
   const [youtubeUrlInput, setYoutubeUrlInput] = useState<string>("");
 
-  const photo = getHeroPhotoForExercise(exercise);
-  const archetype = resolveArchetype(exercise);
   const primaryMuscleName = getMuscleGroupMeta(exercise.primaryMuscle).name;
 
   useEffect(() => {
-    setMode("MOTION");
-    setPhase(0);
+    setMode("PHOTO_GIF");
+    setFrameIndex(0);
+    setShowGif(Boolean(assets.gif));
+    setImgError(false);
     setYoutubeUrlInput("");
-  }, [exercise.id]);
+  }, [exercise.id, assets.gif]);
 
   useEffect(() => {
-    if (compact || !playing || mode !== "MOTION") return;
-    let frameId = 0;
-    const start = performance.now();
-    const periodMs = slowMo ? 4400 : 2400;
+    if (compact || mode !== "PHOTO_GIF" || showGif || !assets.img0 || !assets.img1) return;
+    const timer = window.setInterval(() => {
+      setFrameIndex((prev) => (prev === 0 ? 1 : 0));
+    }, 1400);
+    return () => window.clearInterval(timer);
+  }, [compact, mode, showGif, assets.img0, assets.img1]);
 
-    const tick = (now: number) => {
-      const t = ((now - start) % periodMs) / periodMs;
-      const wave = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
-      setPhase(wave);
-      frameId = requestAnimationFrame(tick);
-    };
-    frameId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frameId);
-  }, [compact, playing, slowMo, mode]);
-
-  const p = compact ? 0.55 : phase;
-
-  // Kinematic stick-figure coordinates (viewBox 0 0 320 200)
-  const renderKinematicSvg = () => {
-    if (archetype === "SQUAT") {
-      const hipY = 86 + p * 44;
-      const hipX = 148 - p * 18;
-      const kneeX = 176 + p * 14;
-      const kneeY = 132 + p * 6;
-      const ankleX = 162;
-      const ankleY = 176;
-      const shoulderX = hipX + 14 + p * 10;
-      const shoulderY = hipY - 46;
-      const angleDeg = Math.round(172 - p * 84);
-
-      return (
-        <svg viewBox="0 0 320 200" style={{ width: "100%", height: "100%", display: "block" }}>
-          <line x1="40" y1="180" x2="280" y2="180" stroke="rgba(255,255,255,0.16)" strokeWidth="2" />
-          {/* Barbell */}
-          <line x1={shoulderX - 28} y1={shoulderY - 4} x2={shoulderX + 28} y2={shoulderY - 4} stroke="#ff8a5b" strokeWidth="4" strokeLinecap="round" />
-          <circle cx={shoulderX - 28} cy={shoulderY - 4} r="9" fill="#ff5a1f" />
-          <circle cx={shoulderX + 28} cy={shoulderY - 4} r="9" fill="#ff5a1f" />
-          {/* Skeleton */}
-          <line x1={shoulderX} y1={shoulderY} x2={hipX} y2={hipY} stroke="#f4f4f5" strokeWidth="4" strokeLinecap="round" />
-          <line x1={hipX} y1={hipY} x2={kneeX} y2={kneeY} stroke="#ff5a1f" strokeWidth="4.5" strokeLinecap="round" />
-          <line x1={kneeX} y1={kneeY} x2={ankleX} y2={ankleY} stroke="#f4f4f5" strokeWidth="4" strokeLinecap="round" />
-          {/* Head & Joints */}
-          <circle cx={shoulderX + 6} cy={shoulderY - 18} r="10" fill="#e4e4e7" />
-          <circle cx={shoulderX} cy={shoulderY} r="5" fill="#4ade80" />
-          <circle cx={hipX} cy={hipY} r="6" fill="#ff5a1f" stroke="#ffffff" strokeWidth="1.5" />
-          <circle cx={kneeX} cy={kneeY} r="6.5" fill="#ff5a1f" stroke="#ffffff" strokeWidth="1.5" />
-          <circle cx={ankleX} cy={ankleY} r="5" fill="#38bdf8" />
-          <text x="16" y="26" fill="#ff8a5b" fontSize="11" fontWeight="700">
-            GÓC GỐI: {angleDeg}°
-          </text>
-        </svg>
-      );
-    }
-
-    if (archetype === "PRESS") {
-      const barY = 66 + p * 46;
-      const elbowY = 118 + p * 22;
-      const elbowAngle = Math.round(168 - p * 82);
-
-      return (
-        <svg viewBox="0 0 320 200" style={{ width: "100%", height: "100%", display: "block" }}>
-          {/* Flat Bench */}
-          <rect x="75" y="132" width="160" height="10" rx="4" fill="rgba(255,255,255,0.22)" />
-          <line x1="95" y1="142" x2="95" y2="178" stroke="rgba(255,255,255,0.22)" strokeWidth="4" />
-          <line x1="215" y1="142" x2="215" y2="178" stroke="rgba(255,255,255,0.22)" strokeWidth="4" />
-          {/* Lifter */}
-          <circle cx="96" cy="118" r="10" fill="#e4e4e7" />
-          <line x1="112" y1="124" x2="188" y2="124" stroke="#f4f4f5" strokeWidth="5" strokeLinecap="round" />
-          <line x1="188" y1="124" x2="218" y2="152" stroke="#f4f4f5" strokeWidth="4" strokeLinecap="round" />
-          <line x1="218" y1="152" x2="224" y2="178" stroke="#f4f4f5" strokeWidth="4" strokeLinecap="round" />
-          {/* Arm & Barbell */}
-          <line x1="132" y1="124" x2="148" y2={elbowY} stroke="#ff5a1f" strokeWidth="4.5" strokeLinecap="round" />
-          <line x1="148" y1={elbowY} x2="132" y2={barY} stroke="#ff8a5b" strokeWidth="4" strokeLinecap="round" />
-          <line x1="104" y1={barY} x2="160" y2={barY} stroke="#ff5a1f" strokeWidth="4" />
-          <circle cx="132" cy={barY} r="9" fill="#ff5a1f" stroke="#ffffff" strokeWidth="1.5" />
-          <circle cx="148" cy={elbowY} r="5.5" fill="#fbbf24" />
-          <text x="16" y="26" fill="#ff8a5b" fontSize="11" fontWeight="700">
-            GÓC KHUỶU: {elbowAngle}°
-          </text>
-        </svg>
-      );
-    }
-
-    if (archetype === "HINGE") {
-      const torsoAngle = p * 54;
-      const rad = (torsoAngle * Math.PI) / 180;
-      const hipX = 142 - p * 14;
-      const hipY = 112 + p * 12;
-      const shoulderX = hipX + Math.sin(rad) * 56;
-      const shoulderY = hipY - Math.cos(rad) * 56;
-      const barY = Math.min(168, shoulderY + 52);
-      const hipAngle = Math.round(175 - p * 78);
-
-      return (
-        <svg viewBox="0 0 320 200" style={{ width: "100%", height: "100%", display: "block" }}>
-          <line x1="40" y1="180" x2="280" y2="180" stroke="rgba(255,255,255,0.16)" strokeWidth="2" />
-          <line x1={shoulderX} y1={shoulderY} x2={hipX} y2={hipY} stroke="#ff5a1f" strokeWidth="4.5" strokeLinecap="round" />
-          <line x1={hipX} y1={hipY} x2={156 + p * 8} y2={146} stroke="#f4f4f5" strokeWidth="4" strokeLinecap="round" />
-          <line x1={156 + p * 8} y1={146} x2={154} y2={178} stroke="#f4f4f5" strokeWidth="4" strokeLinecap="round" />
-          <line x1={shoulderX} y1={shoulderY} x2={shoulderX + 4} y2={barY} stroke="#38bdf8" strokeWidth="3.5" strokeLinecap="round" />
-          <circle cx={shoulderX + 4} cy={barY} r="10" fill="#ff5a1f" stroke="#ffffff" strokeWidth="1.5" />
-          <circle cx={shoulderX + 8} cy={shoulderY - 16} r="10" fill="#e4e4e7" />
-          <circle cx={hipX} cy={hipY} r="6" fill="#4ade80" />
-          <text x="16" y="26" fill="#ff8a5b" fontSize="11" fontWeight="700">
-            GÓC BẢN LỀ HÔNG: {hipAngle}°
-          </text>
-        </svg>
-      );
-    }
-
-    if (archetype === "PULL") {
-      const handleY = 48 + p * 58;
-      const elbowY = handleY + 24;
-
-      return (
-        <svg viewBox="0 0 320 200" style={{ width: "100%", height: "100%", display: "block" }}>
-          <line x1="90" y1="26" x2="230" y2="26" stroke="rgba(255,255,255,0.28)" strokeWidth="4" strokeLinecap="round" />
-          <line x1="160" y1="26" x2="160" y2={handleY} stroke="#38bdf8" strokeWidth="2.5" strokeDasharray="4 3" />
-          <line x1="126" y1={handleY} x2="194" y2={handleY} stroke="#ff5a1f" strokeWidth="4.5" strokeLinecap="round" />
-          {/* Seated Body */}
-          <circle cx="160" cy="88" r="10" fill="#e4e4e7" />
-          <line x1="160" y1="102" x2="160" y2="152" stroke="#f4f4f5" strokeWidth="5" strokeLinecap="round" />
-          <line x1="160" y1="152" x2="196" y2="152" stroke="#f4f4f5" strokeWidth="4" strokeLinecap="round" />
-          <line x1="196" y1="152" x2="196" y2="178" stroke="#f4f4f5" strokeWidth="4" strokeLinecap="round" />
-          {/* Arms */}
-          <line x1="144" y1="106" x2="122" y2={elbowY} stroke="#ff5a1f" strokeWidth="4" strokeLinecap="round" />
-          <line x1="122" y1={elbowY} x2="132" y2={handleY} stroke="#ff8a5b" strokeWidth="3.5" strokeLinecap="round" />
-          <line x1="176" y1="106" x2="198" y2={elbowY} stroke="#ff5a1f" strokeWidth="4" strokeLinecap="round" />
-          <line x1="198" y1={elbowY} x2="188" y2={handleY} stroke="#ff8a5b" strokeWidth="3.5" strokeLinecap="round" />
-          <text x="16" y="26" fill="#ff8a5b" fontSize="11" fontWeight="700">
-            QUỸ ĐẠO KÉO · {primaryMuscleName.toUpperCase()}
-          </text>
-        </svg>
-      );
-    }
-
-    // CORE_MOBILITY
-    const arcLift = p * 16;
-    return (
-      <svg viewBox="0 0 320 200" style={{ width: "100%", height: "100%", display: "block" }}>
-        <line x1="40" y1="164" x2="280" y2="164" stroke="rgba(255,255,255,0.16)" strokeWidth="2" />
-        <circle cx="88" cy={126 - arcLift * 0.4} r="10" fill="#e4e4e7" />
-        <line x1="100" y1={134 - arcLift * 0.4} x2="168" y2={134 - arcLift} stroke="#ff5a1f" strokeWidth="5" strokeLinecap="round" />
-        <line x1="168" y1={134 - arcLift} x2="236" y2="156" stroke="#f4f4f5" strokeWidth="4.5" strokeLinecap="round" />
-        <line x1="104" y1={134 - arcLift * 0.4} x2="104" y2="160" stroke="#38bdf8" strokeWidth="4" strokeLinecap="round" />
-        <circle cx="168" cy={134 - arcLift} r="6" fill="#4ade80" />
-        <text x="16" y="26" fill="#ff8a5b" fontSize="11" fontWeight="700">
-          ỔN ĐỊNH &amp; PHỤC HỒI · {primaryMuscleName.toUpperCase()}
-        </text>
-      </svg>
-    );
-  };
+  const activeVisualSrc = (() => {
+    if (imgError) return null;
+    if (compact) return assets.img0 ?? assets.gif;
+    if (showGif && assets.gif) return assets.gif;
+    return frameIndex === 0 ? assets.img0 : assets.img1 ?? assets.img0;
+  })();
 
   if (compact) {
     return (
       <div
+        className="w-full aspect-[16/10] overflow-hidden relative"
         style={{
-          position: "relative",
-          height: 148,
           borderRadius: 10,
-          overflow: "hidden",
-          background: "linear-gradient(145deg, #0b0c0e 0%, #16181d 100%)",
-          border: "1px solid var(--border-subtle)",
+          background: "var(--bg-subtle)",
+          border: "1px solid var(--border-hairline)",
           marginBottom: 10,
         }}
       >
-        {photo ? (
-          <>
-            <img
-              src={photo}
-              alt={exercise.name}
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                objectPosition: "center 25%",
-                opacity: 0.78,
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                background: "linear-gradient(180deg, transparent 20%, rgba(11,12,14,0.88) 100%)",
-              }}
-            />
-          </>
+        {activeVisualSrc ? (
+          <img
+            src={activeVisualSrc}
+            alt={exercise.name}
+            onError={() => setImgError(true)}
+            className="w-full h-full object-cover block"
+            style={{
+              objectPosition: "center 20%",
+            }}
+          />
         ) : (
-          renderKinematicSvg()
+          <div className="w-full h-full flex items-center justify-center">
+            <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
+              {exercise.englishName}
+            </span>
+          </div>
         )}
 
         <span
@@ -247,14 +193,14 @@ export function ExerciseMotionPlayer({ exercise, compact = false }: ExerciseMoti
             right: 8,
             padding: "4px 9px",
             borderRadius: 999,
-            background: "rgba(11, 12, 14, 0.86)",
-            border: "1px solid rgba(255, 90, 31, 0.48)",
-            color: "#ff8a5b",
+            background: "rgba(18, 18, 18, 0.88)",
+            border: "1px solid rgba(184, 242, 44, 0.42)",
+            color: "#B8F22C",
             fontSize: 11,
-            fontWeight: 700,
+            fontWeight: 600,
           }}
         >
-          ▶ Video &amp; Mô phỏng 2D
+          {assets.gif ? "▶ GIF & Ảnh mẫu" : "▶ Ảnh 2 pha & Video"}
         </span>
       </div>
     );
@@ -270,9 +216,6 @@ export function ExerciseMotionPlayer({ exercise, compact = false }: ExerciseMoti
     );
     return match ? match[1] : null;
   })();
-
-  const phaseLabel =
-    p < 0.25 ? "Pha chuẩn bị / Đỉnh nhịp" : p > 0.75 ? "Điểm đáy / Giữ căng cơ" : "Pha chuyển động kiểm soát";
 
   return (
     <div
@@ -298,11 +241,11 @@ export function ExerciseMotionPlayer({ exercise, compact = false }: ExerciseMoti
           <button
             type="button"
             role="tab"
-            aria-selected={mode === "MOTION"}
-            className={`gymai-segmented__btn ${mode === "MOTION" ? "gymai-segmented__btn--active" : ""}`}
-            onClick={() => setMode("MOTION")}
+            aria-selected={mode === "PHOTO_GIF"}
+            className={`gymai-segmented__btn ${mode === "PHOTO_GIF" ? "gymai-segmented__btn--active" : ""}`}
+            onClick={() => setMode("PHOTO_GIF")}
           >
-            Mô phỏng khớp 2D
+            Ảnh &amp; GIF minh họa
           </button>
           <button
             type="button"
@@ -311,90 +254,106 @@ export function ExerciseMotionPlayer({ exercise, compact = false }: ExerciseMoti
             className={`gymai-segmented__btn ${mode === "VIDEO" ? "gymai-segmented__btn--active" : ""}`}
             onClick={() => setMode("VIDEO")}
           >
-            Nhúng Video hướng dẫn
+            Nhúng Video YouTube
           </button>
         </div>
 
-        {mode === "MOTION" && (
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <button
-              type="button"
-              className="gymai-studio-dock__play"
-              onClick={() => setPlaying((prev) => !prev)}
-            >
-              {playing ? "⏸ Tạm dừng" : "▶ Chạy tiếp"}
-            </button>
-            <button
-              type="button"
-              className="gymai-studio-dock__play"
-              onClick={() => setSlowMo((prev) => !prev)}
-            >
-              {slowMo ? "Tốc độ: 0.5x" : "Tốc độ: 1.0x"}
-            </button>
+        {mode === "PHOTO_GIF" && (
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            {assets.gif && (
+              <button
+                type="button"
+                className="gymai-studio-dock__play"
+                onClick={() => setShowGif(true)}
+              >
+                GIF chuyển động
+              </button>
+            )}
+            {assets.img0 && (
+              <button
+                type="button"
+                className="gymai-studio-dock__play"
+                onClick={() => {
+                  setShowGif(false);
+                  setFrameIndex(0);
+                }}
+              >
+                Pha 1: Bắt đầu
+              </button>
+            )}
+            {assets.img1 && (
+              <button
+                type="button"
+                className="gymai-studio-dock__play"
+                onClick={() => {
+                  setShowGif(false);
+                  setFrameIndex(1);
+                }}
+              >
+                Pha 2: Đỉnh nhịp
+              </button>
+            )}
           </div>
         )}
       </div>
 
-      {mode === "MOTION" ? (
-        <div>
+      {mode === "PHOTO_GIF" ? (
+        <div
+          style={{
+            position: "relative",
+            height: 260,
+            borderRadius: 12,
+            overflow: "hidden",
+            background: "#0b0c0e",
+            border: "1px solid var(--border-accent)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {activeVisualSrc ? (
+            <img
+              src={activeVisualSrc}
+              alt={exercise.name}
+              onError={() => setImgError(true)}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "contain",
+              }}
+            />
+          ) : (
+            <div style={{ textAlign: "center", padding: 20, color: "#a1a1aa", fontSize: 13 }}>
+              Chưa có file ảnh cục bộ cho bài <strong>{exercise.name}</strong>. Chuyển sang tab{" "}
+              <strong>Nhúng Video YouTube</strong> để xem hướng dẫn trực tiếp.
+            </div>
+          )}
+
           <div
             style={{
-              position: "relative",
-              height: 220,
-              borderRadius: 12,
-              overflow: "hidden",
-              background: "#0b0c0e",
-              border: "1px solid var(--border-accent)",
+              position: "absolute",
+              bottom: 10,
+              left: 12,
+              right: 12,
+              display: "flex",
+              justifyContent: "space-between",
+              fontSize: 11,
+              fontWeight: 600,
+              color: "#f4f4f5",
+              background: "rgba(11, 12, 14, 0.78)",
+              padding: "5px 10px",
+              borderRadius: 8,
             }}
           >
-            {photo && (
-              <img
-                src={photo}
-                alt={exercise.name}
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  opacity: 0.28,
-                }}
-              />
-            )}
-            <div style={{ position: "relative", zIndex: 2, width: "100%", height: "100%" }}>
-              {renderKinematicSvg()}
-            </div>
-            <div
-              style={{
-                position: "absolute",
-                bottom: 10,
-                left: 12,
-                right: 12,
-                zIndex: 3,
-                display: "flex",
-                justifyContent: "space-between",
-                fontSize: 11,
-                fontWeight: 700,
-                color: "#e4e4e7",
-              }}
-            >
-              <span>{phaseLabel}</span>
-              <span style={{ color: "#ff8a5b" }}>{primaryMuscleName}</span>
-            </div>
+            <span>
+              {showGif && assets.gif
+                ? "Chuyển động lặp liên tục (GIF)"
+                : frameIndex === 0
+                  ? "Pha 1: Tư thế chuẩn bị"
+                  : "Pha 2: Điểm kết thúc biên độ"}
+            </span>
+            <span style={{ color: "#ff8a5b" }}>{primaryMuscleName}</span>
           </div>
-
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={Math.round(p * 100)}
-            aria-label="Tua pha chuyển động bài tập"
-            onChange={(e) => {
-              setPlaying(false);
-              setPhase(Number(e.target.value) / 100);
-            }}
-            style={{ width: "100%", marginTop: 10, accentColor: "var(--brand-orange)" }}
-          />
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -423,7 +382,7 @@ export function ExerciseMotionPlayer({ exercise, compact = false }: ExerciseMoti
             >
               <div style={{ fontSize: 13, color: "#d4d4d8", lineHeight: 1.5 }}>
                 Dán link video YouTube hướng dẫn bài <strong>{exercise.name}</strong> để phát trực tiếp
-                tại đây, hoặc mở video mẫu trên YouTube:
+                tại đây, hoặc tìm nhanh trên YouTube:
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <input

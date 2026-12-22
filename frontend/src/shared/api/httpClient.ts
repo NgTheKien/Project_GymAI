@@ -45,6 +45,20 @@ export async function apiRequest<T>(
   }
 
   if (!res.ok) {
+    if (
+      res.status === 401 &&
+      !path.startsWith("/api/v1/auth/") &&
+      typeof window !== "undefined"
+    ) {
+      try {
+        window.localStorage?.removeItem(AUTH_TOKEN_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      if (window.location?.pathname && window.location.pathname !== "/login") {
+        window.location.assign("/login?expired=1");
+      }
+    }
     const code = payload?.code ?? `HTTP_${res.status}`;
     const message = payload?.message ?? code;
     throw new ApiError(res.status, code, message);

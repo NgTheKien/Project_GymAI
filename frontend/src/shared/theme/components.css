@@ -16,7 +16,7 @@ textarea {
 .gymai-wordmark {
   display: inline-flex;
   align-items: baseline;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
   user-select: none;
@@ -46,51 +46,45 @@ textarea {
   color: var(--brand-orange);
 }
 
-/* Buttons — Tactile Studio Micro-Interactions */
+/* Buttons — Carbon & Volt Minimal Precision */
 .gymai-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: var(--radius-input);
-  font-weight: 600;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
   font-size: 14px;
-  line-height: 1.2;
-  padding: 10px 20px;
+  line-height: 1.25;
+  padding: 9px 18px;
   border: 1px solid transparent;
   cursor: pointer;
   transition:
-    transform 150ms var(--ease-out),
-    filter 150ms var(--ease-out),
-    background-color 150ms var(--ease-out),
-    border-color 150ms var(--ease-out),
-    box-shadow 150ms var(--ease-out),
-    opacity 150ms var(--ease-out);
-}
-
-.gymai-btn:active:not(:disabled) {
-  transform: scale(0.98);
+    background-color var(--ease-ui),
+    border-color var(--ease-ui),
+    color var(--ease-ui),
+    opacity var(--ease-ui);
 }
 
 .gymai-btn:focus-visible {
-  outline: 2px solid var(--brand-orange);
-  outline-offset: 3px;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .gymai-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
 }
 
 .gymai-btn--sm {
-  padding: 6px 14px;
+  padding: 6px 12px;
   font-size: 13px;
 }
 
 .gymai-btn--lg {
-  padding: 14px 24px;
+  padding: 12px 22px;
   font-size: 15px;
+  border-radius: var(--radius-lg);
 }
 
 .gymai-btn--full {
@@ -99,26 +93,25 @@ textarea {
 
 .gymai-btn--primary {
   background: var(--btn-primary);
-  color: #ffffff;
-  border-color: rgba(255, 122, 61, 0.45);
-  box-shadow: var(--shadow-orange);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary);
+  box-shadow: none;
 }
 
 .gymai-btn--primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px -2px rgba(255, 90, 31, 0.52);
+  background: var(--brand-primary-hover);
+  border-color: var(--brand-primary-hover);
 }
 
 .gymai-btn--secondary {
   background: var(--bg-secondary-btn);
   color: var(--text-primary);
-  border-color: var(--border-subtle);
+  border-color: var(--border-strong);
 }
 
 .gymai-btn--secondary:hover:not(:disabled) {
   background: var(--bg-secondary-btn-hover);
-  border-color: var(--border-accent);
+  border-color: var(--ink-primary);
 }
 
 .gymai-btn--ghost {
@@ -128,19 +121,18 @@ textarea {
 }
 
 .gymai-btn--ghost:hover:not(:disabled) {
-  background: rgba(255, 90, 31, 0.12);
+  background: var(--bg-subtle);
   color: var(--text-primary);
 }
 
 .gymai-btn--danger {
-  background: rgba(239, 68, 68, 0.14);
-  color: var(--status-danger);
-  border-color: rgba(248, 113, 113, 0.4);
+  background: var(--status-err-bg);
+  color: var(--status-err);
+  border-color: color-mix(in srgb, var(--status-err) 30%, transparent);
 }
 
 .gymai-btn--danger:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.24);
-  border-color: var(--status-danger);
+  border-color: var(--status-err);
 }
 
 .gymai-spinner {
@@ -173,27 +165,27 @@ textarea {
 }
 
 .gymai-chip--success {
-  background: rgba(34, 197, 94, 0.14);
-  color: var(--status-success);
-  border-color: rgba(74, 222, 128, 0.36);
+  background: var(--status-ok-bg);
+  color: var(--status-ok);
+  border-color: color-mix(in srgb, var(--status-ok) 24%, transparent);
 }
 
 .gymai-chip--info {
-  background: rgba(56, 189, 248, 0.14);
+  background: var(--status-info-bg);
   color: var(--status-info);
-  border-color: rgba(56, 189, 248, 0.38);
+  border-color: color-mix(in srgb, var(--status-info) 24%, transparent);
 }
 
 .gymai-chip--warning {
-  background: rgba(245, 158, 11, 0.14);
-  color: var(--status-warning);
-  border-color: rgba(251, 191, 36, 0.4);
+  background: var(--status-warn-bg);
+  color: var(--status-warn);
+  border-color: color-mix(in srgb, var(--status-warn) 24%, transparent);
 }
 
 .gymai-chip--danger {
-  background: rgba(239, 68, 68, 0.14);
-  color: var(--status-danger);
-  border-color: rgba(248, 113, 113, 0.4);
+  background: var(--status-err-bg);
+  color: var(--status-err);
+  border-color: color-mix(in srgb, var(--status-err) 24%, transparent);
 }
 
 /* Toast */
@@ -260,11 +252,11 @@ textarea {
 
 /* Surfaces & Form Controls */
 .gymai-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  box-shadow: var(--surface-specular), var(--shadow-elevated);
-  padding: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  padding: 20px;
 }
 
 .gymai-field {
@@ -298,14 +290,14 @@ textarea {
 .gymai-input:focus,
 .gymai-select:focus {
   outline: none;
-  border-color: var(--brand-orange);
-  box-shadow: 0 0 0 3px var(--focus-ring);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-ring) 30%, transparent);
 }
 
-/* AppShell Layout */
+/* AppShell Layout (dynamic sidebar rail + fluid main column) */
 .gymai-shell {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -352,15 +344,15 @@ textarea {
 }
 
 .gymai-nav-item:hover {
-  background: rgba(255, 90, 31, 0.08);
+  background: var(--bg-subtle);
   color: var(--text-primary);
 }
 
 .gymai-nav-item--active {
-  background: rgba(255, 90, 31, 0.16);
-  color: var(--text-primary);
-  font-weight: 700;
-  border-color: rgba(255, 90, 31, 0.55);
+  background: var(--brand-pine-soft);
+  color: var(--brand-pine);
+  font-weight: 600;
+  border-color: var(--border-accent);
 }
 
 .gymai-profile-box {
@@ -375,7 +367,7 @@ textarea {
 
 .gymai-profile-box__name {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -391,8 +383,8 @@ textarea {
 .gymai-shell__main,
 .gymai-main {
   min-width: 0;
-  padding: 32px 36px 56px;
-  max-width: 1180px;
+  padding: 28px 32px 56px;
+  max-width: 1280px;
   width: 100%;
   margin: 0 auto;
 }
@@ -482,7 +474,10 @@ textarea {
   position: absolute;
   top: 20px;
   right: 24px;
-  z-index: 5;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
 }
 
 /* Landing Page Styles */
@@ -558,7 +553,7 @@ textarea {
   border-radius: var(--radius-pill);
   background: rgba(16, 16, 20, 0.86);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 90, 31, 0.45);
+  border: 1px solid color-mix(in srgb, var(--brand-orange) 45%, transparent);
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
@@ -624,7 +619,7 @@ textarea {
 
 .gymai-why-card__num {
   font-size: 32px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.04em;
   color: var(--brand-orange);
   line-height: 1;
@@ -695,7 +690,7 @@ textarea {
   gap: 16px;
   text-align: left;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -855,8 +850,8 @@ textarea {
   }
 
   .gymai-bottom-nav__item--active {
-    background: rgba(255, 90, 31, 0.16);
-    border-color: rgba(255, 90, 31, 0.55);
+    background: color-mix(in srgb, var(--brand-orange) 16%, transparent);
+    border-color: color-mix(in srgb, var(--brand-orange) 55%, transparent);
     color: var(--text-primary);
   }
 
@@ -869,7 +864,7 @@ textarea {
 
   .gymai-bottom-nav__item--active .gymai-bottom-nav__dot {
     background: var(--brand-orange);
-    box-shadow: 0 0 8px rgba(255, 90, 31, 0.75);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--brand-orange) 75%, transparent);
   }
 }
 
@@ -932,7 +927,7 @@ textarea {
     from var(--beam-angle),
     transparent 0deg,
     transparent 230deg,
-    #ff5a1f 285deg,
+    var(--brand-orange) 285deg,
     #fbbf24 325deg,
     transparent 360deg
   );
@@ -969,7 +964,7 @@ textarea {
 .hs-title {
   margin: 0 0 22px;
   font-size: clamp(38px, 5vw, 62px);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.08;
   letter-spacing: -0.03em;
   color: var(--text-primary);
@@ -1016,7 +1011,7 @@ textarea {
 }
 
 .program-poster:hover .program-poster__img {
-  transform: scale(1.05);
+  transform: scale(1);
 }
 
 .program-poster__scrim {
@@ -1037,7 +1032,7 @@ textarea {
   right: 18px;
   z-index: 2;
   font-size: 74px;
-  font-weight: 900;
+  font-weight: 600;
   line-height: 0.9;
   letter-spacing: -0.05em;
   color: transparent;
@@ -1049,7 +1044,7 @@ textarea {
 
 .program-poster:hover .program-poster__num {
   transform: translateY(-6px) rotate(-3deg);
-  -webkit-text-stroke-color: #ff5a1f;
+  -webkit-text-stroke-color: var(--brand-orange);
 }
 
 .program-poster__body {
@@ -1086,7 +1081,7 @@ textarea {
 .cta-full__title {
   margin: 0 0 14px;
   font-size: clamp(28px, 3.8vw, 42px);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.12;
   letter-spacing: -0.03em;
   color: #f4f4f5;
@@ -1113,7 +1108,7 @@ textarea {
   background: linear-gradient(180deg, #ff6b2b 0%, #e0430d 100%);
   color: #ffffff;
   border: 1px solid rgba(255, 122, 61, 0.45);
-  box-shadow: 0 6px 20px -2px rgba(255, 90, 31, 0.3);
+  box-shadow: 0 6px 20px -2px color-mix(in srgb, var(--brand-orange) 30%, transparent);
   cursor: pointer;
   transition: transform 160ms var(--ease-out), filter 140ms ease, background 160ms ease, border-color 160ms ease;
 }
@@ -1152,7 +1147,7 @@ textarea {
   background: transparent;
   color: var(--text-secondary);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   padding: 6px 10px;
   border-radius: var(--radius-pill);
@@ -1200,7 +1195,7 @@ textarea {
 .gymai-modal__title {
   margin: 0 0 8px;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -1228,7 +1223,7 @@ textarea {
 
 .gymai-demo-box__title {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-secondary);
   margin: 0 0 10px;
 }
@@ -1261,7 +1256,7 @@ textarea {
 
 .gymai-demo-btn__role {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--brand-orange);
 }
 
@@ -1336,10 +1331,11 @@ textarea {
   color: var(--text-primary);
 }
 
-.gymai-segmented__btn--active {
-  background: rgba(255, 90, 31, 0.16);
-  color: var(--text-primary);
-  border-color: var(--border-accent);
+.gymai-segmented__btn.gymai-segmented__btn--active,
+.gymai-segmented__btn.gymai-segmented__btn--active:hover:not(:disabled) {
+  background: var(--btn-primary);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary);
 }
 
 .gymai-posture-actions {
@@ -1375,7 +1371,7 @@ textarea {
   border-radius: 14px;
   background: radial-gradient(
       circle at 50% 24%,
-      rgba(255, 90, 31, 0.16),
+      color-mix(in srgb, var(--brand-orange) 16%, transparent),
       transparent 58%
     ),
     #0e0e13;
@@ -1462,12 +1458,12 @@ textarea {
 }
 
 .gymai-readiness-pill--busy {
-  border-color: rgba(255, 90, 31, 0.55);
+  border-color: color-mix(in srgb, var(--brand-orange) 55%, transparent);
   color: #ffedd5;
 }
 
 .gymai-readiness-pill--busy .gymai-readiness-pill__dot {
-  background: #ff5a1f;
+  background: var(--brand-orange);
 }
 
 .gymai-camera-guide__angle-badge {
@@ -1477,11 +1473,11 @@ textarea {
   z-index: 2;
   padding: 5px 10px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 90, 31, 0.18);
-  border: 1px solid rgba(255, 90, 31, 0.45);
+  background: color-mix(in srgb, var(--brand-orange) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-orange) 45%, transparent);
   color: #ff9c6b;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -1547,18 +1543,18 @@ textarea {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  background: rgba(255, 90, 31, 0.15);
+  background: color-mix(in srgb, var(--brand-orange) 15%, transparent);
   border: 1px solid var(--border-accent);
   color: var(--brand-orange);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 
 .gymai-camera-checklist__title {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 2px;
 }
@@ -1587,7 +1583,7 @@ textarea {
   gap: 8px;
   padding: 10px 14px;
   background: rgba(11, 11, 13, 0.92);
-  border-bottom: 1px solid rgba(255, 90, 31, 0.25);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-orange) 25%, transparent);
 }
 
 .gymai-pose-overlay__hud .gymai-readiness-pill,
@@ -1663,7 +1659,7 @@ textarea {
 
 .gymai-kpi-card__value {
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--brand-orange);
   font-variant-numeric: tabular-nums;
@@ -1721,7 +1717,7 @@ textarea {
 .gymai-explainable-card__eyebrow {
   display: inline-block;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--brand-orange);
@@ -1731,7 +1727,7 @@ textarea {
 .gymai-explainable-card__title {
   margin: 0;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -1755,7 +1751,7 @@ textarea {
 .gymai-explainable-section__title {
   margin: 0;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -1765,7 +1761,7 @@ textarea {
   padding: 3px 8px;
   border-radius: 6px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1777,7 +1773,7 @@ textarea {
 }
 
 .gymai-layer-badge--ai {
-  background: rgba(255, 90, 31, 0.14);
+  background: color-mix(in srgb, var(--brand-orange) 14%, transparent);
   color: var(--brand-orange);
   border: 1px solid var(--border-accent);
 }
@@ -1817,7 +1813,7 @@ textarea {
 
 .gymai-finding-item__label {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -1909,12 +1905,12 @@ textarea {
   100% {
     opacity: 1;
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.7);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-orange) 70%, transparent);
   }
   50% {
     opacity: 0.85;
     transform: scale(1.12);
-    box-shadow: 0 0 0 6px rgba(255, 90, 31, 0);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand-orange) 1%, transparent);
   }
 }
 
@@ -2014,7 +2010,7 @@ textarea {
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #e4e4e7;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -2032,10 +2028,10 @@ textarea {
   border-radius: 10px;
   background: rgba(9, 9, 11, 0.88);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 90, 31, 0.55);
+  border: 1px solid color-mix(in srgb, var(--brand-orange) 55%, transparent);
   color: #ffffff;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   width: fit-content;
   max-width: calc(100% - 32px);
@@ -2071,7 +2067,7 @@ textarea {
 
 .gymai-sandbox__metric-label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
@@ -2079,7 +2075,7 @@ textarea {
 
 .gymai-sandbox__metric-val {
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.15;
   color: var(--text-primary);
@@ -2189,7 +2185,7 @@ textarea {
 
 .gymai-ring-card__pct {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
   line-height: 1;
@@ -2218,7 +2214,7 @@ textarea {
 
 .gymai-ring-card__stat-label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
@@ -2227,7 +2223,7 @@ textarea {
 
 .gymai-ring-card__stat-val {
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -2324,12 +2320,12 @@ textarea {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 90, 31, 0.22) 20%,
+    color-mix(in srgb, var(--brand-orange) 22%, transparent) 20%,
     rgba(255, 122, 61, 0.72) 50%,
-    rgba(255, 90, 31, 0.22) 80%,
+    color-mix(in srgb, var(--brand-orange) 22%, transparent) 80%,
     transparent 100%
   );
-  box-shadow: 0 0 8px rgba(255, 90, 31, 0.35);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--brand-orange) 35%, transparent);
   animation: hudScan 5.5s ease-in-out infinite;
 }
 
@@ -2407,7 +2403,7 @@ textarea {
 
 .gymai-compare__eyebrow {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--brand-orange);
@@ -2417,7 +2413,7 @@ textarea {
 .gymai-compare__title {
   margin: 0 0 8px;
   font-size: clamp(22px, 2.8vw, 30px);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--text-primary);
   display: flex;
@@ -2428,7 +2424,7 @@ textarea {
 
 .gymai-compare__vs {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
@@ -2455,7 +2451,7 @@ textarea {
   background: var(--bg-elevated);
   color: var(--text-secondary);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -2524,7 +2520,7 @@ textarea {
   padding: 6px 12px;
   border-radius: var(--radius-pill);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   backdrop-filter: blur(10px);
@@ -2539,10 +2535,10 @@ textarea {
 
 .gymai-compare__badge--after {
   right: 16px;
-  background: rgba(255, 90, 31, 0.9);
+  background: color-mix(in srgb, var(--brand-orange) 90%, transparent);
   border: 1px solid rgba(255, 160, 122, 0.55);
   color: #ffffff;
-  box-shadow: 0 6px 18px rgba(255, 90, 31, 0.35);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--brand-orange) 35%, transparent);
 }
 
 .gymai-compare__note {
@@ -2571,9 +2567,9 @@ textarea {
   align-items: center;
   gap: 8px;
   background: rgba(9, 9, 11, 0.88);
-  border: 1px solid rgba(255, 90, 31, 0.55);
+  border: 1px solid color-mix(in srgb, var(--brand-orange) 55%, transparent);
   color: #ffffff;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2583,10 +2579,10 @@ textarea {
   bottom: 0;
   z-index: 5;
   width: 1.5px;
-  background: #ff5a1f;
+  background: var(--brand-orange);
   transform: translateX(-50%);
   pointer-events: none;
-  box-shadow: 0 0 12px rgba(255, 90, 31, 0.65);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--brand-orange) 65%, transparent);
 }
 
 .gymai-compare__handle {
@@ -2597,15 +2593,15 @@ textarea {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #ff5a1f;
+  background: var(--brand-orange);
   border: 2px solid #ffffff;
   color: #ffffff;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(255, 90, 31, 0.28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 0 4px color-mix(in srgb, var(--brand-orange) 28%, transparent);
 }
 
 .gymai-compare__range {
@@ -2621,19 +2617,12 @@ textarea {
   appearance: none;
 }
 
-/* 3. Apple Watch Ultra × Whoop Inverted High-Contrast Editorial Band */
+/* 3. Elevated Contrast Band — respects active Dark / Light surface tokens */
 .gymai-band-inverted {
-  background: #f5f5f7;
-  color: #141518;
-  --text-primary: #141518;
-  --text-secondary: #52525b;
-  --text-muted: #71717a;
-  --bg-card: #ffffff;
-  --border-subtle: #e4e4e7;
-  --border-accent: rgba(217, 68, 18, 0.4);
-  --brand-orange: #d94412;
-  border-top: 1px solid #e4e4e7;
-  border-bottom: 1px solid #e4e4e7;
+  background: var(--bg-elevated, #111318);
+  color: var(--text-primary);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
   padding: 96px 24px;
 }
 
@@ -2645,64 +2634,41 @@ textarea {
 
 .gymai-band-inverted__eyebrow {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #d94412;
+  color: var(--brand-orange);
   margin-bottom: 8px;
 }
 
 .gymai-band-inverted h2,
 .gymai-band-inverted h3 {
-  color: #141518;
+  color: var(--text-primary);
 }
 
 .gymai-band-inverted p {
-  color: #52525b;
+  color: var(--text-secondary);
 }
 
 .gymai-band-inverted .gymai-why-card {
-  background: #ffffff;
-  border: 1px solid #e4e4e7;
-  box-shadow: 0 1px 2px rgba(20, 21, 24, 0.04), 0 12px 28px -14px rgba(20, 21, 24, 0.08);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
 }
 
 .gymai-band-inverted .gymai-why-card__num {
-  color: #d94412;
+  color: var(--brand-orange);
 }
 
 :root[data-theme="light"] .gymai-band-inverted {
-  background: #0b0c0e;
-  color: #f4f4f5;
-  --text-primary: #f4f4f5;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-  --bg-card: #16181d;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-accent: rgba(255, 90, 31, 0.42);
-  --brand-orange: #ff5a1f;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-:root[data-theme="light"] .gymai-band-inverted__eyebrow,
-:root[data-theme="light"] .gymai-band-inverted .gymai-why-card__num {
-  color: #ff5a1f;
-}
-
-:root[data-theme="light"] .gymai-band-inverted h2,
-:root[data-theme="light"] .gymai-band-inverted h3 {
-  color: #f4f4f5;
-}
-
-:root[data-theme="light"] .gymai-band-inverted p {
-  color: #a1a1aa;
+  background: #f5f5f7;
+  color: #141518;
+  border-top: 1px solid #e4e4e7;
+  border-bottom: 1px solid #e4e4e7;
 }
 
 :root[data-theme="light"] .gymai-band-inverted .gymai-why-card {
-  background: #16181d;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 14px 32px -14px rgba(0, 0, 0, 0.62);
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
 }
 
 /* 3b. Member Quick-Start 3-Tile Bar (.gymai-quickstart) */
@@ -2721,7 +2687,7 @@ textarea {
 .gymai-quickstart__title {
   margin: 0;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
@@ -2761,7 +2727,7 @@ textarea {
 
 .gymai-quickstart-tile__title {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 4px;
 }
@@ -2774,7 +2740,7 @@ textarea {
 
 .gymai-quickstart-tile__cta {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--brand-orange);
 }
 
@@ -2819,7 +2785,7 @@ textarea {
 
 .gymai-bento-card__eyebrow {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--brand-orange);
@@ -2889,7 +2855,7 @@ textarea {
 .gymai-bento-ring__val {
   position: absolute;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
   line-height: 1;
@@ -2897,7 +2863,7 @@ textarea {
 
 .gymai-bento-ring__label {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   line-height: 1.25;
 }
@@ -2957,7 +2923,7 @@ textarea {
   padding: 3px 8px;
   border-radius: var(--radius-pill);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -2981,7 +2947,7 @@ textarea {
 
 .gymai-bento-pt__name {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
@@ -3012,7 +2978,7 @@ textarea {
 
 .gymai-bento-pt__link {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--brand-orange-light);
   white-space: nowrap;
 }
@@ -3123,7 +3089,7 @@ textarea {
 
 .gymai-muscle-map__eyebrow {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--brand-orange);
@@ -3131,7 +3097,7 @@ textarea {
 
 .gymai-muscle-map__caption {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.45;
   color: var(--text-primary);
 }
@@ -3154,13 +3120,13 @@ textarea {
 }
 
 .gymai-muscle-map__dot--muscle {
-  background: rgba(255, 90, 31, 0.34);
+  background: color-mix(in srgb, var(--brand-orange) 34%, transparent);
   border: 1px solid var(--brand-orange);
 }
 
 .gymai-muscle-map__dot--joint {
   background: var(--brand-orange);
-  box-shadow: 0 0 8px rgba(255, 90, 31, 0.65);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--brand-orange) 65%, transparent);
 }
 
 /* 2. Tonal-inspired Rep-by-Rep Rhythm Strip (.gymai-rep-rhythm) */
@@ -3184,7 +3150,7 @@ textarea {
 
 .gymai-rep-rhythm__title {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--text-primary);
@@ -3229,7 +3195,7 @@ textarea {
 
 .gymai-rep-rhythm__sec {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
@@ -3257,7 +3223,7 @@ textarea {
 
 .gymai-rep-rhythm__label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -3289,7 +3255,7 @@ textarea {
 .gymai-rep-rhythm__badge {
   flex-shrink: 0;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-secondary);
   padding: 3px 8px;
   border-radius: var(--radius-pill);
@@ -3319,7 +3285,7 @@ textarea {
 
 .gymai-calc__eyebrow {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--brand-orange);
@@ -3329,7 +3295,7 @@ textarea {
 .gymai-calc__title {
   margin: 0 0 8px;
   font-size: clamp(24px, 3vw, 32px);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
   color: var(--text-primary);
 }
@@ -3374,13 +3340,13 @@ textarea {
 
 .gymai-calc__label {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
 .gymai-calc__slider-val {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--brand-orange);
   letter-spacing: -0.02em;
 }
@@ -3425,7 +3391,7 @@ textarea {
 
 .gymai-calc__summary-eyebrow {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-secondary);
@@ -3434,7 +3400,7 @@ textarea {
 
 .gymai-calc__summary-value {
   font-size: clamp(32px, 4vw, 44px);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.1;
   color: var(--text-primary);
@@ -3462,14 +3428,14 @@ textarea {
 
 .gymai-calc__zone-label {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: 6px;
 }
 
 .gymai-calc__zone-val {
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
   margin-bottom: 4px;
@@ -3517,7 +3483,7 @@ textarea {
 
 .gymai-scrolly__eyebrow {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--brand-orange);
@@ -3527,7 +3493,7 @@ textarea {
 .gymai-scrolly__title {
   margin: 0 0 12px;
   font-size: clamp(26px, 3.4vw, 38px);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
   color: var(--text-primary);
 }
@@ -3592,7 +3558,7 @@ textarea {
 .gymai-scrolly__card-title {
   margin: 0 0 10px;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
@@ -3655,7 +3621,7 @@ textarea {
   align-items: center;
   gap: 7px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: #ff7a3d;
@@ -3664,7 +3630,7 @@ textarea {
 
 .gymai-scrolly__overlay-title {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: #f4f4f5;
   line-height: 1.4;
 }
@@ -3773,7 +3739,7 @@ textarea {
   color: var(--text-muted);
   font-family: var(--font-sans);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -3837,7 +3803,7 @@ textarea {
   color: var(--text-muted);
   font-family: var(--font-sans);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gymai-cmdk__list {
@@ -3849,7 +3815,7 @@ textarea {
 .gymai-cmdk__group {
   padding: 8px 10px 4px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
@@ -3937,7 +3903,7 @@ textarea {
 .gymai-share-modal__title {
   margin: 0 0 4px;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -3971,7 +3937,7 @@ textarea {
   border-radius: 14px;
   padding: 22px;
   background:
-    radial-gradient(circle at 86% 12%, rgba(255, 90, 31, 0.16), transparent 46%),
+    radial-gradient(circle at 86% 12%, color-mix(in srgb, var(--brand-orange) 16%, transparent), transparent 46%),
     linear-gradient(155deg, #0b0c0e 0%, #111317 55%, #0b0c0e 100%);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #f4f4f5;
@@ -3990,13 +3956,13 @@ textarea {
 
 .gymai-share-card__brand {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: #f4f4f5;
 }
 
 .gymai-share-card__brand span {
-  color: #ff5a1f;
+  color: var(--brand-orange);
 }
 
 .gymai-share-card__date {
@@ -4013,25 +3979,25 @@ textarea {
 
 .gymai-share-card__eyebrow {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #ff5a1f;
+  color: var(--brand-orange);
 }
 
 .gymai-share-card__exercise {
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: #f4f4f5;
 }
 
 .gymai-share-card__metric {
   font-size: clamp(44px, 10vw, 56px);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1.05;
-  color: #ff5a1f;
+  color: var(--brand-orange);
   margin-top: 6px;
 }
 
@@ -4056,8 +4022,8 @@ textarea {
 
 .gymai-share-card__zone-pct {
   font-size: 11px;
-  font-weight: 700;
-  color: #ff5a1f;
+  font-weight: 600;
+  color: var(--brand-orange);
 }
 
 .gymai-share-card__zone-label {
@@ -4068,7 +4034,7 @@ textarea {
 
 .gymai-share-card__zone-kg {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 600;
   color: #f4f4f5;
   margin-top: 8px;
 }
@@ -4108,7 +4074,7 @@ textarea {
 
 .gymai-voice-box__eyebrow {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--brand-orange);
@@ -4118,7 +4084,7 @@ textarea {
 .gymai-voice-box__title {
   margin: 0 0 8px;
   font-size: clamp(22px, 3vw, 30px);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
   color: var(--text-primary);
 }
@@ -4229,7 +4195,7 @@ textarea {
 
 .gymai-voice-box__card-label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-muted);
@@ -4237,7 +4203,7 @@ textarea {
 
 .gymai-voice-box__card-val {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
@@ -4415,7 +4381,7 @@ textarea {
 
 .gymai-radar__eyebrow {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
@@ -4429,7 +4395,7 @@ textarea {
 
 .gymai-radar__score strong {
   color: var(--text-primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gymai-radar__legend {
@@ -4460,7 +4426,7 @@ textarea {
 
 .gymai-radar__swatch--user {
   border: 1.5px solid var(--brand-orange);
-  background: rgba(255, 90, 31, 0.24);
+  background: color-mix(in srgb, var(--brand-orange) 24%, transparent);
 }
 
 .gymai-radar__svg {
@@ -4492,11 +4458,11 @@ textarea {
 }
 
 .gymai-radar__user {
-  fill: rgba(255, 90, 31, 0.2);
+  fill: color-mix(in srgb, var(--brand-orange) 20%, transparent);
   stroke: var(--brand-orange);
   stroke-width: 2;
   stroke-linejoin: round;
-  transition: all 220ms var(--ease-out);
+  transition: opacity 180ms ease-out, transform 180ms ease-out;
 }
 
 .gymai-radar__dot {
@@ -4517,7 +4483,7 @@ textarea {
   fill: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gymai-radar__label--active .gymai-radar__label,
@@ -4569,7 +4535,7 @@ textarea {
 
 .gymai-wizard__step-label {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--brand-orange);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -4579,7 +4545,7 @@ textarea {
 .gymai-wizard__title {
   margin: 0;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.3;
 }
@@ -4644,7 +4610,7 @@ textarea {
 
 .gymai-wizard__choice-title {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gymai-wizard__choice-hint {
@@ -4684,7 +4650,7 @@ textarea {
 
 .gymai-wizard__bmi-val {
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--brand-orange);
 }
 
@@ -4779,7 +4745,7 @@ textarea {
 
 .gymai-tempo__eyebrow {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
@@ -4788,7 +4754,7 @@ textarea {
 .gymai-tempo__title {
   margin: 0;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -4864,7 +4830,7 @@ textarea {
 
 .gymai-tempo__panel-title {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -4931,7 +4897,7 @@ textarea {
 .gymai-tempo__ring-val {
   position: absolute;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -4984,7 +4950,7 @@ textarea {
 
 .gymai-tempo__phase-name {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -5044,10 +5010,10 @@ textarea {
 
 .gymai-skeleton-replay__stage {
   position: relative;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  background: #0b0c0e;
-  border: 1px solid var(--border-accent);
+  background: var(--lab-void);
+  border: 1px solid var(--lab-border);
 }
 
 .gymai-skeleton-replay__hud-top {
@@ -5070,29 +5036,28 @@ textarea {
   gap: 7px;
   padding: 5px 11px;
   border-radius: var(--radius-pill);
-  background: rgba(11, 12, 14, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #f4f4f5;
+  background: rgba(10, 10, 10, 0.88);
+  border: 1px solid var(--lab-border);
+  color: var(--lab-ink);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .gymai-skeleton-replay__dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #ff5a1f;
-  box-shadow: 0 0 8px rgba(255, 90, 31, 0.85);
+  background: var(--brand-volt);
 }
 
 .gymai-skeleton-replay__rep-tag {
   padding: 5px 10px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 90, 31, 0.18);
-  border: 1px solid rgba(255, 90, 31, 0.45);
-  color: #ffb28d;
+  background: rgba(184, 242, 44, 0.14);
+  border: 1px solid rgba(184, 242, 44, 0.35);
+  color: var(--brand-volt);
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gymai-skeleton-replay__canvas {
@@ -5100,7 +5065,7 @@ textarea {
   width: 100%;
   height: auto;
   aspect-ratio: 4 / 3;
-  background: #0b0c0e;
+  background: var(--lab-void);
 }
 
 .gymai-skeleton-replay__angle-hud {
@@ -5118,22 +5083,22 @@ textarea {
   flex-direction: column;
   gap: 2px;
   padding: 6px 10px;
-  border-radius: 10px;
-  background: rgba(11, 12, 14, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  background: rgba(10, 10, 10, 0.88);
+  border: 1px solid var(--lab-border);
   min-width: 78px;
 }
 
 .gymai-skeleton-replay__angle-label {
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: #a1a1aa;
 }
 
 .gymai-skeleton-replay__angle-val {
   font-size: 14px;
-  font-weight: 800;
-  color: #f4f4f5;
+  font-weight: 600;
+  color: var(--lab-ink);
 }
 
 .gymai-skeleton-replay__controls {
@@ -5141,9 +5106,10 @@ textarea {
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-border);
+  color: var(--lab-ink);
 }
 
 .gymai-skeleton-replay__control-row {
@@ -5156,18 +5122,19 @@ textarea {
 
 .gymai-skeleton-replay__play-btn {
   padding: 6px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--border-accent);
-  background: rgba(255, 90, 31, 0.14);
-  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--lab-border);
+  background: var(--lab-elevated);
+  color: var(--lab-ink);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease;
+  transition: background-color var(--ease-ui), border-color var(--ease-ui);
 }
 
 .gymai-skeleton-replay__play-btn:hover:not(:disabled) {
-  background: rgba(255, 90, 31, 0.24);
+  background: var(--lab-hover);
+  border-color: var(--brand-volt);
 }
 
 .gymai-skeleton-replay__play-btn:disabled {
@@ -5178,38 +5145,39 @@ textarea {
 .gymai-skeleton-replay__speed {
   display: inline-flex;
   padding: 3px;
-  border-radius: 8px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--lab-elevated);
+  border: 1px solid var(--lab-border);
   gap: 3px;
 }
 
 .gymai-skeleton-replay__speed-btn {
   border: none;
   background: transparent;
-  color: var(--text-secondary);
+  color: #a1a1aa;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   padding: 4px 9px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .gymai-skeleton-replay__speed-btn--active {
-  background: var(--brand-orange);
-  color: #ffffff;
+  background: var(--brand-volt);
+  color: #141413;
+  font-weight: 600;
 }
 
 .gymai-skeleton-replay__frame-meta {
   font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-weight: 500;
+  color: #a1a1aa;
   margin-left: auto;
 }
 
 .gymai-skeleton-replay__scrubber {
   width: 100%;
-  accent-color: var(--brand-orange);
+  accent-color: var(--brand-volt);
   cursor: pointer;
 }
 
@@ -5274,7 +5242,7 @@ textarea {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gymai-rep-row__dot {
@@ -5332,7 +5300,7 @@ textarea {
 .gymai-video-history__title {
   margin: 0 0 4px;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gymai-video-history__sub {
@@ -5427,10 +5395,10 @@ textarea {
 
 .gymai-hero-cinematic__eyebrow {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: #ff8a5b;
+  color: var(--brand-orange);
   margin-bottom: 18px;
 }
 
@@ -5445,7 +5413,7 @@ textarea {
     110deg,
     #f4f4f5 0%,
     #f4f4f5 36%,
-    #ff8a5b 50%,
+    var(--brand-orange) 50%,
     #f4f4f5 64%,
     #f4f4f5 100%
   );
@@ -5477,7 +5445,7 @@ textarea {
 
 .gymai-hero-cinematic__ghost:hover {
   background: rgba(39, 39, 42, 0.85) !important;
-  border-color: rgba(255, 138, 91, 0.6) !important;
+  border-color: color-mix(in srgb, var(--brand-orange) 60%, transparent) !important;
 }
 
 /* Floating AI Coach Card */
@@ -5504,7 +5472,7 @@ textarea {
 
 .gymai-hero-ai-card__title {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   color: #f4f4f5;
 }
@@ -5531,14 +5499,14 @@ textarea {
 }
 
 .gymai-hero-ai-card__chip:hover {
-  border-color: rgba(255, 138, 91, 0.55);
-  background: rgba(255, 90, 31, 0.12);
+  border-color: color-mix(in srgb, var(--brand-orange) 55%, transparent);
+  background: color-mix(in srgb, var(--brand-orange) 12%, transparent);
   color: #ffffff;
 }
 
 .gymai-hero-ai-card__chip--active {
-  border-color: #ff5a1f;
-  background: rgba(255, 90, 31, 0.2);
+  border-color: var(--brand-orange);
+  background: color-mix(in srgb, var(--brand-orange) 20%, transparent);
   color: #ffffff;
 }
 
@@ -5546,15 +5514,15 @@ textarea {
   padding: 12px 14px;
   border-radius: 12px;
   background: rgba(9, 9, 11, 0.72);
-  border: 1px solid rgba(255, 90, 31, 0.34);
+  border: 1px solid color-mix(in srgb, var(--brand-orange) 34%, transparent);
 }
 
 .gymai-hero-ai-card__answer-label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: #ff8a5b;
+  color: var(--brand-orange);
   margin-bottom: 5px;
 }
 
@@ -5581,8 +5549,8 @@ textarea {
 
 .gymai-hero-ai-card__cta {
   font-size: 13px;
-  font-weight: 700;
-  color: #ff8a5b;
+  font-weight: 600;
+  color: var(--brand-orange);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -5601,7 +5569,7 @@ textarea {
 
 .gymai-hero-cinematic__stat-val {
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 600;
   color: #f4f4f5;
   letter-spacing: -0.02em;
   margin-bottom: 4px;
@@ -5646,7 +5614,7 @@ textarea {
 
 .gymai-muscle-map__figcap {
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
@@ -5666,13 +5634,13 @@ textarea {
 }
 
 .gymai-muscle-map__part--secondary polygon {
-  fill: rgba(255, 90, 31, 0.35);
-  stroke: rgba(255, 90, 31, 0.62);
+  fill: color-mix(in srgb, var(--brand-orange) 35%, transparent);
+  stroke: color-mix(in srgb, var(--brand-orange) 62%, transparent);
 }
 
 .gymai-muscle-map__part--primary polygon {
-  fill: #ff5a1f;
-  stroke: #ff8a5b;
+  fill: var(--brand-orange);
+  stroke: var(--brand-orange);
 }
 
 .gymai-muscle-map__pills {
@@ -5689,12 +5657,12 @@ textarea {
   padding: 3px 9px;
   border-radius: var(--radius-pill);
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gymai-muscle-map__pill--primary {
-  background: rgba(255, 90, 31, 0.14);
-  border: 1px solid rgba(255, 90, 31, 0.48);
+  background: color-mix(in srgb, var(--brand-orange) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-orange) 48%, transparent);
   color: var(--text-primary);
 }
 
@@ -5722,11 +5690,11 @@ textarea {
   padding: 5px 11px;
   border-radius: var(--radius-pill);
   background: rgba(9, 9, 11, 0.8);
-  border: 1px solid rgba(255, 90, 31, 0.45);
+  border: 1px solid color-mix(in srgb, var(--brand-orange) 45%, transparent);
   backdrop-filter: blur(10px);
   color: #f4f4f5;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -5745,9 +5713,9 @@ textarea {
 }
 
 .gymai-hud-step-pill__dot--active {
-  background: #ff5a1f;
+  background: var(--brand-orange);
   transform: scale(1.25);
-  box-shadow: 0 0 8px rgba(255, 90, 31, 0.75);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--brand-orange) 75%, transparent);
 }
 
 .gymai-hud-step-pill__text {
@@ -5792,7 +5760,7 @@ textarea {
 }
 
 .gymai-rep-rhythm__col--active {
-  box-shadow: 0 8px 20px rgba(255, 90, 31, 0.14);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--brand-orange) 14%, transparent);
 }
 
 .gymai-rep-rhythm__sec {
@@ -5804,8 +5772,8 @@ textarea {
 }
 
 .gymai-rep-rhythm__col--active .gymai-rep-rhythm__sec {
-  background: rgba(255, 90, 31, 0.16);
-  border-color: rgba(255, 90, 31, 0.45);
+  background: color-mix(in srgb, var(--brand-orange) 16%, transparent);
+  border-color: color-mix(in srgb, var(--brand-orange) 45%, transparent);
   color: var(--text-primary);
 }
 
@@ -5831,9 +5799,9 @@ textarea {
 }
 
 .gymai-rep-rhythm__badge--warn {
-  color: #ff5a1f;
-  border-color: rgba(255, 90, 31, 0.4);
-  background: rgba(255, 90, 31, 0.12);
+  color: var(--brand-orange);
+  border-color: color-mix(in srgb, var(--brand-orange) 40%, transparent);
+  background: color-mix(in srgb, var(--brand-orange) 12%, transparent);
 }
 
 .gymai-rep-rhythm__badge--slow {
@@ -5919,7 +5887,7 @@ textarea {
 
 .gymai-calc__zone-reps {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-muted);
   padding: 2px 7px;
   border-radius: var(--radius-pill);
@@ -5953,11 +5921,11 @@ textarea {
 }
 
 .gymai-calc__zone-bar-fill--hypertrophy {
-  background: linear-gradient(90deg, #fb923c, #ff5a1f);
+  background: linear-gradient(90deg, #fb923c, var(--brand-orange));
 }
 
 .gymai-calc__zone-bar-fill--strength {
-  background: linear-gradient(90deg, #ff5a1f, #e11d48);
+  background: linear-gradient(90deg, var(--brand-orange), #e11d48);
 }
 
 @media (max-width: 960px) {
@@ -6048,7 +6016,7 @@ textarea {
 
 .gymai-input-toggle:hover {
   color: var(--text-primary);
-  background: rgba(255, 90, 31, 0.12);
+  background: color-mix(in srgb, var(--brand-orange) 12%, transparent);
 }
 
 .gymai-input--invalid {
@@ -6170,7 +6138,7 @@ textarea {
   background: transparent;
   color: var(--text-secondary);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   padding: 5px 9px;
   border-radius: 999px;
@@ -6179,8 +6147,8 @@ textarea {
 }
 
 .gymai-lang-toggle__btn--active {
-  background: var(--brand-orange);
-  color: #ffffff;
+  background: var(--btn-primary);
+  color: var(--btn-primary-ink);
 }
 
 .gymai-hamburger-btn {
@@ -6279,7 +6247,7 @@ textarea {
   padding: 12px 18px;
   border-radius: 999px;
   background: rgba(17, 19, 23, 0.78);
-  border: 1px solid rgba(255, 90, 31, 0.45);
+  border: 1px solid color-mix(in srgb, var(--brand-orange) 45%, transparent);
   color: #f4f4f5;
   font-size: 14px;
   font-weight: 600;
@@ -6291,7 +6259,7 @@ textarea {
 .gymai-ai-reopen-btn:hover {
   transform: translateY(-2px);
   border-color: var(--brand-orange);
-  background: rgba(255, 90, 31, 0.18);
+  background: color-mix(in srgb, var(--brand-orange) 18%, transparent);
 }
 
 /* Modern Animated Trust Strip */
@@ -6312,7 +6280,7 @@ textarea {
   background: linear-gradient(
     110deg,
     transparent 20%,
-    rgba(255, 90, 31, 0.14) 50%,
+    color-mix(in srgb, var(--brand-orange) 14%, transparent) 50%,
     transparent 80%
   );
   transform: translateX(-100%);
@@ -6345,7 +6313,7 @@ textarea {
 
 /* Studio Motion Lab — Smooth SVG Morph + Control Dock (Zero Overlap) */
 .gymai-hud-svg--smooth .gymai-hud-morph {
-  transition: all 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 180ms ease-out, transform 180ms ease-out;
 }
 
 .gymai-studio-stage {
@@ -6386,7 +6354,7 @@ textarea {
 
 .gymai-studio-dock__badge {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   padding: 4px 10px;
@@ -6401,7 +6369,7 @@ textarea {
   align-items: center;
   gap: 7px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--brand-orange-light);
 }
 
@@ -6447,24 +6415,24 @@ textarea {
 
 .gymai-studio-step--active {
   border-color: var(--brand-orange);
-  background: rgba(255, 90, 31, 0.12);
+  background: color-mix(in srgb, var(--brand-orange) 12%, transparent);
   color: var(--text-primary);
 }
 
 .gymai-studio-step__idx {
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--brand-orange-light);
 }
 
 .gymai-studio-step__name {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gymai-studio-step__val {
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -6496,7 +6464,7 @@ textarea {
 }
 
 .gymai-studio-gauge__fill--warn {
-  background: linear-gradient(90deg, #ff5a1f, #fbbf24);
+  background: linear-gradient(90deg, var(--brand-orange), #fbbf24);
 }
 
 .gymai-studio-gauge__fill--ok {
@@ -6518,7 +6486,7 @@ textarea {
 .gymai-compare__toggle--on {
   border-color: var(--border-accent);
   color: var(--brand-orange-light);
-  background: rgba(255, 90, 31, 0.12);
+  background: color-mix(in srgb, var(--brand-orange) 12%, transparent);
 }
 
 .gymai-compare-live {
@@ -6546,7 +6514,7 @@ textarea {
 
 .gymai-compare-live__val {
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
@@ -6564,11 +6532,11 @@ textarea {
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gymai-compare-live__pill--warn {
-  background: rgba(255, 90, 31, 0.14);
+  background: color-mix(in srgb, var(--brand-orange) 14%, transparent);
   color: var(--brand-orange-light);
 }
 
@@ -6601,7 +6569,7 @@ textarea {
 
 .gymai-calc-plan__title {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -6631,7 +6599,7 @@ textarea {
 
 .gymai-calc-plan__kg {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--brand-orange-light);
   margin: 4px 0 2px;
 }
@@ -6666,7 +6634,7 @@ textarea {
 
 .gymai-rich-footer__heading {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-primary);
@@ -7038,7 +7006,7 @@ textarea {
   transition: opacity 240ms ease;
   background: radial-gradient(
     260px circle at var(--spot-x, -200px) var(--spot-y, -200px),
-    rgba(255, 90, 31, 0.14),
+    color-mix(in srgb, var(--brand-orange) 14%, transparent),
     transparent 70%
   );
   z-index: 1;
@@ -7167,7 +7135,7 @@ textarea {
 
 .gymai-atlas-card__tag {
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--brand-orange);
 }
@@ -7185,7 +7153,7 @@ textarea {
 .gymai-atlas-card__title {
   margin: 0;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
@@ -7215,4 +7183,15 @@ textarea {
   .gymai-atlas-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.gf-pill-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  font-size: 13px;
 }

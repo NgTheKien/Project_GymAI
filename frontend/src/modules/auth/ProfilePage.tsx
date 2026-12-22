@@ -1,620 +1,562 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { ApiError } from "../../shared/api/httpClient";
+import { MemberPreferredHoursCard } from "../member/MemberPreferredHoursCard";
+import { MemberPlanSwitchCard } from "../member/MemberPlanSwitchCard";
+import { useEffect, useState, type FormEvent } from "react";
+import { ApiError, apiRequest } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
-import { StatusChip } from "../../shared/components/StatusChip";
-import { TempoMetronome } from "../../shared/components/TempoMetronome";
 import { Toast } from "../../shared/components/Toast";
-import type { MessageCode } from "../../shared/constants/messages";
-import { authApi, type Gender, type UpdateProfileRequest, type UserProfile } from "./authApi";
+import { useLocale } from "../../shared/i18n/LocaleContext";
+import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
+import { authApi, type Gender } from "./authApi";
 import { useAuth } from "./AuthContext";
-import { WelcomeWizard } from "./WelcomeWizard";
+import { MemberProfileCard } from "./MemberProfileCard";
 
-const WIZARD_SESSION_KEY = "gymai_welcome_wizard_dismissed";
-
-function extractProfileFields(user: UserProfile | null) {
-  const p = user?.memberProfile ?? user?.profile;
-  return {
-    heightCm: String(p?.heightCm ?? user?.heightCm ?? ""),
-    weightKg: String(p?.weightKg ?? user?.weightKg ?? ""),
-    bodyFatPct: String(p?.bodyFatPct ?? user?.bodyFatPct ?? ""),
-    gender: (p?.gender ?? user?.gender ?? "") as Gender | "",
-    birthYear: String(p?.birthYear ?? user?.birthYear ?? ""),
-  };
+interface MemberProfileData {
+  id: number;
+  code: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  dateOfBirth: string | null;
+  gender: string | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  bodyFatPct: number | null;
+  birthYear: number | null;
+  goal: string | null;
+  address: string | null;
+  trainerName: string | null;
+  joinedAt: string | null;
+  status: string;
 }
 
-function computeBmi(heightCm: string, weightKg: string) {
-  const h = Number(heightCm);
-  const w = Number(weightKg);
-  if (!Number.isFinite(h) || !Number.isFinite(w) || h < 100 || h > 250 || w < 30 || w > 250) {
-    return null;
-  }
-  const meters = h / 100;
-  const value = w / (meters * meters);
-  let label = "Cần lưu ý";
-  if (value < 18.5) label = "Thiếu cân";
-  else if (value < 25) label = "Cân đối";
-  else if (value < 30) label = "Thừa cân";
-  return {
-    raw: value,
-    formatted: value.toFixed(1).replace(".", ","),
-    label,
-  };
-}
-
-const MINI_RING_RADIUS = 25;
-const MINI_RING_CIRCUMFERENCE = 2 * Math.PI * MINI_RING_RADIUS;
-
-interface MiniRingProps {
-  value: string;
-  label: string;
-  sub: string;
-  progress: number;
-  accent?: "orange" | "success" | "info";
-}
-
-function MiniTelemetryRing({
-  value,
-  label,
-  sub,
-  progress,
-  accent = "orange",
-}: MiniRingProps) {
-  const clamped = Math.max(0, Math.min(1, progress));
-  const offset = MINI_RING_CIRCUMFERENCE * (1 - clamped);
-
-  return (
-    <div className="gymai-bento-ring">
-      <div className="gymai-bento-ring__wrap" aria-label={`${label}: ${value}`}>
-        <svg className="gymai-bento-ring__svg" viewBox="0 0 62 62" aria-hidden="true">
-          <circle className="gymai-bento-ring__track" cx="31" cy="31" r={MINI_RING_RADIUS} />
-          <circle
-            className={`gymai-bento-ring__arc gymai-bento-ring__arc--${accent}`}
-            cx="31"
-            cy="31"
-            r={MINI_RING_RADIUS}
-            strokeDasharray={MINI_RING_CIRCUMFERENCE}
-            strokeDashoffset={offset}
-          />
-        </svg>
-        <span className="gymai-bento-ring__val tabular-nums">{value}</span>
-      </div>
-      <div className="gymai-bento-ring__label">{label}</div>
-      <div className="gymai-bento-ring__sub">{sub}</div>
-    </div>
-  );
-}
+type ProfileTab = "INFO" | "BODY" | "SCHEDULE" | "SECURITY";
 
 export function ProfilePage() {
+  const { locale, t } = useLocale();
+  const isEn = locale === "en";
   const { user, refreshMe } = useAuth();
+  const [tab, setTab] = useState<ProfileTab>("INFO");
+  const [member, setMember] = useState<MemberProfileData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<{ variant: "success" | "error"; message: string } | null>(null);
+
+  const [fullName, setFullName] = useState(user?.fullName ?? "");
+  const [phone, setPhone] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [gender, setGender] = useState("");
   const [heightCm, setHeightCm] = useState("");
   const [weightKg, setWeightKg] = useState("");
   const [bodyFatPct, setBodyFatPct] = useState("");
-  const [gender, setGender] = useState<Gender | "">("");
-  const [birthYear, setBirthYear] = useState("");
+  const [goal, setGoal] = useState("");
+  const [address, setAddress] = useState("");
 
-  const [saving, setSaving] = useState(false);
-  const [toastCode, setToastCode] = useState<MessageCode | undefined>();
-  const [toastError, setToastError] = useState<string | undefined>();
-  const [wizardOpen, setWizardOpen] = useState(false);
-  const autoOpenedRef = useRef(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const loadProfile = async () => {
+    setLoading(true);
+    try {
+      const res = await authApi.getMe();
+      const me = res.data;
+      if (me) {
+        const mp = me.memberProfile ?? me.profile ?? null;
+        setFullName(me.fullName ?? user?.fullName ?? "");
+        if (me.role === "MEMBER") {
+          const nextPhone = mp?.phone ?? "";
+          const nextGoal = mp?.goal ?? "";
+          const nextAddress = mp?.address ?? "";
+          const nextWeight = mp?.weightKg ?? me.weightKg ?? null;
+          const nextBodyFat = mp?.bodyFatPct ?? me.bodyFatPct ?? null;
+          const nextHeight = mp?.heightCm ?? me.heightCm ?? null;
+          setMember({
+            id: me.id,
+            code: `GYM-${String(me.id).padStart(4, "0")}`,
+            fullName: me.fullName,
+            email: me.email,
+            phone: mp?.phone ?? null,
+            dateOfBirth: mp?.birthYear ? `${mp.birthYear}-01-01` : null,
+            gender: mp?.gender ?? me.gender ?? null,
+            heightCm: nextHeight,
+            weightKg: nextWeight,
+            bodyFatPct: nextBodyFat,
+            birthYear: mp?.birthYear ?? me.birthYear ?? null,
+            goal: mp?.goal ?? null,
+            address: mp?.address ?? null,
+            trainerName: mp?.trainerName ?? me.trainer?.fullName ?? null,
+            joinedAt: null,
+            status: me.status,
+          });
+          setPhone(nextPhone);
+          setGoal(nextGoal);
+          setAddress(nextAddress);
+          setDateOfBirth(mp?.birthYear ? `${mp.birthYear}-01-01` : "");
+          setGender(mp?.gender ?? me.gender ?? "");
+          setHeightCm(nextHeight != null ? String(nextHeight) : "");
+          setWeightKg(nextWeight != null ? String(nextWeight) : "");
+          setBodyFatPct(nextBodyFat != null ? String(nextBodyFat) : "");
+        }
+      } else if (user) {
+        setFullName(user.fullName);
+      }
+    } catch {
+      if (user) setFullName(user.fullName);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fields = extractProfileFields(user);
-    setHeightCm(fields.heightCm);
-    setWeightKg(fields.weightKg);
-    setBodyFatPct(fields.bodyFatPct);
-    setGender(fields.gender);
-    setBirthYear(fields.birthYear);
-  }, [user]);
+    void loadProfile();
+  }, [user?.id, user?.role]);
 
-  useEffect(() => {
-    if (!user || user.role !== "MEMBER" || autoOpenedRef.current) {
+  const handleSaveAccount = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmedName = fullName.trim();
+    const trimmedPhone = phone.trim();
+    if (!trimmedName) {
+      setToast({ variant: "error", message: t("Họ và tên không được để trống.", "Full name cannot be empty.") });
       return;
     }
-    const p = user.memberProfile ?? user.profile;
-    const rawHeight = p?.heightCm ?? user.heightCm ?? null;
-    const rawWeight = p?.weightKg ?? user.weightKg ?? null;
-    if (rawHeight === null && rawWeight === null) {
-      let dismissed = false;
-      try {
-        dismissed = window.sessionStorage.getItem(WIZARD_SESSION_KEY) === "1";
-      } catch {
-        dismissed = false;
-      }
-      if (!dismissed) {
-        autoOpenedRef.current = true;
-        setWizardOpen(true);
-      }
+    if (trimmedPhone && !/^[0-9+\-\s]{8,20}$/.test(trimmedPhone)) {
+      setToast({ variant: "error", message: t("Số điện thoại không hợp lệ (8–20 ký tự số).", "Invalid phone number (8–20 digits).") });
+      return;
     }
-  }, [user]);
-
-  const handleCloseWizard = () => {
-    setWizardOpen(false);
-    try {
-      window.sessionStorage.setItem(WIZARD_SESSION_KEY, "1");
-    } catch {
-      // ignore storage errors in restricted contexts
-    }
-  };
-
-  const handleWizardComplete = async (payload: UpdateProfileRequest) => {
-    setToastCode(undefined);
-    setToastError(undefined);
-    await authApi.updateMe(payload);
-    await refreshMe();
-    setToastCode("MSG-01");
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setToastCode(undefined);
-    setToastError(undefined);
     setSaving(true);
+    setToast(null);
     try {
       await authApi.updateMe({
-        heightCm: heightCm ? Number(heightCm) : null,
-        weightKg: weightKg ? Number(weightKg) : null,
-        bodyFatPct: bodyFatPct ? Number(bodyFatPct) : null,
-        gender: gender || null,
-        birthYear: birthYear ? Number(birthYear) : null,
+        fullName: trimmedName,
+        ...(user?.role === "MEMBER" ? { phone: trimmedPhone, address: address.trim() } : {}),
       });
+      await loadProfile();
       await refreshMe();
-      setToastCode("MSG-01");
+      setToast({ variant: "success", message: t("Đã lưu thông tin tài khoản.", "Account details saved.") });
     } catch (err) {
-      if (err instanceof ApiError) {
-        setToastError(err.message);
-      } else {
-        setToastError("Không thể cập nhật hồ sơ lúc này. Vui lòng thử lại.");
-      }
+      setToast({
+        variant: "error",
+        message: err instanceof ApiError ? err.message : t("Không thể cập nhật tài khoản.", "Could not update account."),
+      });
     } finally {
       setSaving(false);
     }
   };
 
-  const mp = user?.memberProfile ?? user?.profile;
-  const trainerName = user?.trainer?.fullName ?? mp?.trainerName ?? null;
-  const trainerSpecialty =
-    user?.trainer?.specialty ?? mp?.trainerSpecialty ?? null;
-  const trainerBio = user?.trainer?.bio ?? mp?.trainerBio ?? null;
-  const hasTrainer = Boolean(trainerName || user?.trainerId || mp?.trainerId);
+  const handleSaveBody = async (e: FormEvent) => {
+    e.preventDefault();
+    setToast(null);
+    const parsedYear = dateOfBirth ? Number(dateOfBirth.slice(0, 4)) : null;
+    const currentYear = new Date().getFullYear();
+    const hVal = heightCm.trim() ? Math.round(Number(heightCm)) : null;
+    const wVal = weightKg.trim() ? Number(weightKg) : null;
+    const bfVal = bodyFatPct.trim() ? Number(bodyFatPct) : null;
 
-  const bmi = computeBmi(heightCm, weightKg);
-  const filledMetrics = [heightCm, weightKg, bodyFatPct, birthYear, gender].filter(
-    (v) => v.trim().length > 0
+    if (hVal != null && (!Number.isFinite(hVal) || hVal < 50 || hVal > 280)) {
+      setToast({ variant: "error", message: t("Chiều cao phải từ 50 đến 280 cm.", "Height must be between 50 and 280 cm.") });
+      return;
+    }
+    if (wVal != null && (!Number.isFinite(wVal) || wVal < 20 || wVal > 400)) {
+      setToast({ variant: "error", message: t("Cân nặng phải từ 20 đến 400 kg.", "Weight must be between 20 and 400 kg.") });
+      return;
+    }
+    if (bfVal != null && (!Number.isFinite(bfVal) || bfVal < 1 || bfVal > 80)) {
+      setToast({ variant: "error", message: t("Tỷ lệ mỡ phải từ 1% đến 80%.", "Body fat must be between 1% and 80%.") });
+      return;
+    }
+    if (parsedYear != null && (Number.isNaN(parsedYear) || parsedYear < 1900 || parsedYear > currentYear)) {
+      setToast({ variant: "error", message: t("Năm sinh không hợp lệ.", "Invalid birth year.") });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await authApi.updateMe({
+        gender: (gender || null) as Gender | null,
+        heightCm: hVal,
+        weightKg: wVal,
+        bodyFatPct: bfVal,
+        birthYear: parsedYear,
+        goal: goal.trim(),
+        address: address.trim(),
+      });
+      await loadProfile();
+      await refreshMe();
+      setToast({ variant: "success", message: t("Đã cập nhật hồ sơ thể trạng & mục tiêu.", "Body metrics & goals updated.") });
+    } catch (err) {
+      setToast({
+        variant: "error",
+        message: err instanceof ApiError ? err.message : t("Không thể cập nhật chỉ số cơ thể.", "Could not update body metrics."),
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleChangePassword = async (e: FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setToast({ variant: "error", message: t("Mật khẩu nhập lại chưa khớp.", "Passwords do not match.") });
+      return;
+    }
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(newPassword)) {
+      setToast({
+        variant: "error",
+        message: t(
+          "Mật khẩu mới phải có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và số.",
+          "New password must be at least 8 characters with uppercase, lowercase, and a digit."
+        ),
+      });
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setToast({
+        variant: "error",
+        message: t("Mật khẩu mới phải khác mật khẩu hiện tại.", "New password must differ from current password."),
+      });
+      return;
+    }
+    setSaving(true);
+    setToast(null);
+    try {
+      await apiRequest("/api/v1/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setToast({ variant: "success", message: t("Đã đổi mật khẩu thành công.", "Password changed successfully.") });
+    } catch (err) {
+      setToast({
+        variant: "error",
+        message: err instanceof ApiError ? err.message : t("Không thể đổi mật khẩu.", "Could not change password."),
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const pwScore = [/.{8,}/, /[A-Z]/, /[a-z]/, /\d/, /[^A-Za-z0-9]/].filter((rx) =>
+    rx.test(newPassword)
   ).length;
-  const completenessPct = Math.round((filledMetrics / 5) * 100);
-  const bmiProgress = bmi ? Math.min(1, Math.max(0.28, bmi.raw / 30)) : 0;
+
+  const shellRole =
+    user?.role === "TRAINER" || user?.role === "ADMIN" ? user.role : "MEMBER";
 
   return (
     <AppShell
-      role={user?.role ?? "MEMBER"}
-      title="Hồ sơ cá nhân"
-      subtitle="Cập nhật chỉ số cơ thể để cá nhân hóa gợi ý kỹ thuật và theo dõi tiến bộ chính xác hơn."
-      headerActions={
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => setWizardOpen(true)}
-        >
-          Thiết lập nhanh (3 bước)
-        </Button>
-      }
+      role={shellRole}
+      title={t("Hồ sơ cá nhân", "My Profile")}
+      subtitle={t(
+        "Quản lý thông tin tài khoản, chỉ số cơ thể, mục tiêu tập luyện và bảo mật.",
+        "Manage your account details, body measurements, training goals, and security."
+      )}
     >
-      {(toastCode || toastError) && (
-        <div style={{ marginBottom: 20 }}>
+      {toast && (
+        <div style={{ marginBottom: 16 }}>
           <Toast
-            code={toastCode}
-            message={toastError}
-            variant={toastError ? "error" : undefined}
-            onClose={() => {
-              setToastCode(undefined);
-              setToastError(undefined);
-            }}
+            variant={toast.variant}
+            message={toast.message}
+            onClose={() => setToast(null)}
           />
         </div>
       )}
 
-      {/* Calm 3-Tile Quick-Start Bar */}
-      <section className="gymai-quickstart" aria-label="Hôm nay bạn muốn làm gì">
-        <div className="gymai-quickstart__head">
-          <h2 className="gymai-quickstart__title">Hôm nay bạn muốn làm gì?</h2>
-        </div>
-        <div className="gymai-quickstart__grid">
-          <Link to="/member/posture" className="gymai-quickstart-tile gymai-quickstart-tile--active">
-            <div>
-              <div className="gymai-quickstart-tile__title">Kiểm tra tư thế từ ảnh</div>
-              <div className="gymai-quickstart-tile__desc">
-                Chụp hoặc chọn ảnh đứng thẳng để đo cân bằng vai, hông và cột sống ngay trên máy.
-              </div>
-            </div>
-            <span className="gymai-quickstart-tile__cta">Mở ngay →</span>
-          </Link>
-
-          <Link to="/member/video" className="gymai-quickstart-tile gymai-quickstart-tile--active">
-            <div>
-              <div className="gymai-quickstart-tile__title">Phân tích video tập</div>
-              <div className="gymai-quickstart-tile__desc">
-                Chấm lỗi từng nhịp cho Squat, Bench Press và Deadlift rồi gửi PT duyệt.
-              </div>
-            </div>
-            <span className="gymai-quickstart-tile__cta">Mở ngay →</span>
-          </Link>
-
-          <div className="gymai-quickstart-tile gymai-quickstart-tile--muted" aria-disabled="true">
-            <div>
-              <div className="gymai-quickstart-tile__title">Ghi nhanh buổi tập</div>
-              <div className="gymai-quickstart-tile__desc">
-                Nói hoặc nhập một câu tiếng Việt để lưu mức tạ, số nhịp và theo dõi sức mạnh mỗi tuần.
-              </div>
-            </div>
-            <span className="gymai-quickstart-tile__soon">Sắp ra mắt · Tuần 4</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Whoop × Garmin Bento-Grid Command Center */}
-      <section className="gymai-bento-hub" aria-label="Trung tâm chỉ số và truy cập nhanh">
-        {/* Card 1: 3 Mini Whoop SVG Telemetry Rings */}
-        <div className="gymai-bento-card gymai-bento-card--telemetry beam beam-slow">
-          <div className="gymai-bento-card__head">
-            <span className="gymai-bento-card__eyebrow">Chỉ số sinh trắc</span>
-            <span className="gymai-bento-card__meta tabular-nums">{filledMetrics}/5 mục</span>
-          </div>
-          <div className="gymai-bento-rings">
-            <MiniTelemetryRing
-              value={`${completenessPct}%`}
-              label="Hồ sơ"
-              sub={completenessPct === 100 ? "Hoàn thiện" : "Đang cập nhật"}
-              progress={completenessPct / 100}
-              accent="orange"
-            />
-            <MiniTelemetryRing
-              value={bmi ? bmi.formatted : "—"}
-              label="BMI"
-              sub={bmi ? bmi.label : "Chưa có số liệu"}
-              progress={bmiProgress}
-              accent="success"
-            />
-            <MiniTelemetryRing
-              value="33"
-              label="Khớp AI"
-              sub="Sẵn sàng quét"
-              progress={1}
-              accent="info"
-            />
-          </div>
-        </div>
-
-        {/* Card 2: Truy cập nhanh */}
-        <div className="gymai-bento-card">
-          <div className="gymai-bento-card__head">
-            <span className="gymai-bento-card__eyebrow">Truy cập nhanh</span>
-            <span className="gymai-bento-card__meta">3 mô-đun</span>
-          </div>
-          <div className="gymai-bento-actions">
-            <Link to="/member/posture" className="gymai-bento-row gymai-bento-row--active">
-              <span className="gymai-bento-row__title">Phân tích tư thế ảnh tĩnh</span>
-              <span className="gymai-bento-pill gymai-bento-pill--ready">Sẵn sàng</span>
-            </Link>
-            <Link to="/member/video" className="gymai-bento-row gymai-bento-row--active">
-              <span className="gymai-bento-row__title">Phân tích video 3 bài tập</span>
-              <span className="gymai-bento-pill gymai-bento-pill--ready">Sẵn sàng</span>
-            </Link>
-            <div className="gymai-bento-row gymai-bento-row--muted" aria-disabled="true">
-              <span className="gymai-bento-row__title">Nhật ký tập giọng nói</span>
-              <span className="gymai-bento-pill gymai-bento-pill--soon">Sắp mở · Tuần 4</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: Đồng bộ Huấn luyện viên */}
-        <div className="gymai-bento-card gymai-bento-card--pt">
-          <div className="gymai-bento-card__head">
-            <span className="gymai-bento-card__eyebrow">Đồng bộ Huấn luyện viên</span>
-            <StatusChip status={hasTrainer ? "ACTIVE" : "AUTO_APPROVED"} />
-          </div>
-          <div className="gymai-bento-pt__body">
-            <div className="gymai-bento-pt__name">
-              {hasTrainer ? trainerName ?? "Huấn luyện viên của bạn" : "Tự động duyệt"}
-            </div>
-            <div className="gymai-bento-pt__spec">
-              {hasTrainer
-                ? trainerSpecialty ?? "Duyệt chéo khung xương 2D & phản hồi kỹ thuật"
-                : "Chế độ tự luyện · Hệ thống duyệt kết quả tức thì"}
-            </div>
-          </div>
-          <div className="gymai-bento-pt__foot">
-            <span className="gymai-bento-pt__live">
-              <span className="gymai-pulse-dot" aria-hidden="true" />
-              {hasTrainer ? "Đang kết nối 2 lớp" : "Tự động đồng bộ"}
-            </span>
-            <Link to="/member/posture" className="gymai-bento-pt__link">
-              Mở phòng quét →
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Collapsible Gym-Floor Rest Timer & 3-1-1 Tempo Cue */}
-      <TempoMetronome />
-
-      <div
+      <section
+        className="gymai-card"
         style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-          gap: 24,
-          alignItems: "start",
+          padding: 20,
+          marginBottom: 20,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 16,
         }}
       >
-        <section className="gymai-card">
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-              marginBottom: 22,
-            }}
-          >
-            <div>
-              <h2 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 700 }}>
-                Chỉ số cơ thể
-              </h2>
-              <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-                Thông tin cân nặng và tỷ lệ mỡ luôn được bảo mật riêng tư.
-              </p>
-            </div>
-            {user?.status && <StatusChip status={user.status} />}
+        <div>
+          <h2 style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 600 }}>
+            {user?.fullName ?? t("Thành viên GymAI", "GymAI Member")}
+          </h2>
+          <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
+            {user?.email}
+            {phone ? ` · ${phone}` : ""}
           </div>
+        </div>
 
+        <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          {member?.code && (
+            <div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{t("Mã hội viên", "Member ID")}</div>
+              <div className="tabular-nums" style={{ fontSize: 14, fontWeight: 600 }}>
+                {member.code}
+              </div>
+            </div>
+          )}
+          {member?.joinedAt && (
+            <div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{t("Ngày tham gia", "Joined on")}</div>
+              <div className="tabular-nums" style={{ fontSize: 14, fontWeight: 600 }}>
+                {member.joinedAt}
+              </div>
+            </div>
+          )}
+          {user?.role === "MEMBER" && (
+            <div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{t("PT phụ trách", "Assigned Coach")}</div>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>
+                {member?.trainerName ?? t("Chưa phân công", "Unassigned")}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <div style={{ marginBottom: 20 }}>
+        <SegmentedTabs
+          active={tab}
+          onChange={setTab}
+          tabs={
+            user?.role === "MEMBER"
+              ? [
+                  { key: "INFO", label: isEn ? "Personal Info" : "Thông tin cá nhân" },
+                  { key: "BODY", label: isEn ? "Body & Goals" : "Thể trạng & Mục tiêu" },
+                  { key: "SCHEDULE", label: isEn ? "Schedule & Plan" : "Lịch tập & Giáo án" },
+                  { key: "SECURITY", label: isEn ? "Security" : "Bảo mật" },
+                ]
+              : [
+                  { key: "INFO", label: isEn ? "Personal Info" : "Thông tin cá nhân" },
+                  { key: "SECURITY", label: isEn ? "Security" : "Bảo mật" },
+                ]
+          }
+        />
+      </div>
+
+      {loading ? (
+        <div className="gymai-card" style={{ padding: 20 }}>
+          {t("Đang tải hồ sơ...", "Loading profile...")}
+        </div>
+      ) : tab === "INFO" ? (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 20, alignItems: "start" }}>
           <form
-            onSubmit={handleSubmit}
-            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}
+            onSubmit={handleSaveAccount}
+            className="gymai-card"
+            style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
           >
-            <div className="gymai-field">
-              <label className="gymai-label" htmlFor="profile-height">
-                Chiều cao (cm)
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t("Thông tin tài khoản", "Account Information")}</h3>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
+              <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+                <span style={{ fontWeight: 500 }}>{t("Họ và tên", "Full name")}</span>
+                <input
+                  type="text"
+                  className="gymai-input"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                />
               </label>
-              <input
-                id="profile-height"
-                type="number"
-                min={100}
-                max={250}
-                className="gymai-input"
-                placeholder="172"
-                value={heightCm}
-                onChange={(e) => setHeightCm(e.target.value)}
-              />
-            </div>
-
-            <div className="gymai-field">
-              <label className="gymai-label" htmlFor="profile-weight">
-                Cân nặng (kg)
+              <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+                <span style={{ fontWeight: 500 }}>{t("Số điện thoại", "Phone number")}</span>
+                <input
+                  type="tel"
+                  className="gymai-input"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="0912345678"
+                />
               </label>
-              <input
-                id="profile-weight"
-                type="number"
-                step="0.1"
-                min={30}
-                max={250}
-                className="gymai-input"
-                placeholder="68.5"
-                value={weightKg}
-                onChange={(e) => setWeightKg(e.target.value)}
-              />
             </div>
-
-            <div className="gymai-field">
-              <label className="gymai-label" htmlFor="profile-bodyfat">
-                Tỷ lệ mỡ (%)
-              </label>
-              <input
-                id="profile-bodyfat"
-                type="number"
-                step="0.1"
-                min={3}
-                max={60}
-                className="gymai-input"
-                placeholder="16.5"
-                value={bodyFatPct}
-                onChange={(e) => setBodyFatPct(e.target.value)}
-              />
-            </div>
-
-            <div className="gymai-field">
-              <label className="gymai-label" htmlFor="profile-birthyear">
-                Năm sinh
-              </label>
-              <input
-                id="profile-birthyear"
-                type="number"
-                min={1940}
-                max={2015}
-                className="gymai-input"
-                placeholder="2002"
-                value={birthYear}
-                onChange={(e) => setBirthYear(e.target.value)}
-              />
-            </div>
-
-            <div className="gymai-field" style={{ gridColumn: "1 / -1" }}>
-              <label className="gymai-label" htmlFor="profile-gender">
-                Giới tính
-              </label>
-              <select
-                id="profile-gender"
-                className="gymai-select"
-                value={gender}
-                onChange={(e) => setGender(e.target.value as Gender | "")}
-              >
-                <option value="">Chưa chọn</option>
-                <option value="MALE">Nam</option>
-                <option value="FEMALE">Nữ</option>
-                <option value="OTHER">Khác</option>
-              </select>
-            </div>
-
-            <div style={{ gridColumn: "1 / -1", marginTop: 6 }}>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+              <span style={{ fontWeight: 500 }}>{t("Email đăng nhập", "Sign-in email")}</span>
+              <input type="email" className="gymai-input" value={user?.email ?? ""} disabled />
+            </label>
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
               <Button type="submit" variant="primary" loading={saving}>
-                Lưu thay đổi
+                {t("Lưu thông tin", "Save info")}
               </Button>
             </div>
           </form>
-        </section>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          {/* Assigned Trainer Card */}
-          <aside className="gymai-card">
-            <h2 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 700 }}>
-              Huấn luyện viên đồng hành
-            </h2>
-            <p
-              style={{
-                margin: "0 0 20px",
-                fontSize: 13,
-                color: "var(--text-muted)",
-                lineHeight: 1.5,
-              }}
-            >
-              PT phụ trách sẽ trực tiếp xem khung xương 2D và duyệt kết quả phân tích của
-              bạn.
-            </p>
-
-            {hasTrainer ? (
-              <div
-                style={{
-                  padding: 18,
-                  borderRadius: 12,
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border-accent)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 10,
-                }}
+          <MemberProfileCard
+            fullName={fullName}
+            email={user?.email ?? ""}
+            role={shellRole}
+            phone={phone}
+            memberCode={member?.code}
+            trainerName={member?.trainerName ?? undefined}
+            heightCm={heightCm}
+            goal={goal}
+          />
+        </div>
+      ) : tab === "BODY" && user?.role === "MEMBER" ? (
+        <form
+          onSubmit={handleSaveBody}
+          className="gymai-card"
+          style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
+        >
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t("Thể trạng & Mục tiêu tập luyện", "Body Metrics & Training Goals")}</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+              <span style={{ fontWeight: 500 }}>{t("Ngày sinh", "Date of birth")}</span>
+              <input
+                type="date"
+                className="gymai-input"
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+              <span style={{ fontWeight: 500 }}>{t("Giới tính", "Gender")}</span>
+              <select
+                className="gymai-select"
+                value={gender}
+                onChange={(e) => setGender(e.target.value)}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <div style={{ fontSize: 17, fontWeight: 700 }}>
-                    {trainerName ?? "Huấn luyện viên của bạn"}
-                  </div>
-                  <StatusChip status="ACTIVE" />
-                </div>
-                {trainerSpecialty && (
-                  <div style={{ fontSize: 13, color: "var(--brand-orange-light)", fontWeight: 600 }}>
-                    Chuyên môn: {trainerSpecialty}
-                  </div>
-                )}
-                <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-                  {trainerBio ??
-                    "Mọi bài phân tích video và nhật ký tập của bạn sẽ được gửi tới PT để đánh giá và phản hồi chi tiết."}
-                </p>
-              </div>
-            ) : (
-              <div
-                style={{
-                  padding: 18,
-                  borderRadius: 12,
-                  background: "var(--bg-surface)",
-                  border: "1px dashed var(--border-subtle)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 10,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                  <span style={{ fontWeight: 600, fontSize: 15 }}>Chưa phân công PT</span>
-                  <StatusChip status="AUTO_APPROVED" />
-                </div>
-                <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-                  Bạn hiện tập luyện độc lập. Mọi kết quả phân tích kỹ thuật và nhật ký tập
-                  sẽ được tự động duyệt ngay lập tức để không gián đoạn quá trình tập.
-                </p>
-              </div>
-            )}
-          </aside>
-
-          {/* Posture Reference Card */}
-          <aside className="gymai-card" style={{ padding: 22 }}>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 10,
-                marginBottom: 14,
-              }}
-            >
-              <div>
-                <h2 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 700 }}>
-                  Hình thể tham chiếu
-                </h2>
-                <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-                  Trục dọi chuẩn kiểm tra cân bằng vai, hông và cột sống.
-                </p>
-              </div>
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: "var(--brand-orange-light)",
-                  background: "rgba(255, 90, 31, 0.14)",
-                  border: "1px solid var(--border-accent)",
-                  padding: "4px 10px",
-                  borderRadius: "var(--radius-pill)",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                33 khớp AI
+                <option value="">{t("Chọn giới tính", "Select gender")}</option>
+                <option value="MALE">{t("Nam", "Male")}</option>
+                <option value="FEMALE">{t("Nữ", "Female")}</option>
+                <option value="OTHER">{t("Khác", "Other")}</option>
+              </select>
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+              <span style={{ fontWeight: 500 }}>{t("Chiều cao (cm)", "Height (cm)")}</span>
+              <input
+                type="number"
+                min={50}
+                max={280}
+                step={1}
+                className="gymai-input"
+                value={heightCm}
+                onChange={(e) => setHeightCm(e.target.value)}
+                placeholder="170"
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+              <span style={{ fontWeight: 500 }}>{t("Cân nặng (kg)", "Weight (kg)")}</span>
+              <input
+                type="number"
+                min={20}
+                max={400}
+                step={0.1}
+                className="gymai-input"
+                value={weightKg}
+                onChange={(e) => setWeightKg(e.target.value)}
+                placeholder="65"
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+              <span style={{ fontWeight: 500 }}>{t("Tỷ lệ mỡ (%)", "Body fat (%)")}</span>
+              <input
+                type="number"
+                min={1}
+                max={80}
+                step={0.1}
+                className="gymai-input"
+                value={bodyFatPct}
+                onChange={(e) => setBodyFatPct(e.target.value)}
+                placeholder="18"
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+              <span style={{ fontWeight: 500 }}>{t("Mục tiêu", "Goals")}</span>
+              <input
+                type="text"
+                className="gymai-input"
+                value={goal}
+                onChange={(e) => setGoal(e.target.value)}
+                placeholder={t("Tăng cơ, cải thiện kỹ thuật Squat", "Build muscle, improve Squat technique")}
+              />
+            </label>
+          </div>
+          <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+            <span style={{ fontWeight: 500 }}>{t("Địa chỉ", "Address")}</span>
+            <input
+              type="text"
+              className="gymai-input"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder={t("Quận / Huyện, Tỉnh / Thành phố", "District, City")}
+            />
+          </label>
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <Button type="submit" variant="primary" loading={saving}>
+              {t("Lưu thể trạng", "Save body profile")}
+            </Button>
+          </div>
+        </form>
+      ) : tab === "SCHEDULE" && user?.role === "MEMBER" ? (
+        <div className="gf-two-col">
+          <MemberPreferredHoursCard />
+          <MemberPlanSwitchCard />
+        </div>
+      ) : (
+        <form
+          onSubmit={handleChangePassword}
+          className="gymai-card"
+          style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16, maxWidth: 520 }}
+        >
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t("Đổi mật khẩu", "Change Password")}</h3>
+          <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+            <span style={{ fontWeight: 500 }}>{t("Mật khẩu hiện tại", "Current password")}</span>
+            <input
+              type="password"
+              className="gymai-input"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+            />
+          </label>
+          <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+            <span style={{ fontWeight: 500 }}>{t("Mật khẩu mới", "New password")}</span>
+            <input
+              type="password"
+              className="gymai-input"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+            />
+          </label>
+          {newPassword && (
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              {[1, 2, 3, 4, 5].map((idx) => (
+                <span
+                  key={idx}
+                  style={{
+                    flex: 1,
+                    height: 4,
+                    borderRadius: 2,
+                    background:
+                      idx <= pwScore
+                        ? pwScore >= 4
+                          ? "var(--status-success)"
+                          : "var(--brand-orange)"
+                        : "var(--border-subtle)",
+                  }}
+                />
+              ))}
+              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                {pwScore >= 4 ? t("Mạnh", "Strong") : pwScore >= 3 ? t("Khá", "Fair") : t("Yếu", "Weak")}
               </span>
             </div>
-
-            <div
-              className="gymai-photo-dark-surface"
-              style={{
-                position: "relative",
-                borderRadius: 12,
-                overflow: "hidden",
-                border: "1px solid var(--border-subtle)",
-                background: "#0b0b0d",
-              }}
-            >
-              <img
-                src="/images/posture-scan.png"
-                alt="Hình thể tham chiếu với trục dọi phân tích tư thế GymAI"
-                style={{
-                  width: "100%",
-                  height: 240,
-                  objectFit: "cover",
-                  objectPosition: "center top",
-                  display: "block",
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  inset: "auto 0 0 0",
-                  padding: "12px 14px",
-                  background:
-                    "linear-gradient(180deg, rgba(11, 11, 13, 0) 0%, rgba(11, 11, 13, 0.92) 70%)",
-                  fontSize: 12,
-                  color: "var(--text-secondary)",
-                }}
-              >
-                Cập nhật chiều cao, cân nặng và tỷ lệ mỡ định kỳ để kết hợp đối chiếu tư thế chính xác hơn.
-              </div>
-            </div>
-          </aside>
-        </div>
-      </div>
-
-      <WelcomeWizard
-        open={wizardOpen}
-        onClose={handleCloseWizard}
-        initialName={user?.fullName ?? ""}
-        onComplete={handleWizardComplete}
-      />
-    </AppShell>
-  );
+          )}
+          <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+            <span style={{ fontWeight: 500 }}>{t("Nhập lại mật khẩu mới", "Confirm new password")}</span>
+            <input
+              type="password"
+              className="gymai-input"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+          </label>
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <Button type="submit" variant="primary" loading={saving}>
+              {t("Cập nhật mật khẩu", "Update password")}
+            </Button>
+          </div>
+        </form>
+      )}
+    </AppShell>);
 }

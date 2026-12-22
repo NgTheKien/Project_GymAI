@@ -49,16 +49,19 @@ public final class KbDtos {
             ExerciseType replayProfile,
             String primaryMusclesVi,
             String cuesVi,
+            String stepsVi,
+            String commonMistakesVi,
+            String safetyNotesVi,
+            String imgDir,
+            String gifFile,
             KbSourceDto techniqueSource,
             KbSourceDto thresholdSource
     ) {
     }
 
-    /** Tri thức của một loại lỗi, dùng cho Rule Engine (tên, cách sửa) và cho AI (lý do). */
     public record FaultKnowledge(String errorType, String nameVi, String whyVi, String fixVi) {
     }
 
-    /** Toàn bộ tham số Rule Engine cần để chấm một bài, đọc từ kho. */
     public record KbRuleProfile(
             String exerciseCode,
             String exerciseNameVi,
@@ -78,12 +81,14 @@ public final class KbDtos {
         }
     }
 
-    /** Ngữ cảnh tri thức gửi cho AI: AI chỉ được giải thích trong phạm vi này. */
     public record VideoKnowledgeContext(
             String exerciseNameVi,
             String patternNameVi,
             String primaryMusclesVi,
             String cuesVi,
+            String stepsVi,
+            String commonMistakesVi,
+            String safetyNotesVi,
             Map<String, FaultKnowledge> faultsByErrorType,
             List<String> sourceTitles
     ) {

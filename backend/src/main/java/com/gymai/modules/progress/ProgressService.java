@@ -6,7 +6,14 @@ import com.gymai.modules.progress.ProgressDtos.ExerciseProgressSummary;
 import com.gymai.modules.progress.ProgressDtos.OneRmDataPoint;
 import com.gymai.modules.progress.ProgressDtos.OneRmProgressResponse;
 import com.gymai.modules.progress.ProgressDtos.ProgressAlertDto;
+import com.gymai.modules.user.Role;
+import com.gymai.modules.user.User;
+import com.gymai.modules.user.UserRepository;
+import com.gymai.modules.user.UserStatus;
 import com.gymai.modules.video.ExerciseType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 import com.gymai.modules.workout.WorkoutService;
 import com.gymai.modules.workout.WorkoutSession;
 import com.gymai.modules.workout.WorkoutSessionRepository;
@@ -30,6 +37,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ProgressService {
 
+    private static final Logger log = LoggerFactory.getLogger(ProgressService.class);
+
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final int MISSED_SESSION_DAYS_THRESHOLD = 5;
     private static final double FAST_LOAD_PCT_THRESHOLD = 10.0;
@@ -38,15 +47,18 @@ public class ProgressService {
     private final WorkoutSessionRepository sessionRepository;
     private final WorkoutSetRepository setRepository;
     private final ProgressAlertRepository alertRepository;
+    private final UserRepository userRepository;
 
     public ProgressService(
             WorkoutSessionRepository sessionRepository,
             WorkoutSetRepository setRepository,
-            ProgressAlertRepository alertRepository
+            ProgressAlertRepository alertRepository,
+            UserRepository userRepository
     ) {
         this.sessionRepository = sessionRepository;
         this.setRepository = setRepository;
         this.alertRepository = alertRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
@@ -96,6 +108,17 @@ public class ProgressService {
                 Map.copyOf(summaries),
                 round1(big3Total)
         );
+    }
+
+    @Scheduled(cron = "0 0 0 * * *", zone = "Asia/Ho_Chi_Minh")
+    @Transactional
+    public int runDailyAlertScan() {
+        List<User> activeMembers = userRepository.findByRoleAndStatus(Role.MEMBER, UserStatus.ACTIVE);
+        for (User member : activeMembers) {
+            evaluateRulesAndPersistNewAlerts(member.getId());
+        }
+        log.info("daily_alert_scan completed activeMembersScanned={}", activeMembers.size());
+        return activeMembers.size();
     }
 
     @Transactional

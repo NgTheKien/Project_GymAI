@@ -1,0 +1,189 @@
+/* GymAI Refined Interface System — 4/8px spacing, 1px hairline, weights 400/500/600 */
+.gymai-toolbar-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.gymai-toolbar-compact__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gymai-step-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.gymai-step-bar__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 500;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+.gymai-step-bar__item--active {
+  background: var(--bg-demo-box);
+  color: var(--text-primary);
+  border: 1px solid var(--border-accent);
+}
+
+.gymai-step-bar__item--done {
+  color: var(--status-success);
+}
+
+.gymai-card-grid-uniform {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.gymai-exercise-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  transition: border-color 180ms ease-out, transform 180ms ease-out;
+}
+
+.gymai-exercise-tile:hover {
+  border-color: var(--border-accent);
+  transform: translateY(-2px);
+}
+
+.gymai-exercise-tile__media {
+  height: 152px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gymai-exercise-tile__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gymai-exercise-tile__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.gymai-exercise-tile__meta {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.gymai-exercise-tile__desc {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gymai-community-split {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.gymai-peer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gymai-peer-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: border-color 160ms ease-out, background-color 160ms ease-out;
+}
+
+.gymai-peer-btn:hover {
+  border-color: var(--border-accent);
+}
+
+.gymai-peer-btn--active {
+  border-color: var(--brand-orange);
+  background: var(--bg-demo-box);
+}
+
+@media (max-width: 960px) {
+  .gymai-card-grid-uniform {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gymai-community-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .gymai-card-grid-uniform {
+    grid-template-columns: 1fr;
+  }
+  .gymai-toolbar-compact .gymai-btn {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gymai-exercise-tile,
+  .gymai-peer-btn {
+    transition: none;
+    transform: none;
+  }
+}

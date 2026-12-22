@@ -1,18 +1,21 @@
 import { useState } from "react";
 import { BiomechanicalHudOverlay } from "../../shared/components/BiomechanicalHudOverlay";
+import { useLocale } from "../../shared/i18n/LocaleContext";
 
 export interface BeforeAfterSliderProps {
   initialPosition?: number;
 }
 
 export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderProps) {
+  const { locale, t } = useLocale();
   const [pos, setPos] = useState<number>(initialPosition);
   const [showSkeleton, setShowSkeleton] = useState<boolean>(true);
 
   // Live interpolated telemetry synchronized with slider position (10..90 -> 0..1)
   const progress = Math.max(0, Math.min(1, (90 - pos) / 80));
   const kneeVal = Math.round((11 - progress * 7) * 10) / 10;
-  const liveKneeDeviation = kneeVal.toFixed(1).replace(".", ",");
+  const liveKneeDeviation =
+    locale === "en" ? kneeVal.toFixed(1) : kneeVal.toFixed(1).replace(".", ",");
   const liveHipDepth = Math.round(78 + progress * 14);
   const isKneeSafe = kneeVal <= 8;
   const isSafeZone = isKneeSafe && liveHipDepth >= 88;
@@ -21,17 +24,23 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
     <div className="gymai-compare" data-compare-pos={pos}>
       <div className="gymai-compare__header">
         <div>
-          <div className="gymai-compare__eyebrow">So sánh trực quan · Mô phỏng minh họa</div>
+          <div className="gymai-compare__eyebrow">
+            {t("So sánh trực quan · Mô phỏng minh họa", "Visual comparison · Interactive simulation")}
+          </div>
           <h2 className="gymai-compare__title">
-            <span>Tự tập không rõ lỗi</span>
+            <span>{t("Tự tập không rõ lỗi", "Guessing form solo")}</span>
             <span className="gymai-compare__vs" aria-hidden="true">
               vs
             </span>
-            <span className="gymai-compare__title-accent">GymAI chỉ đúng lỗi + PT duyệt</span>
+            <span className="gymai-compare__title-accent">
+              {t("GymAI chỉ đúng lỗi + PT duyệt", "GymAI fault cues + PT sign-off")}
+            </span>
           </h2>
           <p className="gymai-compare__sub">
-            Kéo thanh trượt sang trái hoặc phải để xem góc gối &amp; độ sâu hông nhảy số trực tiếp
-            giữa tập theo cảm giác và phân tích có PT xác nhận.
+            {t(
+              "Kéo thanh trượt sang trái hoặc phải để xem góc gối & độ sâu hông nhảy số trực tiếp giữa tập theo cảm giác và phân tích có PT xác nhận.",
+              "Drag the slider left or right to watch knee deviation & hip depth update live between solo training and PT-verified analysis."
+            )}
           </p>
         </div>
 
@@ -42,9 +51,13 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
             aria-pressed={showSkeleton}
             onClick={() => setShowSkeleton((prev) => !prev)}
           >
-            {showSkeleton ? "Khung xương 2D: Bật" : "Khung xương 2D: Tắt"}
+            {showSkeleton
+              ? t("Khung xương 2D: Bật", "2D Skeleton: On")
+              : t("Khung xương 2D: Tắt", "2D Skeleton: Off")}
           </button>
-          <span className="gymai-compare__demo-pill">MÔ PHỎNG MINH HỌA</span>
+          <span className="gymai-compare__demo-pill">
+            {t("MÔ PHỎNG MINH HỌA", "INTERACTIVE DEMO")}
+          </span>
         </div>
       </div>
 
@@ -66,10 +79,13 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           />
           <div className="gymai-compare__scrim" aria-hidden="true" />
           <span className="gymai-compare__badge gymai-compare__badge--before">
-            TỰ TẬP KHÔNG RÕ LỖI
+            {t("TỰ TẬP KHÔNG RÕ LỖI", "SOLO GUESSWORK")}
           </span>
           <div className="gymai-compare__note gymai-compare__note--before">
-            Khó tự biết hông hạ đủ sâu hay gối có bị đổ vào trong
+            {t(
+              "Khó tự biết hông hạ đủ sâu hay gối có bị đổ vào trong",
+              "Hard to tell if hip depth is sufficient or knees cave inward"
+            )}
           </div>
         </div>
 
@@ -126,11 +142,11 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           )}
 
           <span className="gymai-compare__badge gymai-compare__badge--after">
-            GYMAI CHỈ ĐÚNG LỖI + PT DUYỆT
+            {t("GYMAI CHỈ ĐÚNG LỖI + PT DUYỆT", "GYMAI FAULT CUES + PT VERIFIED")}
           </span>
           <div className="gymai-compare__note gymai-compare__note--after">
             <span className="gymai-pulse-dot" aria-hidden="true" />
-            <span>Phát hiện gối đổ 11° · PT xác nhận</span>
+            <span>{t("Phát hiện gối đổ 11° · PT xác nhận", "11° knee cave detected · PT confirmed")}</span>
           </div>
         </div>
 
@@ -150,7 +166,7 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           max={90}
           value={pos}
           onChange={(e) => setPos(Number(e.target.value))}
-          aria-label="Kéo để so sánh trước và sau khi dùng GymAI"
+          aria-label={t("Kéo để so sánh trước và sau khi dùng GymAI", "Drag to compare before and after GymAI")}
           className="gymai-compare__range"
         />
       </div>
@@ -158,7 +174,7 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
       {/* Live Synchronized Telemetry Bar beneath Slider */}
       <div className="gymai-compare-live" aria-live="polite">
         <div className="gymai-compare-live__item">
-          <span className="gymai-compare-live__label">Lệch trục gối (Live)</span>
+          <span className="gymai-compare-live__label">{t("Lệch trục gối (Live)", "Knee deviation (Live)")}</span>
           <span
             className={`gymai-compare-live__val tabular-nums ${
               isKneeSafe ? "gymai-compare-live__val--ok" : "gymai-compare-live__val--warn"
@@ -166,11 +182,11 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           >
             {liveKneeDeviation}°
           </span>
-          <span className="gymai-compare-live__hint">Ngưỡng an toàn ≤ 8°</span>
+          <span className="gymai-compare-live__hint">{t("Ngưỡng an toàn ≤ 8°", "Safe threshold ≤ 8°")}</span>
         </div>
 
         <div className="gymai-compare-live__item">
-          <span className="gymai-compare-live__label">Độ sâu hông (Live)</span>
+          <span className="gymai-compare-live__label">{t("Độ sâu hông (Live)", "Hip depth (Live)")}</span>
           <span
             className={`gymai-compare-live__val tabular-nums ${
               liveHipDepth >= 88 ? "gymai-compare-live__val--ok" : "gymai-compare-live__val--warn"
@@ -178,19 +194,21 @@ export function BeforeAfterSlider({ initialPosition = 52 }: BeforeAfterSliderPro
           >
             {liveHipDepth}°
           </span>
-          <span className="gymai-compare-live__hint">Đạt chuẩn song song ≥ 88°</span>
+          <span className="gymai-compare-live__hint">{t("Đạt chuẩn song song ≥ 88°", "Parallel depth ≥ 88°")}</span>
         </div>
 
         <div className="gymai-compare-live__item">
-          <span className="gymai-compare-live__label">Trạng thái mô phỏng</span>
+          <span className="gymai-compare-live__label">{t("Trạng thái mô phỏng", "Simulation status")}</span>
           <span
             className={`gymai-compare-live__pill ${
               isSafeZone ? "gymai-compare-live__pill--ok" : "gymai-compare-live__pill--warn"
             }`}
           >
-            {isSafeZone ? "Form đạt chuẩn · PT xác nhận" : "Đang lệch gối · Cần chỉnh ngay"}
+            {isSafeZone
+              ? t("Form đạt chuẩn · PT xác nhận", "Clean form · PT confirmed")
+              : t("Đang lệch gối · Cần chỉnh ngay", "Knee valgus · Adjust form")}
           </span>
-          <span className="gymai-compare-live__hint">Kéo sang trái để xem form chuẩn</span>
+          <span className="gymai-compare-live__hint">{t("Kéo sang trái để xem form chuẩn", "Drag left to inspect clean form")}</span>
         </div>
       </div>
     </div>

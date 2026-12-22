@@ -5,14 +5,14 @@ Tài liệu đối chiếu nhanh trước khi code từng Use Case và trước 
 ---
 
 ## 1. Kiến trúc & Ràng buộc bất biến
-- [ ] Backend dùng Java 21 + Spring Boot 3 + **Gradle** + Spring Security JWT HS256 (`JWT_SECRET` ≥ 32 ký tự, hết hạn 24h).
-- [ ] Frontend dùng React 18 + TypeScript + Vite + Tailwind CSS + Recharts + `@mediapipe/pose` chạy trên client.
-- [ ] Database là **MySQL 8.0** (InnoDB, `utf8mb4`), quản lý lược đồ 100% bằng **Flyway** (đúng 11 bảng, không dùng PostgreSQL).
-- [ ] LLM sử dụng **Gemini API** qua Spring `RestClient` (Structured Output JSON); có timeout 5s & Circuit Breaker/Fallback (`NFR-R01`).
-- [ ] Server tuyệt đối **không nhận và không lưu file ảnh/video gốc** (`BR-02`, `NFR-S05`).
-- [ ] Mọi dữ liệu ngày giờ theo **UTC+7** (`BR-10`).
+- [x] Backend dùng Java 21 + Spring Boot 3 + **Gradle** + Spring Security JWT HS256 (`JWT_SECRET` ≥ 32 ký tự, hết hạn 24h).
+- [x] Frontend dùng React 18 + TypeScript + Vite + Tailwind CSS + Recharts + `@mediapipe/pose` chạy trên client.
+- [x] Database là **MySQL 8.0** (InnoDB, `utf8mb4`), quản lý lược đồ bằng **Flyway** (`V1`–`V11`, không dùng PostgreSQL).
+- [x] LLM sử dụng **Gemini API** qua Spring `RestClient` (Structured Output JSON); có timeout 5s & Circuit Breaker/Fallback (`NFR-R01`).
+- [x] Server tuyệt đối **không nhận và không lưu file ảnh/video gốc** (`BR-02`, `NFR-S05`).
+- [x] Mọi dữ liệu ngày giờ theo **UTC+7** (`BR-10`).
 - [ ] Đóng gói Docker Compose 3 container (`frontend` Nginx, `backend`, `db` MySQL) chạy ổn định trên VPS 2GB RAM + Cloudflare Tunnel HTTPS (`NFR-S08`, `NFR-R03`).
-- [ ] CI GitHub Actions chạy `gradle build`, `tsc`, `vite build`, `docker compose build`.
+- [x] CI GitHub Actions chạy `gradle build`, `tsc`, `vite build`, `docker compose build`.
 
 ---
 
@@ -32,18 +32,18 @@ Tài liệu đối chiếu nhanh trước khi code từng Use Case và trước 
 ---
 
 ## 3. Quy tắc nghiệp vụ cốt lõi (BR-01 đến BR-14)
-- [ ] `BR-01`: Chỉ hỗ trợ `SQUAT`, `BENCH_PRESS`, `DEADLIFT`.
-- [ ] `BR-02`: MediaPipe chạy trên trình duyệt; chỉ gửi `keypoints_json`.
-- [ ] `BR-03`: `PiiMaskingService` ẩn danh PII trước mọi lần gọi Gemini API.
-- [ ] `BR-04`: Có PT → `PENDING_REVIEW` (`MSG-06`); không có PT → `AUTO_APPROVED` (`MSG-10`).
-- [ ] `BR-05`: Scheduler 00:00 UTC+7 sinh 3 cảnh báo (bỏ tập ≥ 7 ngày, tăng tải > 10%/tuần, chững 1RM ≤ 1.5% trong ≥ 3 tuần).
-- [ ] `BR-06`: Công thức 1RM Epley: `weight * (1 + reps / 30)`.
-- [ ] `BR-07` & `BR-11`: Đăng ký mới luôn là `MEMBER`/`ACTIVE`; mật khẩu ≥ 8 ký tự (hoa, thường, số); sai email/mật khẩu cùng 1 thông báo `MSG-09`.
-- [ ] `BR-08`: Parse nhật ký retry tối đa 2 lần → `PARSE_FAILED` (`MSG-05`), sửa tay qua `PUT /api/v1/workout-logs/{id}`.
-- [ ] `BR-09`: `rpe` nguyên trong `[1, 10]`.
-- [ ] `BR-12`: Chỉ buổi tập `APPROVED`/`REVISED`/`AUTO_APPROVED` mới tính vào 1RM và cảnh báo.
-- [ ] `BR-13`: Chỉ Admin bật `in_eval_set`; 2–3 PT gắn nhãn ẩn danh; nhãn chuẩn theo Majority Voting (hòa thì loại rep).
-- [ ] `BR-14`: Tính Precision/Recall riêng cho 4 lỗi (`SHALLOW_DEPTH ↔ NOT depth_ok`, `KNEE_VALGUS`, `BACK_ROUNDING`, `ASYMMETRY`).
+- [x] `BR-01`: Chỉ hỗ trợ `SQUAT`, `BENCH_PRESS`, `DEADLIFT` (mở rộng KB V2 giữ tương thích ngược).
+- [x] `BR-02`: MediaPipe chạy trên trình duyệt; chỉ gửi `keypoints_json`.
+- [x] `BR-03`: `PiiMaskingService` ẩn danh PII trước mọi lần gọi Gemini API.
+- [x] `BR-04`: Có PT → `PENDING_REVIEW` (`MSG-06`); không có PT → `AUTO_APPROVED` (`MSG-10`).
+- [x] `BR-05`: Scheduler 00:00 UTC+7 sinh 3 cảnh báo (bỏ tập ≥ 7 ngày, tăng tải > 10%/tuần, chững 1RM ≤ 1.5% trong ≥ 3 tuần).
+- [x] `BR-06`: Công thức 1RM Epley: `weight * (1 + reps / 30)`.
+- [x] `BR-07` & `BR-11`: Đăng ký mới luôn là `MEMBER`/`ACTIVE`; mật khẩu ≥ 8 ký tự (hoa, thường, số); sai email/mật khẩu cùng 1 thông báo `MSG-09`.
+- [x] `BR-08`: Parse nhật ký retry tối đa 2 lần → `PARSE_FAILED` (`MSG-05`), sửa tay qua `PUT /api/v1/workout-logs/{id}`.
+- [x] `BR-09`: `rpe` nguyên trong `[1, 10]`.
+- [x] `BR-12`: Chỉ buổi tập `APPROVED`/`REVISED`/`AUTO_APPROVED` mới tính vào 1RM và cảnh báo.
+- [x] `BR-13`: Chỉ Admin bật `in_eval_set`; 2–3 PT gắn nhãn ẩn danh; nhãn chuẩn theo Majority Voting (hòa thì loại rep).
+- [x] `BR-14`: Tính Precision/Recall riêng cho 4 lỗi (`SHALLOW_DEPTH ↔ NOT depth_ok`, `KNEE_VALGUS`, `BACK_ROUNDING`, `ASYMMETRY`).
 
 ---
 
@@ -57,8 +57,8 @@ Tài liệu đối chiếu nhanh trước khi code từng Use Case và trước 
 ---
 
 ## 5. Chất lượng, Đánh giá & Bảo vệ
-- [ ] Bộ test TDD (unit + integration) đạt xanh trên GitHub Actions CI.
-- [ ] Data Isolation đạt chuẩn: Member chỉ thấy dữ liệu của mình; PT chỉ thấy học viên được gán + Evaluation Set ẩn danh; `weight_kg`/`body_fat_pct` bảo mật theo `NFR-S04`.
-- [ ] Rate Limiting hoạt động: 60 req/phút/IP (API thường), 10 req/phút (API LLM) (`NFR-S06`).
+- [x] Bộ test TDD (unit + integration) đạt xanh (`./gradlew test`, Vitest `48` files / `147` tests).
+- [x] Data Isolation đạt chuẩn: Member chỉ thấy dữ liệu của mình; PT chỉ thấy học viên được gán + Evaluation Set ẩn danh; `weight_kg`/`body_fat_pct` bảo mật theo `NFR-S04`.
+- [x] Rate Limiting hoạt động: 60 req/phút/IP (API thường), 10 req/phút (API LLM) (`NFR-S06`).
 - [ ] Evaluation Set (~20–30 video chọn lọc chất lượng) được 2–3 PT gắn nhãn đầy đủ và xuất được báo cáo Precision/Recall thật.
 - [ ] Deploy chạy ổn định HTTPS trên VPS (`/actuator/health` = UP), có báo cáo đồ án, `README.md`, slide & video demo.

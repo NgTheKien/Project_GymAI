@@ -216,7 +216,7 @@ export function BiomechanicalHudOverlay({
   const stepIdx = activeStep ?? internalStep;
   const sequence = HUD_SEQUENCES[preset];
   const g = sequence[stepIdx] ?? sequence[0];
-  const accentColor = g.status === "warn" ? "#ff5a1f" : "#4ade80";
+  const accentColor = g.status === "warn" ? "#F87171" : "#B8F22C";
 
   return (
     <div
@@ -346,7 +346,7 @@ export function BiomechanicalHudOverlay({
           cx={g.vertex[0]}
           cy={g.vertex[1]}
           r="14"
-          fill={g.status === "warn" ? "rgba(255, 90, 31, 0.16)" : "rgba(74, 222, 128, 0.16)"}
+          fill={g.status === "warn" ? "rgba(248, 113, 113, 0.16)" : "rgba(184, 242, 44, 0.16)"}
           stroke={accentColor}
           strokeWidth="1.5"
         />

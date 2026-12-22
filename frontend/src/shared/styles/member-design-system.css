@@ -1,0 +1,85 @@
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+}
+
+body,
+.gymai-shell,
+.gymai-card {
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4, strong, b {
+  font-weight: 600;
+}
+
+/* Remove decorative eyebrows, fake live dots, and glow shadows */
+.gymai-eyebrow,
+.kb-eyebrow,
+.eyebrow-sm,
+.kb-pulse,
+.gymai-live-dot {
+  display: none !important;
+}
+
+/* 1px hairline surfaces without scale-up or border-left accent tricks */
+.gymai-card {
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: var(--radius-md);
+  box-shadow: none !important;
+  transition: opacity var(--ease-ui), border-color var(--ease-ui);
+}
+
+.gymai-card:hover {
+  transform: none !important;
+}
+
+/* Minimum 44x44px interactive touch targets */
+.gymai-nav-item,
+.gymai-segmented__btn,
+.gymai-btn,
+button,
+[role="tab"] {
+  min-height: 44px;
+  transition: opacity var(--ease-ui), background-color var(--ease-ui), border-color var(--ease-ui);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.gymai-member-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .gymai-member-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

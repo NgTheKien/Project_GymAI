@@ -38,6 +38,9 @@ class ProgressIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private ProgressService progressService;
+
     @BeforeEach
     @AfterEach
     void cleanDatabase() {
@@ -121,6 +124,22 @@ class ProgressIntegrationTest {
                 .andExpect(jsonPath("$.data[0].isRead").value(true))
                 .andExpect(jsonPath("$.data[1].isRead").value(true))
                 .andExpect(jsonPath("$.data[2].isRead").value(true));
+    }
+
+    @Test
+    void scheduledDailyAlertScanGeneratesAlertsForActiveMembers() throws Exception {
+        String token = registerMemberAndGetToken("cron.member@gymai.vn", "Cron Member");
+        String oldDate = LocalDate.now().minusDays(6).toString();
+        createWorkout(token, oldDate, "SQUAT", 80.0, 5, 8);
+
+        int scanned = progressService.runDailyAlertScan();
+        org.assertj.core.api.Assertions.assertThat(scanned).isEqualTo(1);
+
+        Integer alertCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM progress_alerts WHERE type = 'MISSED_SESSION'",
+                Integer.class
+        );
+        org.assertj.core.api.Assertions.assertThat(alertCount).isEqualTo(1);
     }
 
     private void createWorkout(

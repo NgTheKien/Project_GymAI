@@ -20,8 +20,12 @@ export interface MemberProfileDetails {
   birthYear: number | null;
   trainerId: number | null;
   trainerName?: string | null;
+  trainerEmail?: string | null;
   trainerSpecialty?: string | null;
   trainerBio?: string | null;
+  phone?: string | null;
+  goal?: string | null;
+  address?: string | null;
 }
 
 export interface UserProfile {
@@ -67,6 +71,9 @@ export interface UpdateProfileRequest {
   bodyFatPct?: number | null;
   gender?: Gender | null;
   birthYear?: number | null;
+  phone?: string | null;
+  goal?: string | null;
+  address?: string | null;
 }
 
 export const authApi = {

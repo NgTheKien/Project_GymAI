@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
+import { MotionConfig } from "framer-motion";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { UserRole } from "./modules/auth/authApi";
 import { AuthProvider, useAuth } from "./modules/auth/AuthContext";
@@ -6,9 +7,19 @@ import { LandingPage } from "./modules/auth/LandingPage";
 import { LoginPage } from "./modules/auth/LoginPage";
 import { RegisterPage } from "./modules/auth/RegisterPage";
 import { getHomeRouteForRole } from "./modules/auth/roleRoutes";
+import { AppErrorBoundary } from "./shared/components/AppErrorBoundary";
+import { FloatingCoachChat } from "./shared/components/FloatingCoachChat";
 import { ModernMotionEffects } from "./shared/components/ModernMotionEffects";
+import { NotFoundPage } from "./shared/components/NotFoundPage";
 import { LocaleProvider } from "./shared/i18n/LocaleContext";
+import { LoadingSkeleton } from "./shared/ui/GymFlowPrimitives";
 
+const OnboardingFlow = lazy(() =>
+  import("./modules/auth/OnboardingFlow").then((m) => ({ default: m.OnboardingFlow }))
+);
+const LegalPolicyPage = lazy(() =>
+  import("./modules/auth/LegalPolicyPage").then((m) => ({ default: m.LegalPolicyPage }))
+);
 const TrainingAtlasPage = lazy(() =>
   import("./modules/atlas/TrainingAtlasPage").then((m) => ({ default: m.TrainingAtlasPage }))
 );
@@ -30,6 +41,12 @@ const ProgressPage = lazy(() =>
 const AlertsPage = lazy(() =>
   import("./modules/progress/AlertsPage").then((m) => ({ default: m.AlertsPage }))
 );
+const MemberBodyPage = lazy(() =>
+  import("./modules/body/MemberBodyPage").then((m) => ({ default: m.MemberBodyPage }))
+);
+const CommunityPage = lazy(() =>
+  import("./modules/community/CommunityPage").then((m) => ({ default: m.CommunityPage }))
+);
 const TrainerDashboardPage = lazy(() =>
   import("./modules/pt/TrainerDashboardPage").then((m) => ({ default: m.TrainerDashboardPage }))
 );
@@ -48,12 +65,25 @@ const AdminUsersPage = lazy(() =>
 const AdminDashboardPage = lazy(() =>
   import("./modules/admin/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage }))
 );
+const AdminKbPage = lazy(() =>
+  import("./modules/admin/AdminKbPage").then((m) => ({ default: m.AdminKbPage }))
+);
 
 function RouteLoadingFallback() {
   return (
-    <div className="gymai-route-loader" role="status" aria-live="polite">
-      <span className="gymai-route-loader__spinner" aria-hidden="true" />
-      <span>Đang tải giao diện...</span>
+    <div
+      className="w-full mx-auto px-6 py-10 flex flex-col gap-4"
+      style={{ maxWidth: 1120 }}
+      role="status"
+      aria-live="polite"
+    >
+      <LoadingSkeleton variant="row" height={38} />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <LoadingSkeleton variant="card" height={120} />
+        <LoadingSkeleton variant="card" height={120} />
+        <LoadingSkeleton variant="card" height={120} />
+      </div>
+      <LoadingSkeleton variant="chart" height={240} />
     </div>
   );
 }
@@ -89,16 +119,22 @@ function ProtectedRoute({
 
 export function App() {
   return (
-    <LocaleProvider>
-      <AuthProvider>
-        <BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <LocaleProvider>
+        <AuthProvider>
+          <BrowserRouter>
         <ModernMotionEffects />
+        <FloatingCoachChat />
+        <AppErrorBoundary>
         <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/atlas" element={<TrainingAtlasPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/onboarding" element={<OnboardingFlow />} />
+          <Route path="/privacy" element={<LegalPolicyPage initialTab="privacy" />} />
+          <Route path="/terms" element={<LegalPolicyPage initialTab="terms" />} />
 
           <Route
             path="/member/profile"
@@ -151,6 +187,26 @@ export function App() {
           <Route path="/member/progress" element={<Navigate to="/app/progress" replace />} />
 
           <Route
+            path="/member/body"
+            element={
+              <ProtectedRoute allowedRoles={["MEMBER"]}>
+                <MemberBodyPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/app/body" element={<Navigate to="/member/body" replace />} />
+
+          <Route
+            path="/app/community"
+            element={
+              <ProtectedRoute allowedRoles={["MEMBER", "TRAINER", "ADMIN"]}>
+                <CommunityPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/member/community" element={<Navigate to="/app/community" replace />} />
+
+          <Route
             path="/app/alerts"
             element={
               <ProtectedRoute allowedRoles={["MEMBER"]}>
@@ -196,12 +252,22 @@ export function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/admin/kb"
+            element={
+              <ProtectedRoute allowedRoles={["ADMIN"]}>
+                <AdminKbPage />
+              </ProtectedRoute>
+            }
+          />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </Suspense>
-      </BrowserRouter>
-    </AuthProvider>
-    </LocaleProvider>
+        </AppErrorBoundary>
+        </BrowserRouter>
+      </AuthProvider>
+      </LocaleProvider>
+    </MotionConfig>
   );
 }

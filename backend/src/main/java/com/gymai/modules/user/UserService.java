@@ -61,9 +61,23 @@ public class UserService {
         if (request.birthYear() != null) {
             profile.setBirthYear(request.birthYear());
         }
+        if (request.phone() != null) {
+            profile.setPhone(trimToNull(request.phone()));
+        }
+        if (request.goal() != null) {
+            profile.setGoal(trimToNull(request.goal()));
+        }
+        if (request.address() != null) {
+            profile.setAddress(trimToNull(request.address()));
+        }
         memberProfileRepository.save(profile);
 
         return buildUserMeResponse(user);
+    }
+
+    private static String trimToNull(String value) {
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private UserMeResponse buildUserMeResponse(User user) {
@@ -84,7 +98,10 @@ public class UserService {
                         profile.getBirthYear(),
                         profile.getTrainerId(),
                         trainer != null ? trainer.getFullName() : null,
-                        trainer != null ? trainer.getEmail() : null
+                        trainer != null ? trainer.getEmail() : null,
+                        profile.getPhone(),
+                        profile.getGoal(),
+                        profile.getAddress()
                 );
             }
         } else if (user.getRole() == Role.TRAINER) {

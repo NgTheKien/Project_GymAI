@@ -6,9 +6,12 @@ import com.gymai.modules.admin.AdminDtos.AdminUserSummary;
 import com.gymai.modules.admin.AdminDtos.AdminVideoEvalItem;
 import com.gymai.modules.admin.AdminDtos.AssignTrainerRequest;
 import com.gymai.modules.admin.AdminDtos.AssignmentResponse;
+import com.gymai.modules.admin.AdminDtos.BulkTransferTrainerRequest;
+import com.gymai.modules.admin.AdminDtos.BulkTransferTrainerResponse;
 import com.gymai.modules.admin.AdminDtos.UpdateEvalSetRequest;
 import com.gymai.modules.admin.AdminDtos.UpdateUserStatusRequest;
 import com.gymai.modules.auth.AuthenticatedUser;
+import com.gymai.modules.user.AuditLog;
 import com.gymai.modules.user.Role;
 import com.gymai.modules.user.UserStatus;
 import jakarta.validation.Valid;
@@ -63,6 +66,16 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.ok(response, "MSG-01: Đã lưu dữ liệu thành công!"));
     }
 
+    @PostMapping("/trainers/{id}/transfer-members")
+    public ResponseEntity<ApiResponse<BulkTransferTrainerResponse>> transferTrainerMembers(
+            @AuthenticationPrincipal AuthenticatedUser currentAdmin,
+            @PathVariable Long id,
+            @Valid @RequestBody BulkTransferTrainerRequest request
+    ) {
+        BulkTransferTrainerResponse response = adminService.transferTrainerMembers(currentAdmin.id(), id, request);
+        return ResponseEntity.ok(ApiResponse.ok(response, "MSG-01: Đã chuyển hội viên sang PT mới thành công!"));
+    }
+
     @PatchMapping("/videos/{id}/eval-set")
     public ResponseEntity<ApiResponse<AdminVideoEvalItem>> updateVideoEvalSet(
             @AuthenticationPrincipal AuthenticatedUser currentAdmin,
@@ -73,6 +86,11 @@ public class AdminController {
                 currentAdmin.id(), id, Boolean.TRUE.equals(request.inEvalSet())
         );
         return ResponseEntity.ok(ApiResponse.ok(updated, "MSG-01: Đã cập nhật tập đánh giá AI!"));
+    }
+
+    @GetMapping("/audit-logs")
+    public ResponseEntity<ApiResponse<List<AuditLog>>> listAuditLogs() {
+        return ResponseEntity.ok(ApiResponse.ok(adminService.listAuditLogs()));
     }
 
     @GetMapping("/dashboard")

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ConfirmModal } from "./ConfirmModal";
-import { resolveInitialTheme, ThemeToggle } from "./ThemeToggle";
+import { applyTheme, resolveInitialTheme, ThemeToggle } from "./ThemeToggle";
 
 describe("ConfirmModal", () => {
   it("renders nothing when closed", () => {
@@ -40,11 +40,20 @@ describe("ConfirmModal", () => {
 });
 
 describe("ThemeToggle", () => {
-  it("defaults to dark mode and renders an accessible Sun/Moon icon button", () => {
-    expect(resolveInitialTheme()).toBe("dark");
+  it("defaults to light mode (Carbon & Volt Warm Bone), toggles light/dark via applyTheme, and renders an accessible icon button", () => {
+    expect(resolveInitialTheme()).toBe("light");
     const html = renderToStaticMarkup(<ThemeToggle />);
     expect(html).toContain("gymai-theme-icon-btn");
-    expect(html).toContain("Chuyển sang giao diện sáng");
+    expect(html).toContain("Chuyển sang giao diện tối");
     expect(html).toContain("<svg");
+
+    if (typeof document !== "undefined") {
+      applyTheme("dark");
+      expect(document.documentElement.dataset.theme).toBe("dark");
+      expect(resolveInitialTheme()).toBe("dark");
+      applyTheme("light");
+      expect(document.documentElement.dataset.theme).toBe("light");
+      expect(resolveInitialTheme()).toBe("light");
+    }
   });
 });

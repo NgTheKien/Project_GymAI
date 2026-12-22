@@ -97,6 +97,9 @@ export interface BlindEvalTaskDto {
   frames: PtFrameDto[];
   myLabels: MyLabelEntry[];
   createdAt: string;
+  interRaterAgreementPct?: number | null;
+  raterCount?: number | null;
+  agreementRevealed?: boolean;
 }
 
 export const ERROR_TYPE_LABELS: Record<VideoErrorTypeCode, string> = {

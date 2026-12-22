@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BiomechanicalHudOverlay } from "../../shared/components/BiomechanicalHudOverlay";
+import { useLocale, type Locale } from "../../shared/i18n/LocaleContext";
 
 export interface ScrollyStep {
   id: string;
@@ -12,41 +13,77 @@ export interface ScrollyStep {
   showSquatHud?: boolean;
 }
 
-const SCROLLY_STEPS: ScrollyStep[] = [
-  {
-    id: "step-1",
-    title: "01 · Quét tư thế từ ảnh tại chỗ",
-    description:
-      "Chụp một bức ảnh đứng thẳng hoặc góc nghiêng ngay trên điện thoại. Trình duyệt tự trích xuất 33 điểm khớp để đo độ lệch vai, đầu và cột sống mà không gửi ảnh gốc lên mạng.",
-    image: "/images/posture-scan.png",
-    imageAlt: "Quét tư thế đứng thẳng với trục kiểm tra cân bằng hình thể",
-    overlayTitle: "Trục tư thế đứng · Phát hiện đầu nhô nhẹ",
-    overlaySub: "Xử lý trực tiếp trên trình duyệt · 0 ảnh rời khỏi thiết bị",
-  },
-  {
-    id: "step-2",
-    title: "02 · Chấm lỗi từng nhịp video",
-    description:
-      "Phân tích rõ từng lần lặp cho Squat, Bench Press và Deadlift: nhịp nào đạt ngưỡng chuẩn, nhịp nào gối đổ hoặc lưng cong, kèm gợi ý chỉnh ngay cho hiệp tiếp theo.",
-    image: "/images/hero-squat.png",
-    imageAlt: "Phân tích kỹ thuật từng nhịp bài tập Squat với khung xương AI",
-    overlayTitle: "Squat · 3 lần chuẩn · 2 lần cần chỉnh gối",
-    overlaySub: "Đo góc khớp & nhịp lặp tự động theo thời gian thực",
-    showSquatHud: true,
-  },
-  {
-    id: "step-3",
-    title: "03 · Huấn luyện viên duyệt & theo dõi tiến độ",
-    description:
-      "Gửi khung xương 2D gọn nhẹ cho PT phụ trách xác nhận kỹ thuật, ghi nhật ký bằng một câu tiếng Việt và theo dõi mức tạ tối đa tăng đều qua từng tuần.",
-    image: "/images/bench-press.png",
-    imageAlt: "Huấn luyện viên duyệt kỹ thuật bài tập Bench Press và theo dõi tiến độ",
-    overlayTitle: "PT Trần Minh Quân đã duyệt · Mức tối đa ước tính 93,3 kg",
-    overlaySub: "Đồng bộ nhật ký tập luyện và biểu đồ sức mạnh theo tuần",
-  },
-];
+const SCROLLY_STEPS_BY_LOCALE: Record<Locale, ScrollyStep[]> = {
+  vi: [
+    {
+      id: "step-1",
+      title: "01 · Quét tư thế từ ảnh tại chỗ",
+      description:
+        "Chụp một bức ảnh đứng thẳng hoặc góc nghiêng ngay trên điện thoại. Trình duyệt tự trích xuất 33 điểm khớp để đo độ lệch vai, đầu và cột sống mà không gửi ảnh gốc lên mạng.",
+      image: "/images/posture-scan.png",
+      imageAlt: "Quét tư thế đứng thẳng với trục kiểm tra cân bằng hình thể",
+      overlayTitle: "Trục tư thế đứng · Phát hiện đầu nhô nhẹ",
+      overlaySub: "Xử lý trực tiếp trên trình duyệt · 0 ảnh rời khỏi thiết bị",
+    },
+    {
+      id: "step-2",
+      title: "02 · Chấm lỗi từng nhịp video",
+      description:
+        "Phân tích rõ từng lần lặp cho Squat, Bench Press và Deadlift: nhịp nào đạt ngưỡng chuẩn, nhịp nào gối đổ hoặc lưng cong, kèm gợi ý chỉnh ngay cho hiệp tiếp theo.",
+      image: "/images/hero-squat.png",
+      imageAlt: "Phân tích kỹ thuật từng nhịp bài tập Squat với khung xương AI",
+      overlayTitle: "Squat · 3 lần chuẩn · 2 lần cần chỉnh gối",
+      overlaySub: "Đo góc khớp & nhịp lặp tự động theo thời gian thực",
+      showSquatHud: true,
+    },
+    {
+      id: "step-3",
+      title: "03 · Huấn luyện viên duyệt & theo dõi tiến độ",
+      description:
+        "Gửi khung xương 2D gọn nhẹ cho PT phụ trách xác nhận kỹ thuật, ghi nhật ký bằng một câu tiếng Việt và theo dõi mức tạ tăng đều qua từng tuần.",
+      image: "/images/bench-press.png",
+      imageAlt: "Huấn luyện viên duyệt kỹ thuật bài tập Bench Press và theo dõi tiến độ",
+      overlayTitle: "PT Trần Minh Quân đã duyệt · Khối lượng buổi tập ổn định",
+      overlaySub: "Đồng bộ nhật ký tập luyện và biểu đồ sức mạnh theo tuần",
+    },
+  ],
+  en: [
+    {
+      id: "step-1",
+      title: "01 · On-device posture scan from photo",
+      description:
+        "Snap a front or side standing photo right on your phone. Your browser extracts 33 landmarks to measure shoulder tilt, forward head offset, and alignment without uploading raw images.",
+      image: "/images/posture-scan.png",
+      imageAlt: "Standing posture scan with alignment axis",
+      overlayTitle: "Standing axis · Mild forward head detected",
+      overlaySub: "Processed locally in browser · 0 photos leave device",
+    },
+    {
+      id: "step-2",
+      title: "02 · Rep-by-rep video fault scoring",
+      description:
+        "Break down each rep across Squat, Bench Press, and Deadlift: which reps meet angle thresholds, where knees cave or spine rounds, plus immediate cues for your next set.",
+      image: "/images/hero-squat.png",
+      imageAlt: "AI skeleton analysis for each Squat repetition",
+      overlayTitle: "Squat · 3 clean reps · 2 knee-valgus alerts",
+      overlaySub: "Automated joint angles & tempo cadence tracking",
+      showSquatHud: true,
+    },
+    {
+      id: "step-3",
+      title: "03 · Trainer sign-off & progression tracking",
+      description:
+        "Send lightweight 2D pose data to your trainer for review, log workouts with natural text, and monitor steady weekly progression.",
+      image: "/images/bench-press.png",
+      imageAlt: "Trainer reviewing Bench Press technique and progression",
+      overlayTitle: "Trainer approved · Stable weekly workload",
+      overlaySub: "Synced with workout logs and weekly progress charts",
+    },
+  ],
+};
 
 export function StickyScrollytelling() {
+  const { locale, t } = useLocale();
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -82,7 +119,8 @@ export function StickyScrollytelling() {
     return () => observer.disconnect();
   }, []);
 
-  const current = SCROLLY_STEPS[activeIndex] ?? SCROLLY_STEPS[0];
+  const steps = SCROLLY_STEPS_BY_LOCALE[locale];
+  const current = steps[activeIndex] ?? steps[0];
 
   return (
     <section
@@ -92,20 +130,25 @@ export function StickyScrollytelling() {
     >
       <div className="gymai-scrolly__inner">
         <div className="gymai-scrolly__header">
-          <div className="gymai-scrolly__eyebrow">Quy trình 3 bước</div>
+          <div className="gymai-scrolly__eyebrow">{t("Quy trình 3 bước", "3-step workflow")}</div>
           <h2 id="gymai-scrolly-heading" className="gymai-scrolly__title">
-            Từ kiểm tra tư thế đến nâng tạ chuẩn cùng huấn luyện viên
+            {t(
+              "Từ kiểm tra tư thế đến nâng tạ chuẩn cùng huấn luyện viên",
+              "From posture check to clean lifts with your trainer"
+            )}
           </h2>
           <p className="gymai-scrolly__sub">
-            Cuộn xuống hoặc chạm vào từng bước để xem cách GymAI đồng hành xuyên suốt buổi tập của
-            bạn.
+            {t(
+              "Cuộn xuống hoặc chạm vào từng bước để xem cách GymAI đồng hành xuyên suốt buổi tập của bạn.",
+              "Scroll or click each step to see how GymAI guides your entire training session."
+            )}
           </p>
         </div>
 
         <div className="gymai-scrolly__grid">
           {/* Left column: 3 generous interactive step cards */}
-          <div className="gymai-scrolly__steps" role="list" aria-label="Các bước quy trình GymAI">
-            {SCROLLY_STEPS.map((step, index) => {
+          <div className="gymai-scrolly__steps" role="list" aria-label={t("Các bước quy trình GymAI", "GymAI workflow steps")}>
+            {steps.map((step, index) => {
               const isActive = index === activeIndex;
               return (
                 <button
@@ -148,7 +191,7 @@ export function StickyScrollytelling() {
               <div className="gymai-scrolly__overlay" aria-live="polite">
                 <div className="gymai-scrolly__overlay-pill">
                   <span className="gymai-pulse-dot" aria-hidden="true" />
-                  <span>Bước 0{activeIndex + 1} / 03</span>
+                  <span>{t(`Bước 0${activeIndex + 1} / 03`, `Step 0${activeIndex + 1} / 03`)}</span>
                 </div>
                 <div className="gymai-scrolly__overlay-title">{current.overlayTitle}</div>
                 <div className="gymai-scrolly__overlay-sub">{current.overlaySub}</div>

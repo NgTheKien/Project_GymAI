@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MESSAGES } from "../constants/messages";
+import { LocaleProvider } from "../i18n/LocaleContext";
 import { STATUS_META, StatusChip, type StatusType } from "./StatusChip";
 import { Toast } from "./Toast";
 
@@ -20,10 +21,15 @@ describe("StatusChip (colorblind-safe pills)", () => {
     expect(Object.keys(STATUS_META)).toHaveLength(8);
 
     for (const status of ALL_STATUSES) {
-      const html = renderToStaticMarkup(<StatusChip status={status} />);
+      const html = renderToStaticMarkup(
+        <LocaleProvider>
+          <StatusChip status={status} />
+        </LocaleProvider>
+      );
       expect(html).toContain(`data-status="${status}"`);
       expect(html).toContain("<svg");
       expect(html).toContain(STATUS_META[status].label);
+      expect(STATUS_META[status].labelEn.length).toBeGreaterThan(2);
     }
   });
 });

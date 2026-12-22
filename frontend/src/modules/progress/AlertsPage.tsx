@@ -4,37 +4,44 @@ import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
+import { useLocale } from "../../shared/i18n/LocaleContext";
 import {
   progressApi,
   type ProgressAlertItem,
   type ProgressAlertType,
 } from "./progressApi";
 
-const ALERT_BADGE_META: Record<
-  ProgressAlertType,
-  { badge: string; tone: "danger" | "warning" | "info"; actionTo: string; actionLabel: string }
-> = {
-  FAST_LOAD_INCREASE: {
-    badge: "Quá tải / Tăng tạ nhanh",
-    tone: "danger",
-    actionTo: "/member/video",
-    actionLabel: "Kiểm tra video form →",
-  },
-  PLATEAU: {
-    badge: "Chững mức tạ",
-    tone: "warning",
-    actionTo: "/app/progress",
-    actionLabel: "Xem biểu đồ 1RM →",
-  },
-  MISSED_SESSION: {
-    badge: "Gián đoạn lịch tập",
-    tone: "info",
-    actionTo: "/app/logs",
-    actionLabel: "Ghi buổi tập mới →",
-  },
-};
+function getAlertBadgeMeta(
+  type: ProgressAlertType,
+  t: (vi: string, en: string) => string
+): { badge: string; tone: "danger" | "warning" | "info"; actionTo: string; actionLabel: string } {
+  switch (type) {
+    case "FAST_LOAD_INCREASE":
+      return {
+        badge: t("Quá tải / Tăng tạ nhanh", "Overload / Rapid weight jump"),
+        tone: "danger",
+        actionTo: "/member/video",
+        actionLabel: t("Kiểm tra video form →", "Check form video →"),
+      };
+    case "PLATEAU":
+      return {
+        badge: t("Chững mức tạ", "Weight plateau"),
+        tone: "warning",
+        actionTo: "/app/progress",
+        actionLabel: t("Xem biểu đồ 1RM →", "View 1RM chart →"),
+      };
+    case "MISSED_SESSION":
+      return {
+        badge: t("Gián đoạn lịch tập", "Missed schedule"),
+        tone: "info",
+        actionTo: "/app/logs",
+        actionLabel: t("Ghi buổi tập mới →", "Log a new session →"),
+      };
+  }
+}
 
 export function AlertsPage() {
+  const { locale, t } = useLocale();
   const [alerts, setAlerts] = useState<ProgressAlertItem[]>([]);
   const [filter, setFilter] = useState<"ALL" | "UNREAD" | "READ">("ALL");
   const [loading, setLoading] = useState<boolean>(true);
@@ -56,7 +63,10 @@ export function AlertsPage() {
         if (!active) return;
         setToast({
           variant: "error",
-          message: err instanceof ApiError ? err.message : "Không thể tải danh sách cảnh báo.",
+          message:
+            err instanceof ApiError
+              ? err.message
+              : t("Không thể tải danh sách cảnh báo.", "Could not load alerts."),
         });
       })
       .finally(() => {
@@ -73,9 +83,21 @@ export function AlertsPage() {
   );
 
   const visibleAlerts = useMemo(() => {
-    if (filter === "UNREAD") return alerts.filter((a) => !a.isRead);
-    if (filter === "READ") return alerts.filter((a) => a.isRead);
-    return alerts;
+    const priorityRank: Record<ProgressAlertType, number> = {
+      FAST_LOAD_INCREASE: 0,
+      PLATEAU: 1,
+      MISSED_SESSION: 2,
+    };
+    const filtered =
+      filter === "UNREAD"
+        ? alerts.filter((a) => !a.isRead)
+        : filter === "READ"
+          ? alerts.filter((a) => a.isRead)
+          : alerts;
+    return [...filtered].sort((a, b) => {
+      if (a.isRead !== b.isRead) return a.isRead ? 1 : -1;
+      return priorityRank[a.type] - priorityRank[b.type];
+    });
   }, [alerts, filter]);
 
   const handleMarkRead = async (id: number) => {
@@ -87,7 +109,10 @@ export function AlertsPage() {
     } catch (err) {
       setToast({
         variant: "error",
-        message: err instanceof ApiError ? err.message : "Không thể cập nhật trạng thái.",
+        message:
+          err instanceof ApiError
+            ? err.message
+            : t("Không thể cập nhật trạng thái.", "Could not update status."),
       });
     }
   };
@@ -99,11 +124,17 @@ export function AlertsPage() {
       if (res.data) {
         setAlerts(res.data);
       }
-      setToast({ variant: "success", message: "Đã đánh dấu tất cả cảnh báo là đã đọc." });
+      setToast({
+        variant: "success",
+        message: t("Đã đánh dấu tất cả cảnh báo là đã đọc.", "Marked all alerts as read."),
+      });
     } catch (err) {
       setToast({
         variant: "error",
-        message: err instanceof ApiError ? err.message : "Không thể cập nhật trạng thái.",
+        message:
+          err instanceof ApiError
+            ? err.message
+            : t("Không thể cập nhật trạng thái.", "Could not update status."),
       });
     } finally {
       setMarkingAll(false);
@@ -113,8 +144,11 @@ export function AlertsPage() {
   return (
     <AppShell
       role="MEMBER"
-      title="Cảnh báo tập luyện"
-      subtitle="Rule Engine tự động giám sát nhịp độ tập, biên độ tăng tạ và điểm chững 1RM để phòng tránh chấn thương."
+      title={t("Cảnh báo tập luyện", "Training alerts")}
+      subtitle={t(
+        "Rule Engine tự động giám sát nhịp độ tập, biên độ tăng tạ và điểm chững 1RM để phòng tránh chấn thương.",
+        "The Rule Engine monitors training cadence, load progression, and 1RM plateaus to prevent injury."
+      )}
       headerActions={
         unreadCount > 0 ? (
           <Button
@@ -124,7 +158,7 @@ export function AlertsPage() {
             loading={markingAll}
             onClick={() => void handleMarkAllRead()}
           >
-            Đánh dấu tất cả đã đọc ({unreadCount})
+            {t(`Đánh dấu tất cả đã đọc (${unreadCount})`, `Mark all read (${unreadCount})`)}
           </Button>
         ) : undefined
       }
@@ -141,19 +175,29 @@ export function AlertsPage() {
 
       <div className="gymai-kpi-grid" style={{ marginBottom: 22 }}>
         <div className="gymai-kpi-card">
-          <div className="gymai-kpi-card__label">Cảnh báo chưa đọc</div>
+          <div className="gymai-kpi-card__label">{t("Cảnh báo chưa đọc", "Unread alerts")}</div>
           <div className="gymai-kpi-card__value tabular-nums">{unreadCount}</div>
-          <div className="gymai-kpi-card__sub">Tổng cộng {alerts.length} cảnh báo</div>
+          <div className="gymai-kpi-card__sub">
+            {t(`Tổng cộng ${alerts.length} cảnh báo`, `${alerts.length} alerts total`)}
+          </div>
         </div>
         <div className="gymai-kpi-card">
-          <div className="gymai-kpi-card__label">Ngưỡng tăng tải an toàn</div>
+          <div className="gymai-kpi-card__label">
+            {t("Ngưỡng tăng tải an toàn", "Safe load-increase threshold")}
+          </div>
           <div className="gymai-kpi-card__value tabular-nums">≤ 10%</div>
-          <div className="gymai-kpi-card__sub">Cảnh báo ngay khi 1RM nhảy vọt quá nhanh</div>
+          <div className="gymai-kpi-card__sub">
+            {t("Cảnh báo ngay khi 1RM nhảy vọt quá nhanh", "Alerts immediately if 1RM jumps too fast")}
+          </div>
         </div>
         <div className="gymai-kpi-card">
-          <div className="gymai-kpi-card__label">Chu kỳ nhắc lịch tập</div>
-          <div className="gymai-kpi-card__value tabular-nums">5 ngày</div>
-          <div className="gymai-kpi-card__sub">Nhắc duy trì nhịp độ tối thiểu 2–3 buổi/tuần</div>
+          <div className="gymai-kpi-card__label">
+            {t("Chu kỳ nhắc lịch tập", "Workout reminder cycle")}
+          </div>
+          <div className="gymai-kpi-card__value tabular-nums">{t("5 ngày", "5 days")}</div>
+          <div className="gymai-kpi-card__sub">
+            {t("Nhắc duy trì nhịp độ tối thiểu 2–3 buổi/tuần", "Reminds to keep at least 2–3 sessions/week")}
+          </div>
         </div>
       </div>
 
@@ -168,16 +212,16 @@ export function AlertsPage() {
             marginBottom: 18,
           }}
         >
-          <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700 }}>
-            Danh sách cảnh báo từ Rule Engine
+          <h2 style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>
+            {t("Danh sách cảnh báo từ Rule Engine", "Rule Engine alert list")}
           </h2>
 
-          <div className="gymai-segmented" role="tablist" aria-label="Lọc cảnh báo">
+          <div className="gymai-segmented" role="tablist" aria-label={t("Lọc cảnh báo", "Filter alerts")}>
             {(
               [
-                { id: "ALL", label: "Tất cả" },
-                { id: "UNREAD", label: `Chưa đọc (${unreadCount})` },
-                { id: "READ", label: "Đã đọc" },
+                { id: "ALL", label: t("Tất cả", "All") },
+                { id: "UNREAD", label: t(`Chưa đọc (${unreadCount})`, `Unread (${unreadCount})`) },
+                { id: "READ", label: t("Đã đọc", "Read") },
               ] as const
             ).map((tab) => (
               <button
@@ -198,17 +242,19 @@ export function AlertsPage() {
 
         {loading ? (
           <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>
-            Đang kiểm tra chỉ số tập luyện...
+            {t("Đang kiểm tra chỉ số tập luyện...", "Checking training metrics...")}
           </p>
         ) : visibleAlerts.length === 0 ? (
           <div className="gymai-auth-notice" style={{ textAlign: "center", padding: 28 }}>
-            Không có cảnh báo nào trong mục này. Tiến độ tập luyện của bạn đang nằm trong ngưỡng an
-            toàn.
+            {t(
+              "Không có cảnh báo nào trong mục này. Tiến độ tập luyện của bạn đang nằm trong ngưỡng an toàn.",
+              "No alerts in this section. Your training progression is within safe thresholds."
+            )}
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {visibleAlerts.map((alert) => {
-              const meta = ALERT_BADGE_META[alert.type];
+              const meta = getAlertBadgeMeta(alert.type, t);
               return (
                 <article
                   key={alert.id}
@@ -237,12 +283,14 @@ export function AlertsPage() {
                       <span className={`gymai-chip gymai-chip--${meta.tone}`}>{meta.badge}</span>
                       <strong style={{ fontSize: 15 }}>{alert.titleVi}</strong>
                       {!alert.isRead && (
-                        <span className="gymai-chip gymai-chip--warning">Mới</span>
+                        <span className="gymai-chip gymai-chip--warning">{t("Mới", "New")}</span>
                       )}
                     </div>
 
                     <span className="tabular-nums" style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                      {new Date(alert.createdAt).toLocaleDateString("vi-VN")}
+                      {new Date(alert.createdAt).toLocaleDateString(
+                        locale === "en" ? "en-US" : "vi-VN"
+                      )}
                     </span>
                   </div>
 
@@ -262,7 +310,8 @@ export function AlertsPage() {
                     }}
                   >
                     <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                      Gợi ý xử lý: <strong>{alert.actionHintVi}</strong>
+                      {t("Gợi ý xử lý:", "Recommended action:")}{" "}
+                      <strong>{alert.actionHintVi}</strong>
                     </span>
 
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -278,7 +327,7 @@ export function AlertsPage() {
                           size="sm"
                           onClick={() => void handleMarkRead(alert.id)}
                         >
-                          Đã đọc
+                          {t("Đã đọc", "Mark read")}
                         </Button>
                       )}
                     </div>

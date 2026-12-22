@@ -1,10 +1,21 @@
+import { computeDeloadWeightKg } from "./deloadHelper";
+import { MemberTodayHubCard } from "./MemberTodayHubCard";
+import type { ReadinessStatus } from "../readiness/readinessApi";
+import { MemberTrainingWorkspace } from "./MemberTrainingWorkspace";
+import type { WorkoutTemplateItem } from "../template/workoutTemplateApi";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
+import { useLocale } from "../../shared/i18n/LocaleContext";
+import { BorderBeam } from "../../shared/ui/BorderBeam";
+import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
+import { MorphingPageDots } from "../../shared/ui/MorphingPageDots";
+import { SlidingNumber, VoiceWaveIndicator } from "../../shared/ui/MotionPrimitives";
 import { formatViKg } from "../auth/StrengthCalculator";
+import { InlineLogChips } from "./InlineLogChips";
 import {
   computeEpley1Rm,
   EXERCISE_LABELS,
@@ -15,6 +26,8 @@ import {
   type WorkoutSessionStatus,
 } from "./workoutApi";
 
+type WorkoutLogsTab = "LOGS" | "WORKSPACE";
+
 interface EditableSetRow {
   key: string;
   exercise: WorkoutExerciseCode;
@@ -23,22 +36,29 @@ interface EditableSetRow {
   rpe: string;
 }
 
-const SAMPLE_PROMPTS = [
-  "Hôm nay Squat 80kg 3 hiệp 5 cái RPE 8",
-  "Bench Press 65 ký 4 hiệp 8 lần RPE 7",
-  "Deadlift 110kg 3 hiệp 5 lần RPE 9",
-];
+const SAMPLE_PROMPTS_BY_LOCALE = {
+  vi: [
+    "Hôm nay Squat 80kg 3 hiệp 5 cái RPE 8",
+    "Bench Press 65 ký 4 hiệp 8 lần RPE 7",
+    "Deadlift 110kg 3 hiệp 5 lần RPE 9",
+  ],
+  en: [
+    "Squat 80kg 3 sets 5 reps RPE 8",
+    "Bench Press 65kg 4 sets 8 reps RPE 7",
+    "Deadlift 110kg 3 sets 5 reps RPE 9",
+  ],
+} as const;
 
 const STATUS_META: Record<
   WorkoutSessionStatus,
-  { label: string; tone: "success" | "info" | "warning" | "danger" }
+  { vi: string; en: string; tone: "success" | "info" | "warning" | "danger" }
 > = {
-  AUTO_APPROVED: { label: "Tự động duyệt", tone: "success" },
-  APPROVED: { label: "PT đã duyệt", tone: "success" },
-  REVISED: { label: "PT đã chỉnh góp ý", tone: "info" },
-  PENDING_REVIEW: { label: "Chờ PT duyệt", tone: "warning" },
-  REJECTED: { label: "PT từ chối", tone: "danger" },
-  PARSE_FAILED: { label: "Cần sửa thủ công", tone: "warning" },
+  AUTO_APPROVED: { vi: "Tự động duyệt", en: "Auto-approved", tone: "success" },
+  APPROVED: { vi: "PT đã duyệt", en: "PT Approved", tone: "success" },
+  REVISED: { vi: "PT đã chỉnh góp ý", en: "PT Revised", tone: "info" },
+  PENDING_REVIEW: { vi: "Chờ PT duyệt", en: "Pending PT Review", tone: "warning" },
+  REJECTED: { vi: "PT từ chối", en: "PT Rejected", tone: "danger" },
+  PARSE_FAILED: { vi: "Cần sửa thủ công", en: "Needs manual edit", tone: "warning" },
 };
 
 function todayIsoDate(): string {
@@ -74,6 +94,7 @@ interface SpeechRecognitionLike {
 }
 
 function RestTimerCard() {
+  const { t } = useLocale();
   const [durationSec, setDurationSec] = useState<number>(90);
   const [remainingSec, setRemainingSec] = useState<number>(90);
   const [running, setRunning] = useState<boolean>(false);
@@ -119,32 +140,36 @@ function RestTimerCard() {
         <div
           style={{
             fontSize: 11,
-            fontWeight: 700,
+            fontWeight: 600,
             textTransform: "uppercase",
             letterSpacing: "0.08em",
             color: "var(--brand-orange)",
             marginBottom: 3,
           }}
         >
-          FitTrack Rest Timer · Đồng hồ nghỉ giữa hiệp
+          GymAI Rest Timer · {t("Đồng hồ nghỉ giữa hiệp", "Rest Timer")}
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
           <span
             className="tabular-nums"
             style={{
               fontSize: 28,
-              fontWeight: 800,
+              fontWeight: 600,
               color: remainingSec === 0 ? "var(--status-success)" : "var(--text-primary)",
+              display: "inline-flex",
+              alignItems: "baseline",
             }}
           >
-            {mins}:{secs}
+            <SlidingNumber value={mins} />
+            <span>:</span>
+            <span>{secs}</span>
           </span>
           <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
             {remainingSec === 0
-              ? "Hết giờ nghỉ — Sẵn sàng vào hiệp tiếp theo!"
+              ? t("Hết giờ nghỉ — Sẵn sàng vào hiệp tiếp theo!", "Rest complete — ready for next set!")
               : running
-                ? `Đang đếm ngược (${pct}%)`
-                : "Chọn mốc thời gian nghỉ sau khi hoàn thành hiệp"}
+                ? t(`Đang đếm ngược (${pct}%)`, `Counting down (${pct}%)`)
+                : t("Chọn mốc thời gian nghỉ sau khi hoàn thành hiệp", "Pick a rest duration after completing a set")}
           </span>
         </div>
       </div>
@@ -171,7 +196,7 @@ function RestTimerCard() {
             setRunning((prev) => !prev);
           }}
         >
-          {running ? "Tạm dừng" : "Bắt đầu"}
+          {running ? t("Tạm dừng", "Pause") : t("Bắt đầu", "Start")}
         </Button>
         <Button
           type="button"
@@ -182,7 +207,7 @@ function RestTimerCard() {
             setRemainingSec(durationSec);
           }}
         >
-          Đặt lại
+          {t("Đặt lại", "Reset")}
         </Button>
       </div>
     </div>
@@ -190,9 +215,12 @@ function RestTimerCard() {
 }
 
 export function WorkoutLogsPage() {
+  const { locale, t } = useLocale();
+  const isEn = locale === "en";
+  const [pageTab, setPageTab] = useState<WorkoutLogsTab>("LOGS");
   const [searchParams, setSearchParams] = useSearchParams();
   const [sessionDate, setSessionDate] = useState<string>(todayIsoDate);
-  const [rawText, setRawText] = useState<string>(SAMPLE_PROMPTS[0]);
+  const [rawText, setRawText] = useState<string>(SAMPLE_PROMPTS_BY_LOCALE[locale][0]);
   const [listening, setListening] = useState<boolean>(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
@@ -208,8 +236,10 @@ export function WorkoutLogsPage() {
   const [loadingList, setLoadingList] = useState<boolean>(true);
   const [sessions, setSessions] = useState<WorkoutSessionRecord[]>([]);
   const [filterExercise, setFilterExercise] = useState<"ALL" | WorkoutExerciseCode>("ALL");
+  const [historyPage, setHistoryPage] = useState<number>(0);
   const [deleteTarget, setDeleteTarget] = useState<WorkoutSessionRecord | null>(null);
   const [deleting, setDeleting] = useState<boolean>(false);
+  const [readinessStatus, setReadinessStatus] = useState<ReadinessStatus | null>(null);
 
   const [toast, setToast] = useState<{
     variant: "success" | "error" | "warning" | "info";
@@ -222,7 +252,7 @@ export function WorkoutLogsPage() {
       const res = await workoutApi.listMine();
       setSessions(res.data ?? []);
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : "Không thể tải danh sách buổi tập.";
+      const msg = err instanceof ApiError ? err.message : t("Không thể tải danh sách buổi tập.", "Could not load workout sessions.");
       setToast({ variant: "error", message: msg });
     } finally {
       setLoadingList(false);
@@ -247,11 +277,14 @@ export function WorkoutLogsPage() {
               makeRow(item.exercise, String(item.weightKg), String(item.reps), String(item.rpe))
             )
           );
-          if (titleRaw) setRawText(`Giáo án: ${titleRaw}`);
+          if (titleRaw) setRawText(`${t("Giáo án", "Template")}: ${titleRaw}`);
           setManualOpen(true);
           setToast({
             variant: "info",
-            message: `Đã nạp ${parsed.length} hiệp từ lịch tập mẫu. Điều chỉnh mức tạ phù hợp rồi bấm Lưu.`,
+            message: t(
+              `Đã nạp ${parsed.length} hiệp từ lịch tập mẫu. Điều chỉnh mức tạ phù hợp rồi bấm Lưu.`,
+              `Loaded ${parsed.length} sets from template. Adjust weights as needed and save.`
+            ),
           });
           setSearchParams({}, { replace: true });
         }
@@ -278,13 +311,16 @@ export function WorkoutLogsPage() {
     if (!Ctor) {
       setToast({
         variant: "info",
-        message: "Trình duyệt chưa hỗ trợ nhập giọng nói. Bạn có thể gõ trực tiếp vào ô bên trên.",
+        message: t(
+          "Trình duyệt chưa hỗ trợ nhập giọng nói. Bạn có thể gõ trực tiếp vào ô bên trên.",
+          "Speech input is not supported in this browser. You can type directly above."
+        ),
       });
       return;
     }
     try {
       const rec = new Ctor();
-      rec.lang = "vi-VN";
+      rec.lang = isEn ? "en-US" : "vi-VN";
       rec.interimResults = true;
       rec.maxAlternatives = 1;
       rec.onresult = (ev) => {
@@ -299,7 +335,7 @@ export function WorkoutLogsPage() {
       };
       rec.onerror = () => {
         setListening(false);
-        setToast({ variant: "warning", message: "Không truy cập được micro lúc này." });
+        setToast({ variant: "warning", message: t("Không truy cập được micro lúc này.", "Cannot access microphone right now.") });
       };
       rec.onend = () => setListening(false);
       recognitionRef.current = rec;
@@ -311,8 +347,9 @@ export function WorkoutLogsPage() {
   };
 
   const handleParse = async () => {
+    if (parsing) return;
     if (!rawText.trim()) {
-      setToast({ variant: "warning", message: "Vui lòng nhập câu mô tả buổi tập trước khi tách." });
+      setToast({ variant: "warning", message: t("Vui lòng nhập câu mô tả buổi tập trước khi tách.", "Please enter a workout description before parsing.") });
       return;
     }
     setParsing(true);
@@ -331,18 +368,23 @@ export function WorkoutLogsPage() {
         setManualOpen(true);
         setToast({
           variant: "success",
-          message: `Đã nhận diện ${data.sets.length} hiệp tập. Kiểm tra lại và bấm Lưu buổi tập.`,
+          message: t(
+            `Đã nhận diện ${data.sets.length} hiệp tập. Kiểm tra lại và bấm Lưu buổi tập.`,
+            `Parsed ${data.sets.length} sets. Review below and click Save Session.`
+          ),
         });
       } else {
         setManualOpen(true);
         setToast({
           variant: "warning",
-          message:
+          message: t(
             "Không thể tự động tách thông số sau 2 lần thử (PARSE_FAILED). Hãy nhập hoặc chỉnh thủ công bên dưới.",
+            "Could not auto-parse after 2 attempts (PARSE_FAILED). Please enter sets manually below."
+          ),
         });
       }
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : "Lỗi khi phân tích câu nhật ký.";
+      const msg = err instanceof ApiError ? err.message : t("Lỗi khi phân tích câu nhật ký.", "Error parsing workout text.");
       setToast({ variant: "error", message: msg });
     } finally {
       setParsing(false);
@@ -375,8 +417,9 @@ export function WorkoutLogsPage() {
   };
 
   const handleSaveWorkout = async () => {
+    if (saving) return;
     if (rows.length === 0) {
-      setToast({ variant: "warning", message: "Cần ít nhất 1 hiệp tập để lưu buổi tập." });
+      setToast({ variant: "warning", message: t("Cần ít nhất 1 hiệp tập để lưu buổi tập.", "Add at least 1 set to save this session.") });
       return;
     }
 
@@ -387,15 +430,15 @@ export function WorkoutLogsPage() {
       const reps = Number(r.reps);
       const rpe = Number(r.rpe);
       if (!Number.isFinite(weight) || weight <= 0 || weight > 500) {
-        setToast({ variant: "error", message: `Hiệp ${i + 1}: Mức tạ không hợp lệ (0.5 – 500 kg).` });
+        setToast({ variant: "error", message: t(`Hiệp ${i + 1}: Mức tạ không hợp lệ (0.5 – 500 kg).`, `Set ${i + 1}: Weight must be between 0.5 and 500 kg.`) });
         return;
       }
       if (!Number.isInteger(reps) || reps < 1 || reps > 100) {
-        setToast({ variant: "error", message: `Hiệp ${i + 1}: Số nhịp phải là số nguyên (1 – 100).` });
+        setToast({ variant: "error", message: t(`Hiệp ${i + 1}: Số nhịp phải là số nguyên (1 – 100).`, `Set ${i + 1}: Reps must be an integer (1–100).`) });
         return;
       }
       if (!Number.isInteger(rpe) || rpe < 1 || rpe > 10) {
-        setToast({ variant: "error", message: `Hiệp ${i + 1}: RPE phải là số nguyên từ 1 đến 10.` });
+        setToast({ variant: "error", message: t(`Hiệp ${i + 1}: RPE phải là số nguyên từ 1 đến 10.`, `Set ${i + 1}: RPE must be an integer from 1 to 10.`) });
         return;
       }
       parsedSets.push({
@@ -419,17 +462,17 @@ export function WorkoutLogsPage() {
 
       if (editingSessionId !== null) {
         await workoutApi.update(editingSessionId, payload);
-        setToast({ variant: "success", message: "Đã cập nhật buổi tập thành công!" });
+        setToast({ variant: "success", message: t("Đã cập nhật buổi tập thành công!", "Workout session updated!") });
       } else {
         await workoutApi.create(payload);
-        setToast({ variant: "success", message: "MSG-01: Đã lưu buổi tập & cập nhật 1RM!" });
+        setToast({ variant: "success", message: t("MSG-01: Đã lưu buổi tập & cập nhật 1RM!", "Workout saved & 1RM updated!") });
       }
 
       setEditingSessionId(null);
       setParseResult(null);
       await loadSessions();
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : "Không thể lưu buổi tập lúc này.";
+      const msg = err instanceof ApiError ? err.message : t("Không thể lưu buổi tập lúc này.", "Could not save workout session.");
       setToast({ variant: "error", message: msg });
     } finally {
       setSaving(false);
@@ -442,10 +485,10 @@ export function WorkoutLogsPage() {
     try {
       await workoutApi.remove(deleteTarget.id);
       setDeleteTarget(null);
-      setToast({ variant: "success", message: "Đã xóa buổi tập khỏi nhật ký." });
+      setToast({ variant: "success", message: t("Đã xóa buổi tập khỏi nhật ký.", "Workout session deleted.") });
       await loadSessions();
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : "Không thể xóa buổi tập.";
+      const msg = err instanceof ApiError ? err.message : t("Không thể xóa buổi tập.", "Could not delete workout session.");
       setToast({ variant: "error", message: msg });
     } finally {
       setDeleting(false);
@@ -478,11 +521,89 @@ export function WorkoutLogsPage() {
     return sessions.filter((s) => s.sets.some((set) => set.exercise === filterExercise));
   }, [sessions, filterExercise]);
 
+  const SESSIONS_PER_PAGE = 5;
+  const totalHistoryPages = Math.max(1, Math.ceil(filteredSessions.length / SESSIONS_PER_PAGE));
+  const safeHistoryPage = Math.min(historyPage, totalHistoryPages - 1);
+  const pagedSessions = useMemo(
+    () =>
+      filteredSessions.slice(
+        safeHistoryPage * SESSIONS_PER_PAGE,
+        (safeHistoryPage + 1) * SESSIONS_PER_PAGE
+      ),
+    [filteredSessions, safeHistoryPage]
+  );
+
+  const handleApplyTemplate = (template: WorkoutTemplateItem) => {
+    const mapExercise = (rawName: string): WorkoutExerciseCode => {
+      const lower = rawName.toLowerCase();
+      if (lower.includes("bench") || lower.includes("đẩy ngực") || lower.includes("press")) return "BENCH_PRESS";
+      if (lower.includes("deadlift") || lower.includes("kéo lưng")) return "DEADLIFT";
+      return "SQUAT";
+    };
+    const nextRows: EditableSetRow[] = [];
+    for (const ex of template.exercises) {
+      const code = mapExercise(ex.exerciseName);
+      const count = Math.max(1, Math.min(8, ex.targetSets));
+      const adjustedWeight = computeDeloadWeightKg(ex.targetWeightKg, readinessStatus);
+      for (let i = 0; i < count; i++) {
+        nextRows.push(
+          makeRow(
+            code,
+            String(adjustedWeight),
+            String(ex.targetReps),
+            String(ex.targetRpe ?? 8)
+          )
+        );
+      }
+    }
+    if (nextRows.length > 0) {
+      setRows(nextRows);
+      setEditingSessionId(null);
+      setManualOpen(true);
+      setPageTab("LOGS");
+      const deloadSuffix =
+        readinessStatus === "DELOAD"
+          ? isEn
+            ? " (adjusted -12.5% for Deload readiness)"
+            : " (đã tự giảm 12,5% tải theo mức phục hồi Deload)"
+          : "";
+      setToast({
+        variant: "success",
+        message: isEn
+          ? `Applied template "${template.name}" (${nextRows.length} sets)${deloadSuffix}.`
+          : `Đã áp dụng giáo án "${template.name}" (${nextRows.length} hiệp)${deloadSuffix}.`,
+      });
+    }
+  };
+
+  const handleApplyDeloadToDraft = () => {
+    setRows((prev) =>
+      prev.map((r) => {
+        const current = Number(r.weightKg);
+        if (!Number.isFinite(current) || current <= 0) return r;
+        return {
+          ...r,
+          weightKg: String(computeDeloadWeightKg(current, "DELOAD")),
+        };
+      })
+    );
+    setManualOpen(true);
+    setToast({
+      variant: "info",
+      message: isEn
+        ? "Adjusted today's draft sets by -12.5% (rounded to 2.5 kg) for recovery."
+        : "Đã giảm 12,5% mức tạ nháp hôm nay (làm tròn bậc 2,5 kg) để tối ưu phục hồi.",
+    });
+  };
+
   return (
     <AppShell
       role="MEMBER"
-      title="Nhật ký tập luyện"
-      subtitle="Ghi nhanh buổi tập bằng câu tiếng Việt tự nhiên hoặc nhập thủ công. Hệ thống tự ước tính 1RM Epley cho từng hiệp."
+      title={t("Nhật ký tập luyện", "Workout Journal")}
+      subtitle={t(
+        "Ghi nhanh buổi tập bằng câu tiếng Việt tự nhiên hoặc nhập thủ công. Hệ thống tự ước tính 1RM Epley cho từng hiệp.",
+        "Log sessions via quick natural-language parsing or manual entry with automatic Epley 1RM estimation."
+      )}
     >
       {toast && (
         <div style={{ marginBottom: 18 }}>
@@ -494,43 +615,88 @@ export function WorkoutLogsPage() {
         </div>
       )}
 
+      <div className="gf-workspace">
+        <SegmentedTabs
+          active={pageTab}
+          onChange={setPageTab}
+          tabs={[
+            {
+              key: "LOGS",
+              label: isEn ? "Workout Journal" : "Nhật ký buổi tập",
+              badge: stats.totalSessions || undefined,
+            },
+            {
+              key: "WORKSPACE",
+              label: isEn ? "Templates, Timer & PT Notes" : "Giáo án mẫu, Nghỉ & Ghi chú HLV",
+            },
+          ]}
+        />
+
+        {pageTab === "WORKSPACE" ? (
+          <MemberTrainingWorkspace onApplyTemplate={handleApplyTemplate} />
+        ) : (
+        <>
+      <MemberTodayHubCard
+        onReadinessChange={setReadinessStatus}
+        onApplyDeloadToDraft={handleApplyDeloadToDraft}
+        onOpenWorkspace={() => setPageTab("WORKSPACE")}
+      />
+
       {/* Top KPI Summary */}
       <div className="gymai-kpi-grid" style={{ marginBottom: 22 }}>
         <div className="gymai-kpi-card">
-          <div className="gymai-kpi-card__label">Buổi tập đã ghi</div>
+          <div className="gymai-kpi-card__label">{t("Buổi tập đã ghi", "Logged Sessions")}</div>
           <div className="gymai-kpi-card__value tabular-nums">{stats.totalSessions}</div>
-          <div className="gymai-kpi-card__sub">Tổng cộng {stats.totalSets} hiệp tập</div>
+          <div className="gymai-kpi-card__sub">
+            {t(`Tổng cộng ${stats.totalSets} hiệp tập`, `${stats.totalSets} total sets`)}
+          </div>
         </div>
 
         <div className="gymai-kpi-card">
-          <div className="gymai-kpi-card__label">1RM Epley cao nhất</div>
+          <div className="gymai-kpi-card__label">{t("1RM Epley cao nhất", "Peak Epley 1RM")}</div>
           <div className="gymai-kpi-card__value tabular-nums">
-            {stats.best1Rm > 0 ? formatViKg(stats.best1Rm) : "—"}
+            {stats.best1Rm > 0 ? (
+              <SlidingNumber
+                value={stats.best1Rm}
+                decimals={1}
+                decimalSeparator={isEn ? "." : ","}
+                unit=" kg"
+              />
+            ) : (
+              "—"
+            )}
           </div>
           <div className="gymai-kpi-card__sub">
-            {stats.best1Rm > 0 ? `Bài tập: ${stats.bestExercise}` : "Chưa có dữ liệu mức tạ"}
+            {stats.best1Rm > 0
+              ? `${t("Bài tập:", "Lift:")} ${stats.bestExercise}`
+              : t("Chưa có dữ liệu mức tạ", "No load data yet")}
           </div>
         </div>
 
         <div className="gymai-kpi-card">
-          <div className="gymai-kpi-card__label">Phiên gần nhất</div>
+          <div className="gymai-kpi-card__label">{t("Phiên gần nhất", "Latest Session")}</div>
           <div style={{ marginTop: 6, marginBottom: 8 }}>
             {stats.latestStatus ? (
               <span className={`gymai-chip gymai-chip--${STATUS_META[stats.latestStatus].tone}`}>
-                {STATUS_META[stats.latestStatus].label}
+                {isEn ? STATUS_META[stats.latestStatus].en : STATUS_META[stats.latestStatus].vi}
               </span>
             ) : (
-              <span className="gymai-chip gymai-chip--info">Sẵn sàng ghi buổi đầu</span>
+              <span className="gymai-chip gymai-chip--info">
+                {t("Sẵn sàng ghi buổi đầu", "Ready for first session")}
+              </span>
             )}
           </div>
-          <div className="gymai-kpi-card__sub">Hỗ trợ Squat, Bench Press &amp; Deadlift</div>
+          <div className="gymai-kpi-card__sub">
+            {t("Hỗ trợ Squat, Bench Press & Deadlift", "Supports Squat, Bench Press & Deadlift")}
+          </div>
         </div>
       </div>
 
       <RestTimerCard />
 
       {/* Natural Vietnamese Parser & Manual Editor Card */}
-      <section className="gymai-card" style={{ marginBottom: 24 }}>
+      <BorderBeam radius={14}>
+      <section className="gymai-card" style={{ marginBottom: 0 }}>
         <div
           style={{
             display: "flex",
@@ -545,7 +711,7 @@ export function WorkoutLogsPage() {
             <div
               style={{
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
                 color: "var(--brand-orange)",
@@ -553,17 +719,17 @@ export function WorkoutLogsPage() {
               }}
             >
               {editingSessionId !== null
-                ? `Đang chỉnh sửa buổi tập #${editingSessionId}`
-                : "Nhập liệu nhanh · AI + Thủ công"}
+                ? t(`Đang chỉnh sửa buổi tập #${editingSessionId}`, `Editing workout session #${editingSessionId}`)
+                : t("Nhập liệu nhanh · AI + Thủ công", "Quick Log · AI + Manual")}
             </div>
-            <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700 }}>
-              Mô tả buổi tập bằng tiếng Việt
+            <h2 style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>
+              {t("Mô tả buổi tập bằng tiếng Việt", "Describe your workout session")}
             </h2>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <label htmlFor="workout-session-date" className="gymai-label">
-              Ngày tập
+              {t("Ngày tập", "Date")}
             </label>
             <input
               id="workout-session-date"
@@ -579,9 +745,9 @@ export function WorkoutLogsPage() {
         <div className="gymai-voice-box__input-row" style={{ marginBottom: 12 }}>
           <input
             type="text"
-            aria-label="Câu mô tả buổi tập tiếng Việt"
+            aria-label={t("Câu mô tả buổi tập", "Workout description input")}
             className="gymai-voice-box__input"
-            placeholder="Ví dụ: Hôm nay Squat 80kg 3 hiệp 5 cái RPE 8"
+            placeholder={t("Ví dụ: Hôm nay Squat 80kg 3 hiệp 5 cái RPE 8", "e.g. Squat 80kg 3 sets 5 reps RPE 8")}
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
           />
@@ -591,7 +757,14 @@ export function WorkoutLogsPage() {
             size="md"
             onClick={handleToggleMic}
           >
-            {listening ? "Đang nghe (vi-VN)…" : "Nói tiếng Việt"}
+            {listening ? (
+              <span className="inline-flex items-center gap-2">
+                <VoiceWaveIndicator active={true} />
+                <span>{t("Đang nghe…", "Listening…")}</span>
+              </span>
+            ) : (
+              t("Nói", "Voice")
+            )}
           </Button>
           <Button
             type="button"
@@ -600,26 +773,40 @@ export function WorkoutLogsPage() {
             loading={parsing}
             onClick={() => void handleParse()}
           >
-            Tách thông số
+            {t("Tách thông số", "Parse Sets")}
           </Button>
           <Button type="button" variant="ghost" size="md" onClick={handleOpenManualNew}>
-            Nhập thủ công
+            {t("Nhập thủ công", "Manual Entry")}
           </Button>
         </div>
 
-        <div className="gymai-voice-box__samples" style={{ marginBottom: 16 }}>
-          {SAMPLE_PROMPTS.map((sample) => (
-            <button
-              key={sample}
-              type="button"
-              className={`gymai-voice-box__pill ${
-                rawText.trim() === sample ? "gymai-voice-box__pill--active" : ""
-              }`}
-              onClick={() => setRawText(sample)}
-            >
-              {sample}
-            </button>
-          ))}
+        <div className="gymai-voice-box__samples" style={{ marginBottom: 12 }}>
+          {SAMPLE_PROMPTS_BY_LOCALE[locale]
+            .filter((sample) => sample !== rawText.trim())
+            .map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                className="gymai-voice-box__pill"
+                onClick={() => setRawText(sample)}
+              >
+                {sample}
+              </button>
+            ))}
+        </div>
+
+        <div style={{ marginBottom: 16 }}>
+          <InlineLogChips
+            text={rawText}
+            onChangeText={setRawText}
+            onApplyParsed={(parsed) => {
+              setRows(
+                Array.from({ length: parsed.sets }, () =>
+                  makeRow(parsed.exercise, String(parsed.weightKg), String(parsed.reps), String(parsed.rpe))
+                )
+              );
+            }}
+          />
         </div>
 
         {parseResult && (
@@ -643,11 +830,17 @@ export function WorkoutLogsPage() {
               }}
             >
               <span>
-                Trạng thái tách AI:{" "}
+                {t("Trạng thái tách AI:", "AI Parse Status:")}{" "}
                 <strong>
                   {parseResult.status === "PARSE_FAILED"
-                    ? `PARSE_FAILED (đã thử ${parseResult.parseAttempts}/2 lần — chuyển sang sửa thủ công)`
-                    : `Thành công sau ${parseResult.parseAttempts} lần thử`}
+                    ? t(
+                        `PARSE_FAILED (đã thử ${parseResult.parseAttempts}/2 lần — chuyển sang sửa thủ công)`,
+                        `PARSE_FAILED (${parseResult.parseAttempts}/2 attempts — switched to manual edit)`
+                      )
+                    : t(
+                        `Thành công sau ${parseResult.parseAttempts} lần thử`,
+                        `Succeeded in ${parseResult.parseAttempts} attempt(s)`
+                      )}
                 </strong>
               </span>
               {parseResult.parsedJson && (
@@ -656,7 +849,7 @@ export function WorkoutLogsPage() {
                   className="gymai-btn gymai-btn--ghost gymai-btn--sm"
                   onClick={() => setShowRawJson((prev) => !prev)}
                 >
-                  {showRawJson ? "Ẩn JSON" : "Xem JSON đã tách"}
+                  {showRawJson ? t("Ẩn JSON", "Hide JSON") : t("Xem JSON đã tách", "View Parsed JSON")}
                 </button>
               )}
             </div>
@@ -675,6 +868,14 @@ export function WorkoutLogsPage() {
                 {parseResult.parsedJson}
               </pre>
             )}
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <MorphingPageDots
+                total={totalHistoryPages}
+                activeIndex={safeHistoryPage}
+                onChange={setHistoryPage}
+                ariaLabel={t("Phân trang lịch sử buổi tập", "Workout history pagination")}
+              />
+            </div>
           </div>
         )}
 
@@ -699,7 +900,7 @@ export function WorkoutLogsPage() {
               }}
             >
               <strong style={{ fontSize: 14 }}>
-                Chi tiết từng hiệp tập ({rows.length} hiệp)
+                {t(`Chi tiết từng hiệp tập (${rows.length} hiệp)`, `Set Breakdown (${rows.length} sets)`)}
               </strong>
               <Button
                 type="button"
@@ -720,7 +921,7 @@ export function WorkoutLogsPage() {
                   })
                 }
               >
-                + Thêm hiệp
+                {t("+ Thêm hiệp", "+ Add Set")}
               </Button>
             </div>
 
@@ -728,12 +929,12 @@ export function WorkoutLogsPage() {
               <table className="gymai-table">
                 <thead>
                   <tr>
-                    <th>Hiệp</th>
-                    <th>Bài tập</th>
-                    <th>Mức tạ (kg)</th>
-                    <th>Số nhịp</th>
+                    <th>{t("Hiệp", "Set")}</th>
+                    <th>{t("Bài tập", "Exercise")}</th>
+                    <th>{t("Mức tạ (kg)", "Weight (kg)")}</th>
+                    <th>{t("Số nhịp", "Reps")}</th>
                     <th>RPE (1–10)</th>
-                    <th>Ước tính 1RM</th>
+                    <th>{t("Ước tính 1RM", "Est. 1RM")}</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -743,7 +944,7 @@ export function WorkoutLogsPage() {
                     const r = Number(row.reps);
                     const est1Rm =
                       Number.isFinite(w) && w > 0 && Number.isFinite(r) && r >= 1
-                        ? formatViKg(computeEpley1Rm(w, r))
+                        ? formatViKg(computeEpley1Rm(w, r), locale)
                         : "—";
                     return (
                       <tr key={row.key}>
@@ -829,7 +1030,7 @@ export function WorkoutLogsPage() {
                         </td>
                         <td
                           className="tabular-nums"
-                          style={{ fontWeight: 700, color: "var(--brand-orange-light)" }}
+                          style={{ fontWeight: 600, color: "var(--brand-orange-light)" }}
                         >
                           {est1Rm}
                         </td>
@@ -843,7 +1044,7 @@ export function WorkoutLogsPage() {
                                 setRows((prev) => prev.filter((_, i) => i !== idx))
                               }
                             >
-                              Xóa
+                              {t("Xóa", "Remove")}
                             </Button>
                           )}
                         </td>
@@ -865,7 +1066,7 @@ export function WorkoutLogsPage() {
                     setRows([makeRow("SQUAT", "80", "5", "8")]);
                   }}
                 >
-                  Hủy sửa
+                  {t("Hủy sửa", "Cancel Edit")}
                 </Button>
               )}
               <Button
@@ -875,12 +1076,17 @@ export function WorkoutLogsPage() {
                 loading={saving}
                 onClick={() => void handleSaveWorkout()}
               >
-                {editingSessionId !== null ? "Cập nhật buổi tập" : "Lưu buổi tập"}
+                {editingSessionId !== null
+                  ? t("Cập nhật buổi tập", "Update Session")
+                  : t("Lưu buổi tập", "Save Session")}
               </Button>
             </div>
           </div>
         )}
       </section>
+      </BorderBeam>
+
+      <div style={{ height: 24 }} />
 
       {/* Workout History Section */}
       <section className="gymai-card">
@@ -895,15 +1101,18 @@ export function WorkoutLogsPage() {
           }}
         >
           <div>
-            <h2 style={{ margin: "0 0 4px", fontSize: 19, fontWeight: 700 }}>
-              Lịch sử buổi tập của bạn
+            <h2 style={{ margin: "0 0 4px", fontSize: 19, fontWeight: 600 }}>
+              {t("Lịch sử buổi tập của bạn", "Your Workout History")}
             </h2>
             <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
-              Mỗi buổi tập tự động tính 1RM cao nhất theo từng bài để đồng bộ sang biểu đồ tiến độ.
+              {t(
+                "Mỗi buổi tập tự động tính 1RM cao nhất theo từng bài để đồng bộ sang biểu đồ tiến độ.",
+                "Each session computes peak Epley 1RM per lift and syncs to your progress chart."
+              )}
             </p>
           </div>
 
-          <div className="gymai-segmented" role="tablist" aria-label="Lọc lịch sử theo bài tập">
+          <div className="gymai-segmented" role="tablist" aria-label={t("Lọc lịch sử theo bài tập", "Filter history by exercise")}>
             {(["ALL", "SQUAT", "BENCH_PRESS", "DEADLIFT"] as const).map((code) => (
               <button
                 key={code}
@@ -913,9 +1122,12 @@ export function WorkoutLogsPage() {
                 className={`gymai-segmented__btn ${
                   filterExercise === code ? "gymai-segmented__btn--active" : ""
                 }`}
-                onClick={() => setFilterExercise(code)}
+                onClick={() => {
+                  setFilterExercise(code);
+                  setHistoryPage(0);
+                }}
               >
-                {code === "ALL" ? "Tất cả" : EXERCISE_LABELS[code]}
+                {code === "ALL" ? t("Tất cả", "All") : EXERCISE_LABELS[code]}
               </button>
             ))}
           </div>
@@ -923,17 +1135,21 @@ export function WorkoutLogsPage() {
 
         {loadingList ? (
           <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>
-            Đang tải lịch sử buổi tập...
+            {t("Đang tải lịch sử buổi tập...", "Loading workout history...")}
           </p>
         ) : filteredSessions.length === 0 ? (
           <div className="gymai-auth-notice" style={{ textAlign: "center", padding: 24 }}>
-            Chưa có buổi tập nào trong mục này. Hãy nhập câu mô tả phía trên để lưu buổi đầu tiên.
+            {t(
+              "Chưa có buổi tập nào trong mục này. Hãy nhập câu mô tả phía trên để lưu buổi đầu tiên.",
+              "No sessions in this filter yet. Describe a workout above to log your first session."
+            )}
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {filteredSessions.map((session) => {
+            {pagedSessions.map((session) => {
               const meta = STATUS_META[session.status] ?? {
-                label: session.status,
+                vi: session.status,
+                en: session.status,
                 tone: "info" as const,
               };
               return (
@@ -960,16 +1176,16 @@ export function WorkoutLogsPage() {
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                       <strong className="tabular-nums" style={{ fontSize: 15 }}>
-                        Ngày {session.sessionDate}
+                        {t("Ngày", "Date")} {session.sessionDate}
                       </strong>
-                      <span className={`gymai-chip gymai-chip--${meta.tone}`}>{meta.label}</span>
+                      <span className={`gymai-chip gymai-chip--${meta.tone}`}>{isEn ? meta.en : meta.vi}</span>
                       {Object.entries(session.maxEstimated1RmByExercise ?? {}).map(([ex, max1Rm]) => (
                         <span
                           key={ex}
                           className="gymai-chip gymai-chip--info tabular-nums"
                         >
                           1RM {EXERCISE_LABELS[ex as WorkoutExerciseCode] ?? ex}:{" "}
-                          {formatViKg(max1Rm)}
+                          {formatViKg(max1Rm, locale)}
                         </span>
                       ))}
                     </div>
@@ -981,7 +1197,7 @@ export function WorkoutLogsPage() {
                         size="sm"
                         onClick={() => handleEditSession(session)}
                       >
-                        Sửa
+                        {t("Sửa", "Edit")}
                       </Button>
                       <Button
                         type="button"
@@ -989,7 +1205,7 @@ export function WorkoutLogsPage() {
                         size="sm"
                         onClick={() => setDeleteTarget(session)}
                       >
-                        Xóa
+                        {t("Xóa", "Delete")}
                       </Button>
                     </div>
                   </div>
@@ -1009,10 +1225,10 @@ export function WorkoutLogsPage() {
                     <table className="gymai-table">
                       <thead>
                         <tr>
-                          <th>Hiệp</th>
-                          <th>Bài tập</th>
-                          <th>Mức tạ</th>
-                          <th>Số nhịp</th>
+                          <th>{t("Hiệp", "Set")}</th>
+                          <th>{t("Bài tập", "Exercise")}</th>
+                          <th>{t("Mức tạ", "Weight")}</th>
+                          <th>{t("Số nhịp", "Reps")}</th>
                           <th>RPE</th>
                           <th>1RM Epley</th>
                         </tr>
@@ -1020,18 +1236,18 @@ export function WorkoutLogsPage() {
                       <tbody>
                         {session.sets.map((s, idx) => (
                           <tr key={s.id ?? idx}>
-                            <td className="tabular-nums">Hiệp {s.setNo}</td>
+                            <td className="tabular-nums">{t("Hiệp", "Set")} {s.setNo}</td>
                             <td style={{ fontWeight: 600 }}>
                               {EXERCISE_LABELS[s.exercise] ?? s.exercise}
                             </td>
-                            <td className="tabular-nums">{formatViKg(s.weightKg)}</td>
-                            <td className="tabular-nums">{s.reps} lần</td>
+                            <td className="tabular-nums">{formatViKg(s.weightKg, locale)}</td>
+                            <td className="tabular-nums">{s.reps} {t("lần", "reps")}</td>
                             <td className="tabular-nums">RPE {s.rpe}/10</td>
                             <td
                               className="tabular-nums"
-                              style={{ fontWeight: 700, color: "var(--brand-orange-light)" }}
+                              style={{ fontWeight: 600, color: "var(--brand-orange-light)" }}
                             >
-                              {s.estimated1Rm !== undefined ? formatViKg(s.estimated1Rm) : "—"}
+                              {s.estimated1Rm !== undefined ? formatViKg(s.estimated1Rm, locale) : "—"}
                             </td>
                           </tr>
                         ))}
@@ -1049,10 +1265,12 @@ export function WorkoutLogsPage() {
       {deleteTarget && (
         <div className="gymai-modal-backdrop" role="dialog" aria-modal="true">
           <div className="gymai-modal">
-            <h3 className="gymai-modal__title">Xác nhận xóa buổi tập?</h3>
+            <h3 className="gymai-modal__title">{t("Xác nhận xóa buổi tập?", "Delete workout session?")}</h3>
             <p className="gymai-modal__desc">
-              Bạn có chắc muốn xóa nhật ký ngày <strong>{deleteTarget.sessionDate}</strong> (
-              {deleteTarget.sets.length} hiệp tập)? Thao tác này không thể hoàn tác.
+              {t(
+                `Bạn có chắc muốn xóa nhật ký ngày ${deleteTarget.sessionDate} (${deleteTarget.sets.length} hiệp tập)? Thao tác này không thể hoàn tác.`,
+                `Are you sure you want to delete the log on ${deleteTarget.sessionDate} (${deleteTarget.sets.length} sets)? This cannot be undone.`
+              )}
             </p>
             <div className="gymai-modal__actions">
               <Button
@@ -1062,7 +1280,7 @@ export function WorkoutLogsPage() {
                 disabled={deleting}
                 onClick={() => setDeleteTarget(null)}
               >
-                Hủy
+                {t("Hủy", "Cancel")}
               </Button>
               <Button
                 type="button"
@@ -1071,12 +1289,15 @@ export function WorkoutLogsPage() {
                 loading={deleting}
                 onClick={() => void handleConfirmDelete()}
               >
-                Xóa buổi tập
+                {t("Xóa buổi tập", "Delete Session")}
               </Button>
             </div>
           </div>
         </div>
       )}
+        </>
+        )}
+      </div>
     </AppShell>
   );
 }

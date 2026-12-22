@@ -51,6 +51,33 @@ const POSE_MODEL_URL =
 
 const TARGET_FPS = 10;
 const MAX_SAMPLE_FRAMES = 150; // Up to 15 seconds at 10 fps
+const MAX_SAMPLE_DIMENSION = 640;
+const MEDIA_TIMEOUT_MS = 8000;
+
+export function computeSampleDimensions(
+  videoWidth: number,
+  videoHeight: number,
+  maxDimLimit = MAX_SAMPLE_DIMENSION
+): { width: number; height: number } {
+  if (!Number.isFinite(videoWidth) || !Number.isFinite(videoHeight) || videoWidth <= 0 || videoHeight <= 0) {
+    throw new VideoPoseExtractionError(
+      "MSG-02: Video không có khung hình hợp lệ hoặc codec không được hỗ trợ."
+    );
+  }
+  const maxDim = Math.max(videoWidth, videoHeight);
+  const scale = maxDim > maxDimLimit ? maxDimLimit / maxDim : 1;
+  return {
+    width: Math.max(1, Math.round(videoWidth * scale)),
+    height: Math.max(1, Math.round(videoHeight * scale)),
+  };
+}
+
+export function computeEffectiveFps(totalSamples: number, durationSec: number): number {
+  if (!Number.isFinite(durationSec) || durationSec <= 0 || totalSamples <= 0) {
+    return TARGET_FPS;
+  }
+  return Math.max(1, Math.min(60, Math.round(totalSamples / durationSec)));
+}
 
 let videoLandmarkerPromise: Promise<MediaPipePoseLandmarker> | null = null;
 
@@ -80,6 +107,10 @@ async function getVideoPoseLandmarker(): Promise<MediaPipePoseLandmarker> {
 
 function loadVideoMetadata(video: HTMLVideoElement, src: string): Promise<void> {
   return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new VideoPoseExtractionError("MSG-02: Hết thời gian tải thông tin video."));
+    }, MEDIA_TIMEOUT_MS);
     const onLoaded = () => {
       cleanup();
       resolve();
@@ -89,6 +120,7 @@ function loadVideoMetadata(video: HTMLVideoElement, src: string): Promise<void> 
       reject(new VideoPoseExtractionError());
     };
     const cleanup = () => {
+      clearTimeout(timer);
       video.removeEventListener("loadedmetadata", onLoaded);
       video.removeEventListener("error", onError);
     };
@@ -100,7 +132,14 @@ function loadVideoMetadata(video: HTMLVideoElement, src: string): Promise<void> 
 }
 
 function seekVideoTo(video: HTMLVideoElement, timeSec: number): Promise<void> {
+  if (Math.abs(video.currentTime - timeSec) < 0.001) {
+    return Promise.resolve();
+  }
   return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new VideoPoseExtractionError("MSG-02: Hết thời gian tua khung hình video."));
+    }, MEDIA_TIMEOUT_MS);
     const onSeeked = () => {
       cleanup();
       resolve();
@@ -110,6 +149,7 @@ function seekVideoTo(video: HTMLVideoElement, timeSec: number): Promise<void> {
       reject(new VideoPoseExtractionError());
     };
     const cleanup = () => {
+      clearTimeout(timer);
       video.removeEventListener("seeked", onSeeked);
       video.removeEventListener("error", onError);
     };
@@ -122,36 +162,42 @@ function seekVideoTo(video: HTMLVideoElement, timeSec: number): Promise<void> {
 /**
  * Extracts 33 normalized MediaPipe Pose landmarks per sampled frame 100% client-side.
  * The raw video NEVER leaves the browser (BR-02 / NFR-S05).
+ * Accepts either a local File or a CORS-enabled video URL string.
  */
 export async function extractVideoPoseFrames(
-  file: File,
+  source: File | string,
   onProgress?: (progressPct: number) => void
 ): Promise<{ fps: number; frames: FrameKeypoints[] }> {
-  const objectUrl = URL.createObjectURL(file);
+  const isFile = typeof source !== "string";
+  const videoUrl = isFile ? URL.createObjectURL(source) : source;
+  let video: HTMLVideoElement | null = null;
+  let canvas: HTMLCanvasElement | null = null;
   try {
-    const video = document.createElement("video");
+    video = document.createElement("video");
+    video.crossOrigin = "anonymous";
     video.muted = true;
     video.playsInline = true;
     video.preload = "auto";
 
-    await loadVideoMetadata(video, objectUrl);
+    await loadVideoMetadata(video, videoUrl);
 
     const duration = video.duration;
     if (!Number.isFinite(duration) || duration <= 0.2) {
-      throw new VideoPoseExtractionError(MESSAGES["MSG-02"]);
+      throw new VideoPoseExtractionError(
+        "MSG-02: Video quá ngắn hoặc không đọc được thời lượng (tối thiểu 0.3 giây)."
+      );
     }
+
+    const { width, height } = computeSampleDimensions(video.videoWidth, video.videoHeight);
 
     const totalSamples = Math.min(
       MAX_SAMPLE_FRAMES,
       Math.max(12, Math.floor(duration * TARGET_FPS))
     );
     const stepSec = duration / totalSamples;
+    const effectiveFps = computeEffectiveFps(totalSamples, duration);
 
-    const width = Math.min(640, video.videoWidth || 640);
-    const scale = width / (video.videoWidth || 640);
-    const height = Math.round((video.videoHeight || 480) * scale);
-
-    const canvas = document.createElement("canvas");
+    canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
@@ -162,6 +208,8 @@ export async function extractVideoPoseFrames(
     const landmarker = await getVideoPoseLandmarker();
     const frames: FrameKeypoints[] = [];
     const coreIndices = [11, 12, 23, 24, 25, 26];
+    let lastValidKeypoints: Keypoint[] | null = null;
+    let realDetectedFrames = 0;
 
     for (let i = 0; i < totalSamples; i++) {
       const targetTime = Math.min(duration - 0.02, i * stepSec);
@@ -186,25 +234,45 @@ export async function extractVideoPoseFrames(
                 ? Number(lm.visibility.toFixed(3))
                 : 0.94,
           }));
+          lastValidKeypoints = keypoints;
+          realDetectedFrames += 1;
           frames.push({ frameIndex: frames.length, keypoints });
+        } else if (lastValidKeypoints) {
+          // Keep 1-to-1 timestamp alignment instead of dropping frame index
+          frames.push({ frameIndex: frames.length, keypoints: lastValidKeypoints });
         }
+      } else if (lastValidKeypoints) {
+        frames.push({ frameIndex: frames.length, keypoints: lastValidKeypoints });
       }
 
       onProgress?.(Math.round(((i + 1) / totalSamples) * 100));
     }
 
-    if (frames.length < 10) {
-      throw new VideoPoseExtractionError(MESSAGES["MSG-02"]);
+    if (realDetectedFrames < 10) {
+      throw new VideoPoseExtractionError(
+        `MSG-02: Chỉ nhận diện được ${realDetectedFrames} khung hình rõ khớp (cần tối thiểu 10). Vui lòng quay đủ toàn thân và đủ ánh sáng.`
+      );
     }
 
-    return { fps: TARGET_FPS, frames };
+    return { fps: effectiveFps, frames };
   } catch (err) {
     if (err instanceof VideoPoseExtractionError) {
       throw err;
     }
     throw new VideoPoseExtractionError(MESSAGES["MSG-02"]);
   } finally {
-    URL.revokeObjectURL(objectUrl);
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    if (video) {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
+    if (isFile) {
+      URL.revokeObjectURL(videoUrl);
+    }
   }
 }
 

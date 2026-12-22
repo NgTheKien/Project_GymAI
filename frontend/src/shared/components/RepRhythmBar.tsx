@@ -17,21 +17,21 @@ export interface RepRhythmBarProps {
 }
 
 const STATUS_COLOR: Record<RepRhythmStatus, string> = {
-  ok: "#4ade80",
-  warn: "#ff5a1f",
-  slow: "#fb7185",
+  ok: "#B8F22C",
+  warn: "#F59E0B",
+  slow: "#F87171",
 };
 
 const STATUS_GRADIENT: Record<RepRhythmStatus, string> = {
-  ok: "linear-gradient(180deg, #4ade80 0%, #16a34a 100%)",
-  warn: "linear-gradient(180deg, #ff8a5b 0%, #ff5a1f 100%)",
-  slow: "linear-gradient(180deg, #fb7185 0%, #e11d48 100%)",
+  ok: "linear-gradient(180deg, #B8F22C 0%, #65A30D 100%)",
+  warn: "linear-gradient(180deg, #FBBF24 0%, #D97706 100%)",
+  slow: "linear-gradient(180deg, #F87171 0%, #DC2626 100%)",
 };
 
 const STATUS_GLOW: Record<RepRhythmStatus, string> = {
-  ok: "0 0 14px rgba(74, 222, 128, 0.45)",
-  warn: "0 0 14px rgba(255, 90, 31, 0.5)",
-  slow: "0 0 14px rgba(251, 113, 133, 0.45)",
+  ok: "0 0 10px rgba(184, 242, 44, 0.35)",
+  warn: "0 0 10px rgba(245, 158, 11, 0.35)",
+  slow: "0 0 10px rgba(248, 113, 113, 0.35)",
 };
 
 const STATUS_LABEL: Record<RepRhythmStatus, string> = {

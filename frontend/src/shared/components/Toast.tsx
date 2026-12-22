@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { MESSAGES, type MessageCode } from "../constants/messages";
+import { useLocale } from "../i18n/LocaleContext";
 
 export type ToastVariant = "success" | "error" | "warning" | "info";
 
@@ -20,6 +22,7 @@ export interface ToastProps {
   message?: string;
   variant?: ToastVariant;
   floating?: boolean;
+  autoDismissMs?: number;
   onClose?: () => void;
 }
 
@@ -34,9 +37,19 @@ export function Toast({
   message,
   variant,
   floating = false,
+  autoDismissMs,
   onClose,
 }: ToastProps) {
+  const { t } = useLocale();
   const text = resolveToastContent(code, message);
+  const dismissDelay = autoDismissMs ?? (floating ? 4500 : 0);
+
+  useEffect(() => {
+    if (!text || !onClose || !dismissDelay || dismissDelay <= 0) return;
+    const timer = window.setTimeout(onClose, dismissDelay);
+    return () => window.clearTimeout(timer);
+  }, [text, onClose, dismissDelay]);
+
   if (!text) return null;
 
   const resolvedVariant: ToastVariant =
@@ -60,7 +73,7 @@ export function Toast({
           type="button"
           className="gymai-toast__close"
           onClick={onClose}
-          aria-label="Đóng thông báo"
+          aria-label={t("Đóng thông báo", "Dismiss notification")}
         >
           ×
         </button>

@@ -1,0 +1,316 @@
+{
+  "muscles": [
+    {
+      "key": "chest",
+      "nameVi": "Ngực",
+      "nameEn": "Chest",
+      "group": "CHEST",
+      "view": "front",
+      "hint": "Đẩy ngực, ép ngực, hít đất",
+      "description": "Cơ ngực (Pectoralis major & minor) nằm ở mặt trước lồng ngực, có chức năng khép cánh tay ngang, gập cánh tay và kéo vai về phía trước. Là nhóm cơ đẩy thân trên chủ đạo trong các bài Bench Press, Push-up, Dips."
+    },
+    {
+      "key": "front-deltoids",
+      "nameVi": "Vai trước",
+      "nameEn": "Front delts",
+      "group": "SHOULDERS",
+      "view": "front",
+      "hint": "Đẩy vai, nâng tạ trước mặt, dang tay",
+      "description": "Cơ vai trước (Anterior Deltoid) nằm ở mặt trước khớp vai, hỗ trợ gập và nâng cánh tay ra phía trước. Tham gia tích cực trong các chuyển động đẩy ngực và đẩy vai qua đầu (Overhead Press)."
+    },
+    {
+      "key": "side-deltoids",
+      "nameVi": "Vai giữa",
+      "nameEn": "Side delts",
+      "group": "SHOULDERS",
+      "view": "front",
+      "hint": "Dang vai ngang, kéo tạ lên ngực",
+      "description": "Cơ vai giữa (Lateral Deltoid) nằm ở mặt ngoài khớp vai, chịu trách nhiệm nâng cánh tay sang ngang (abduction). Là nhóm cơ chính trong các bài dang vai ngang (Lateral Raise) và kéo tạ lên ngực (Upright Row)."
+    },
+    {
+      "key": "back-deltoids",
+      "nameVi": "Vai sau",
+      "nameEn": "Rear delts",
+      "group": "SHOULDERS",
+      "view": "back",
+      "hint": "Bay vai sau, face pull",
+      "description": "Cơ vai sau (Posterior Deltoid) nằm ở phía sau khớp vai, chịu trách nhiệm duỗi ngang cánh tay và xoay ngoài. Giúp cân bằng cấu trúc khớp vai, hạn chế cong gù lưng trên, phát triển qua Face Pull, Reverse Fly."
+    },
+    {
+      "key": "biceps",
+      "nameVi": "Tay trước",
+      "nameEn": "Biceps",
+      "group": "ARMS",
+      "view": "front",
+      "hint": "Cuốn tạ các kiểu",
+      "description": "Cơ tay trước (Biceps Brachii) gồm đầu dài và đầu ngắn, nằm ở mặt trước cánh tay. Chức năng chính là gập khuỷu tay và ngửa cẳng tay, thường được tác động bằng các biến thể Cuốn tạ (Curls)."
+    },
+    {
+      "key": "triceps",
+      "nameVi": "Tay sau",
+      "nameEn": "Triceps",
+      "group": "ARMS",
+      "view": "both",
+      "hint": "Ép cáp, duỗi tay qua đầu, chống xà",
+      "description": "Cơ tay sau (Triceps Brachii) chiếm khoảng 60% khối lượng cánh tay với 3 đầu cơ, có chức năng chính là duỗi thẳng khuỷu tay. Tác động mạnh qua Pushdown, Skull Crusher, Dips."
+    },
+    {
+      "key": "forearm",
+      "nameVi": "Cẳng tay",
+      "nameEn": "Forearms",
+      "group": "ARMS",
+      "view": "both",
+      "hint": "Cuốn cổ tay, xách tạ, sức nắm",
+      "description": "Cơ cẳng tay bao gồm nhóm gập và duỗi cổ tay, quyết định lực cầm nắm (Grip Strength) và sự ổn định của cổ tay trong các bài kéo tạ và đẩy nặng."
+    },
+    {
+      "key": "abs",
+      "nameVi": "Bụng",
+      "nameEn": "Abs",
+      "group": "CORE",
+      "view": "front",
+      "hint": "Gập bụng, plank, nâng chân",
+      "description": "Cơ thẳng bụng (Rectus Abdominis) và cơ bụng ngang (Transverse Abdominis) giữ ổn định cột sống, gập thân và bảo vệ nội tạng. Hoạt động qua Plank, Crunches, Leg Raises."
+    },
+    {
+      "key": "obliques",
+      "nameVi": "Liên sườn",
+      "nameEn": "Obliques",
+      "group": "CORE",
+      "view": "front",
+      "hint": "Xoay thân, plank nghiêng",
+      "description": "Cơ liên sườn (Internal & External Obliques) nằm ở hai bên thành bụng, giúp xoay thân, nghiêng người và tạo sự ổn định xoắn khi di chuyển và nâng vật nặng."
+    },
+    {
+      "key": "trapezius",
+      "nameVi": "Cơ thang",
+      "nameEn": "Traps",
+      "group": "BACK",
+      "view": "back",
+      "hint": "Nhún vai, kéo cao",
+      "description": "Cơ thang (Trapezius) trải dài từ đáy hộp sọ xuống lưng giữa, điều khiển chuyển động của xương bả vai (nâng vai, hạ vai, khép vai) và hỗ trợ nâng đỡ cổ."
+    },
+    {
+      "key": "upper-back",
+      "nameVi": "Lưng trên & xô",
+      "nameEn": "Upper back & lats",
+      "group": "BACK",
+      "view": "back",
+      "hint": "Hít xà, kéo xô, kéo cáp",
+      "description": "Cơ lưng trên và cơ xô (Latissimus Dorsi, Rhomboids, Teres major) tạo nên dáng lưng chữ V và độ dày lưng. Chức năng kéo cánh tay về phía thân mình trong các bài Pull-up, Lat Pulldown, Rows."
+    },
+    {
+      "key": "lower-back",
+      "nameVi": "Lưng dưới",
+      "nameEn": "Lower back",
+      "group": "BACK",
+      "view": "back",
+      "hint": "Deadlift, ưỡn lưng",
+      "description": "Cơ lưng dưới (Erector Spinae) chạy dọc cột sống thắt lưng, chịu trách nhiệm duỗi thẳng và bảo vệ cột sống thắt lưng trong Deadlift, Squat và tư thế đứng hàng ngày."
+    },
+    {
+      "key": "gluteal",
+      "nameVi": "Mông",
+      "nameEn": "Glutes",
+      "group": "LEGS",
+      "view": "back",
+      "hint": "Hip thrust, squat, chùng chân",
+      "description": "Cơ mông (Gluteus Maximus, Medius, Minimus) là nhóm cơ phát lực mạnh nhất cơ thể, có nhiệm vụ duỗi hông, dạng đùi và ổn định khung chậu. Phát triển tối ưu qua Hip Thrust, Squat, Lunge."
+    },
+    {
+      "key": "quadriceps",
+      "nameVi": "Đùi trước",
+      "nameEn": "Quads",
+      "group": "LEGS",
+      "view": "front",
+      "hint": "Squat, đạp đùi, đá đùi",
+      "description": "Cơ đùi trước (Quadriceps Femoris) gồm 4 đầu cơ lớn ở mặt trước đùi, chịu trách nhiệm duỗi khớp gối và hỗ trợ gập hông. Kích hoạt tối đa trong Squat, Leg Press, Leg Extension."
+    },
+    {
+      "key": "hamstring",
+      "nameVi": "Đùi sau",
+      "nameEn": "Hamstrings",
+      "group": "LEGS",
+      "view": "back",
+      "hint": "Romanian deadlift, cuốn đùi",
+      "description": "Cơ đùi sau (Hamstrings) nằm ở mặt sau đùi, có chức năng gập đầu gối và duỗi khớp hông. Rất quan trọng cho sự cân bằng khớp gối và tốc độ chạy, phát triển qua RDL, Leg Curl."
+    },
+    {
+      "key": "adductor",
+      "nameVi": "Đùi trong",
+      "nameEn": "Adductors",
+      "group": "LEGS",
+      "view": "back",
+      "hint": "Khép đùi, squat chân rộng",
+      "description": "Cơ khép đùi (Adductor magnus, longus, brevis) nằm ở mặt trong đùi, có chức năng khép chân về phía đường giữa và hỗ trợ ổn định khớp háng khi squat chân rộng hoặc chuyển hướng."
+    },
+    {
+      "key": "abductors",
+      "nameVi": "Hông ngoài",
+      "nameEn": "Abductors",
+      "group": "LEGS",
+      "view": "front",
+      "hint": "Dạng đùi, đi ngang",
+      "description": "Cơ dạng hông (Gluteus Medius/Minimus, Tensor Fasciae Latae) nằm ở phía ngoài hông, giúp nâng chân sang bên và ngăn ngừa sụp đầu gối (knee valgus) khi squat hoặc chạy."
+    },
+    {
+      "key": "calves",
+      "nameVi": "Bắp chân",
+      "nameEn": "Calves",
+      "group": "LEGS",
+      "view": "both",
+      "hint": "Nhón gót",
+      "description": "Cơ bắp chân (Gastrocnemius & Soleus) nằm ở cẳng chân sau, có chức năng nhón bàn chân (plantar flexion) và hỗ trợ gập gối, quan trọng cho bật nhảy và đi lại."
+    },
+    {
+      "key": "neck",
+      "nameVi": "Cổ",
+      "nameEn": "Neck",
+      "group": "SHOULDERS",
+      "view": "front",
+      "hint": "Giữ cổ tĩnh, giãn cổ",
+      "description": "Cơ cổ (Sternocleidomastoid, Splenius) giúp xoay, gập và duỗi đầu, giữ ổn định đốt sống cổ và chống chấn thương trong sinh hoạt và thể thao."
+    }
+  ],
+  "equipmentGuides": [
+    {
+      "id": "barbell-rack",
+      "nameVi": "Giá đỡ & Ghế tập tạ đòn",
+      "nameEn": "Barbell Rack & Bench",
+      "usageVi": "Căn chỉnh thanh chắn an toàn ngang tầm hông hoặc ngang ngực trước khi tháo tạ.",
+      "safetyVi": "Luôn khóa chốt an toàn hai bên và kiểm tra đòn tạ cân bằng trước khi nâng."
+    },
+    {
+      "id": "dumbbell",
+      "nameVi": "Tạ đơn (Dumbbell)",
+      "nameEn": "Dumbbell",
+      "usageVi": "Giữ cổ tay thẳng theo trục cẳng tay, hạ tạ có kiểm soát và không vung thân người.",
+      "safetyVi": "Đặt tạ xuống sàn bằng cách gập hông và gối, không thả rơi tự do."
+    },
+    {
+      "id": "cable",
+      "nameVi": "Dàn cáp kéo / đẩy",
+      "nameEn": "Cable Machine",
+      "usageVi": "Chỉnh ròng rọc đúng tầm khớp cần tác động, đứng cách trụ đủ xa để giữ lực căng liên tục.",
+      "safetyVi": "Kiểm tra chốt tải trọng và dây cáp trước mỗi hiệp tập."
+    },
+    {
+      "id": "machine",
+      "nameVi": "Máy tập kháng lực (Leg Press, Lat Pulldown, Chest Press)",
+      "nameEn": "Plate-Loaded & Selectorized Machines",
+      "usageVi": "Chỉnh đệm lưng và trục quay khớp trùng với khớp gối, vai hoặc khuỷu tay.",
+      "safetyVi": "Không khóa cứng khớp gối ở điểm duỗi tối đa khi đẩy tạ nặng."
+    },
+    {
+      "id": "bodyweight-recovery",
+      "nameVi": "Thân người, bóng tập & con lăn giãn cơ",
+      "nameEn": "Bodyweight, Stability Ball & Foam Roller",
+      "usageVi": "Dùng khởi động, giữ thăng bằng cốt lõi và thả lỏng nhóm cơ căng sau buổi tập.",
+      "safetyVi": "Lăn chậm trên vùng cơ mềm, tránh lăn trực tiếp lên khớp xương hoặc cột sống."
+    }
+  ],
+  "samplePlans": [
+    {
+      "id": "plan-fullbody-3d",
+      "name": "Giáo án Toàn thân 3 buổi / tuần (Người mới & nền tảng)",
+      "goal": "Xây dựng kỹ thuật nền tảng, sức mạnh đều các nhóm cơ và thói quen tập luyện.",
+      "scheduleDays": [
+        {
+          "day": "Buổi A (Thứ 2)",
+          "items": [
+            "Squat tạ đòn sau gáy — 3 hiệp × 8 lần",
+            "Đẩy ngực tạ đòn — 3 hiệp × 8 lần",
+            "Kéo cáp ngồi — 3 hiệp × 10 lần"
+          ]
+        },
+        {
+          "day": "Buổi B (Thứ 4)",
+          "items": [
+            "Deadlift truyền thống — 3 hiệp × 5 lần",
+            "Đẩy vai tạ đơn — 3 hiệp × 10 lần",
+            "Kéo xô rộng tay — 3 hiệp × 10 lần"
+          ]
+        },
+        {
+          "day": "Buổi C (Thứ 6)",
+          "items": [
+            "Đạp đùi máy — 3 hiệp × 10 lần",
+            "Đẩy ngực dốc lên tạ đơn — 3 hiệp × 10 lần",
+            "Gập bụng trên cáp — 3 hiệp × 12 lần"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plan-upper-lower-4d",
+      "name": "Giáo án Thân trên / Thân dưới 4 buổi / tuần",
+      "goal": "Tăng khối lượng cơ và theo dõi chỉ số 1RM Epley cho các bài compound.",
+      "scheduleDays": [
+        {
+          "day": "Thân trên 1 (Thứ 2)",
+          "items": [
+            "Đẩy ngực tạ đòn — 4 hiệp × 6 lần",
+            "Kéo cáp ngồi — 4 hiệp × 8 lần",
+            "Dang vai tạ đơn — 3 hiệp × 12 lần"
+          ]
+        },
+        {
+          "day": "Thân dưới 1 (Thứ 3)",
+          "items": [
+            "Squat tạ đòn sau gáy — 4 hiệp × 6 lần",
+            "Romanian Deadlift — 3 hiệp × 8 lần",
+            "Đứng nhón gót — 4 hiệp × 12 lần"
+          ]
+        },
+        {
+          "day": "Thân trên 2 (Thứ 5)",
+          "items": [
+            "Đẩy vai qua đầu — 4 hiệp × 6 lần",
+            "Hít xà / Kéo xô — 4 hiệp × 8 lần",
+            "Ép cáp tay sau — 3 hiệp × 12 lần"
+          ]
+        },
+        {
+          "day": "Thân dưới 2 (Thứ 6)",
+          "items": [
+            "Deadlift truyền thống — 3 hiệp × 5 lần",
+            "Đạp đùi máy — 3 hiệp × 10 lần",
+            "Nằm cuốn đùi sau — 3 hiệp × 12 lần"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plan-ppl-6d",
+      "name": "Giáo án Đẩy – Kéo – Chân (Push / Pull / Legs)",
+      "goal": "Chia khối lượng tập theo chuỗi chuyển động đẩy, kéo và thân dưới.",
+      "scheduleDays": [
+        {
+          "day": "Đẩy (Push)",
+          "items": [
+            "Đẩy ngực tạ đòn — 4 hiệp × 6–8 lần",
+            "Đẩy vai — 3 hiệp × 8–10 lần",
+            "Ép cáp tay sau — 3 hiệp × 12 lần"
+          ]
+        },
+        {
+          "day": "Kéo (Pull)",
+          "items": [
+            "Kéo xô rộng tay — 4 hiệp × 8–10 lần",
+            "Kéo cáp ngồi — 3 hiệp × 10 lần",
+            "Cuốn tay trước tạ đòn — 3 hiệp × 10 lần"
+          ]
+        },
+        {
+          "day": "Chân (Legs)",
+          "items": [
+            "Squat tạ đòn sau gáy — 4 hiệp × 6–8 lần",
+            "Romanian Deadlift — 3 hiệp × 8–10 lần",
+            "Đá đùi trước máy — 3 hiệp × 12 lần"
+          ]
+        }
+      ]
+    }
+  ],
+  "rawPlanKeysFound": 0
+}

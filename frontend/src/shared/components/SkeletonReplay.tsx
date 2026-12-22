@@ -1,10 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ExerciseType,
   FrameKeypoints,
   Keypoint,
   RepResultItem,
 } from "../../modules/video/videoApi";
+import type { CameraPresetId } from "./GymLab3D";
+import type { StudioExercise } from "./gymLab3dKinematics";
+import { useLocale } from "../i18n/LocaleContext";
+import { SegmentedMeter } from "../ui/MotionPrimitives";
+
+const GymLab3D = lazy(() => import("./GymLab3D"));
+
+function toStudioExercise(ex: ExerciseType): StudioExercise {
+  if (ex === "BENCH_PRESS") return "bench";
+  if (ex === "DEADLIFT") return "deadlift";
+  return "squat";
+}
 
 export interface SkeletonReplayProps {
   frames: FrameKeypoints[];
@@ -13,6 +25,10 @@ export interface SkeletonReplayProps {
   activeFrame?: number;
   onFrameChange?: (frameIndex: number) => void;
   selectedRep?: RepResultItem | null;
+  /** Controlled playback state when synced with an external <video> element */
+  externalPlaying?: boolean;
+  onTogglePlay?: () => void;
+  defaultViewMode?: "2d" | "3d";
 }
 
 const SKELETON_CONNECTIONS: ReadonlyArray<[number, number]> = [
@@ -88,13 +104,14 @@ interface LiveJointMetrics {
 
 function computeLiveMetrics(
   frame: FrameKeypoints | undefined,
-  exercise: ExerciseType
+  exercise: ExerciseType,
+  t: (vi: string, en: string) => string
 ): LiveJointMetrics {
   if (!frame || frame.keypoints.length === 0) {
     return {
-      primaryLabel: "Góc khớp",
+      primaryLabel: t("Góc khớp", "Joint angle"),
       primaryValue: "—",
-      secondaryLabel: "Trục thân",
+      secondaryLabel: t("Trục thân", "Torso axis"),
       secondaryValue: "—",
     };
   }
@@ -116,9 +133,9 @@ function computeLiveMetrics(
       byIndex.get(16)
     );
     return {
-      primaryLabel: "Khuỷu trái",
+      primaryLabel: t("Khuỷu trái", "Left elbow"),
       primaryValue: leftElbow !== null ? `${leftElbow}°` : "—",
-      secondaryLabel: "Khuỷu phải",
+      secondaryLabel: t("Khuỷu phải", "Right elbow"),
       secondaryValue: rightElbow !== null ? `${rightElbow}°` : "—",
     };
   }
@@ -142,17 +159,17 @@ function computeLiveMetrics(
 
   if (exercise === "DEADLIFT") {
     return {
-      primaryLabel: "Góc hông",
+      primaryLabel: t("Góc hông", "Hip angle"),
       primaryValue: hipAngle !== null ? `${hipAngle}°` : "—",
-      secondaryLabel: "Nghiêng thân",
+      secondaryLabel: t("Nghiêng thân", "Torso lean"),
       secondaryValue: torsoLean !== null ? `${torsoLean}°` : "—",
     };
   }
 
   return {
-    primaryLabel: "Góc gối",
+    primaryLabel: t("Góc gối", "Knee angle"),
     primaryValue: kneeAngle !== null ? `${kneeAngle}°` : "—",
-    secondaryLabel: "Góc hông",
+    secondaryLabel: t("Góc hông", "Hip angle"),
     secondaryValue: hipAngle !== null ? `${hipAngle}°` : "—",
   };
 }
@@ -165,15 +182,15 @@ function drawFaultPill(
   canvasWidth: number
 ) {
   ctx.save();
-  ctx.font = "600 12px 'Be Vietnam Pro', system-ui, sans-serif";
+  ctx.font = "600 12px 'Inter', system-ui, sans-serif";
   const textW = ctx.measureText(text).width;
   const pillW = textW + 16;
   const pillH = 24;
   const pillX = Math.min(Math.max(12, x - pillW / 2), canvasWidth - pillW - 12);
   const pillY = Math.max(12, y);
 
-  ctx.fillStyle = "rgba(11, 12, 14, 0.92)";
-  ctx.strokeStyle = "#ff5a1f";
+  ctx.fillStyle = "rgba(10, 10, 10, 0.92)";
+  ctx.strokeStyle = "#F87171";
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.roundRect(pillX, pillY, pillW, pillH, 12);
@@ -196,19 +213,19 @@ function drawGlowRing(
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255, 90, 31, 0.18)";
+  ctx.fillStyle = "rgba(248, 113, 113, 0.18)";
   ctx.fill();
-  ctx.strokeStyle = "#ff5a1f";
-  ctx.lineWidth = 2.6;
-  ctx.shadowColor = "rgba(255, 90, 31, 0.9)";
-  ctx.shadowBlur = 16;
+  ctx.strokeStyle = "#F87171";
+  ctx.lineWidth = 2.4;
+  ctx.shadowColor = "rgba(248, 113, 113, 0.65)";
+  ctx.shadowBlur = 12;
   ctx.stroke();
 
   ctx.beginPath();
   ctx.setLineDash([4, 4]);
   ctx.arc(cx, cy, radius + 7, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(255, 190, 140, 0.85)";
-  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = "#0099FF";
+  ctx.lineWidth = 1.4;
   ctx.shadowBlur = 0;
   ctx.stroke();
   ctx.restore();
@@ -217,7 +234,8 @@ function drawGlowRing(
 function drawSkeletonFrame(
   canvas: HTMLCanvasElement,
   frame: FrameKeypoints | undefined,
-  selectedRep: RepResultItem | null | undefined
+  selectedRep: RepResultItem | null | undefined,
+  aiOverlay = true
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -225,8 +243,8 @@ function drawSkeletonFrame(
   const width = canvas.width;
   const height = canvas.height;
 
-  // 1. Deep Obsidian stage (#0b0c0e)
-  ctx.fillStyle = "#0b0c0e";
+  // 1. Carbon Lab Void stage (#0A0A0A)
+  ctx.fillStyle = "#0A0A0A";
   ctx.fillRect(0, 0, width, height);
 
   // Subtle biomechanical grid
@@ -279,7 +297,8 @@ function drawSkeletonFrame(
   });
 
   const hasFault = Boolean(
-    selectedRep &&
+    aiOverlay &&
+      selectedRep &&
       (selectedRep.kneeValgus ||
         selectedRep.backRounding ||
         !selectedRep.depthOk ||
@@ -302,25 +321,25 @@ function drawSkeletonFrame(
     // Soft outer halo
     ctx.beginPath();
     ctx.strokeStyle = hasFault
-      ? "rgba(255, 90, 31, 0.24)"
-      : "rgba(74, 222, 128, 0.24)";
-    ctx.lineWidth = 7;
+      ? "rgba(248, 113, 113, 0.22)"
+      : "rgba(184, 242, 44, 0.22)";
+    ctx.lineWidth = 6;
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
 
-    // Crisp bone line
+    // Crisp bone line (#E5E5E5 / #B8F22C)
     ctx.beginPath();
-    ctx.strokeStyle = hasFault ? "rgba(244, 244, 245, 0.88)" : "#4ade80";
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = hasFault ? "#E5E5E5" : "#B8F22C";
+    ctx.lineWidth = 2.6;
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
   }
   ctx.restore();
 
-  // 3. Flame Orange (#ff5a1f) fault joint highlights for selectedRep
-  if (selectedRep) {
+  // 3. Fault joint highlights for selectedRep (hidden when AI overlay is off)
+  if (aiOverlay && selectedRep) {
     const ls = byIndex.get(11);
     const rs = byIndex.get(12);
     const lh = byIndex.get(23);
@@ -354,11 +373,11 @@ function drawSkeletonFrame(
       };
       ctx.save();
       ctx.beginPath();
-      ctx.strokeStyle = "#ff5a1f";
-      ctx.lineWidth = 8;
+      ctx.strokeStyle = "#F87171";
+      ctx.lineWidth = 7;
       ctx.lineCap = "round";
-      ctx.shadowColor = "rgba(255, 90, 31, 0.95)";
-      ctx.shadowBlur = 18;
+      ctx.shadowColor = "rgba(248, 113, 113, 0.75)";
+      ctx.shadowBlur = 14;
       ctx.moveTo(midShoulder.x, midShoulder.y);
       ctx.lineTo(midHip.x, midHip.y);
       ctx.stroke();
@@ -379,7 +398,7 @@ function drawSkeletonFrame(
       // Highlight hip-knee depth arc & horizontal knee plane
       ctx.save();
       ctx.setLineDash([5, 4]);
-      ctx.strokeStyle = "#ff5a1f";
+      ctx.strokeStyle = "#FBBF24";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(pKnee.x - 44, pKnee.y);
@@ -389,10 +408,10 @@ function drawSkeletonFrame(
 
       const midY = (pHip.y + pKnee.y) / 2;
       ctx.beginPath();
-      ctx.strokeStyle = "#ff5a1f";
+      ctx.strokeStyle = "#FBBF24";
       ctx.lineWidth = 3;
-      ctx.shadowColor = "rgba(255, 90, 31, 0.85)";
-      ctx.shadowBlur = 12;
+      ctx.shadowColor = "rgba(251, 191, 36, 0.7)";
+      ctx.shadowBlur = 10;
       ctx.arc(pKnee.x, pKnee.y, 28, -Math.PI * 0.85, -Math.PI * 0.15);
       ctx.stroke();
       ctx.restore();
@@ -442,13 +461,13 @@ function drawSkeletonFrame(
     ctx.beginPath();
     ctx.arc(p.x, p.y, r + 2.2, 0, Math.PI * 2);
     ctx.fillStyle = hasFault
-      ? "rgba(255, 90, 31, 0.35)"
-      : "rgba(74, 222, 128, 0.32)";
+      ? "rgba(248, 113, 113, 0.3)"
+      : "rgba(184, 242, 44, 0.28)";
     ctx.fill();
 
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-    ctx.fillStyle = isCore ? (hasFault ? "#ff5a1f" : "#4ade80") : "#a1a1aa";
+    ctx.fillStyle = isCore ? (hasFault ? "#F87171" : "#B8F22C") : "#A1A1AA";
     ctx.fill();
 
     ctx.beginPath();
@@ -466,11 +485,24 @@ export function SkeletonReplay({
   activeFrame,
   onFrameChange,
   selectedRep = null,
+  externalPlaying,
+  onTogglePlay,
+  defaultViewMode = "2d",
 }: SkeletonReplayProps) {
+  const { t } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [internalFrame, setInternalFrame] = useState<number>(activeFrame ?? 0);
-  const [playing, setPlaying] = useState<boolean>(false);
+  const [internalPlaying, setInternalPlaying] = useState<boolean>(false);
+  const playing = externalPlaying ?? internalPlaying;
   const [speed, setSpeed] = useState<0.5 | 1>(1);
+  const [aiOverlay, setAiOverlay] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<"2d" | "3d">(defaultViewMode);
+  const [cameraPreset, setCameraPreset] = useState<CameraPresetId>("threeQuarter");
+  const [cameraPresetNonce, setCameraPresetNonce] = useState<number>(0);
+
+  const handleWebGLFallback = useCallback(() => {
+    setViewMode("2d");
+  }, []);
 
   const totalFrames = frames.length;
   const maxIndex = Math.max(0, totalFrames - 1);
@@ -484,7 +516,7 @@ export function SkeletonReplay({
   useEffect(() => {
     if (!selectedRep || totalFrames === 0) return;
     const target = Math.min(maxIndex, Math.max(0, selectedRep.peakFrameIndex));
-    setPlaying(false);
+    setInternalPlaying(false);
     setInternalFrame(target);
     onFrameChange?.(target);
   }, [selectedRep?.repIndex, selectedRep?.peakFrameIndex, maxIndex, totalFrames]);
@@ -496,9 +528,9 @@ export function SkeletonReplay({
     }
   }, [activeFrame, maxIndex]);
 
-  // Playback timer
+  // Playback timer (only runs when not driven externally by a <video> element)
   useEffect(() => {
-    if (!playing || totalFrames <= 1) return;
+    if (externalPlaying !== undefined || !internalPlaying || totalFrames <= 1) return;
     const intervalMs = Math.max(40, Math.round(1000 / (fps * speed)));
     const timer = window.setInterval(() => {
       setInternalFrame((prev) => {
@@ -509,23 +541,58 @@ export function SkeletonReplay({
     }, intervalMs);
 
     return () => window.clearInterval(timer);
-  }, [playing, fps, speed, totalFrames, onFrameChange]);
+  }, [externalPlaying, internalPlaying, fps, speed, totalFrames, onFrameChange]);
 
   const currentFrame = frames[currentFrameIdx];
+  const [hudFrameIdx, setHudFrameIdx] = useState<number>(currentFrameIdx);
+  const lastHudUpdateRef = useRef<number>(0);
 
-  // Redraw canvas whenever frame or selectedRep changes
+  // Throttle HUD metric readout during playback (~250ms) so numbers stay readable; instant when paused/scrubbing.
+  useEffect(() => {
+    if (!playing) {
+      lastHudUpdateRef.current = 0;
+      setHudFrameIdx(currentFrameIdx);
+      return;
+    }
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - lastHudUpdateRef.current >= 250) {
+      lastHudUpdateRef.current = now;
+      setHudFrameIdx(currentFrameIdx);
+    }
+  }, [currentFrameIdx, playing]);
+
+  const hudFrame = frames[Math.min(maxIndex, Math.max(0, hudFrameIdx))];
+
+  // Redraw canvas whenever frame, selectedRep, or aiOverlay changes
   useEffect(() => {
     if (!canvasRef.current) return;
-    drawSkeletonFrame(canvasRef.current, currentFrame, selectedRep);
-  }, [currentFrame, selectedRep]);
+    drawSkeletonFrame(canvasRef.current, currentFrame, selectedRep, aiOverlay);
+  }, [currentFrame, selectedRep, aiOverlay]);
 
   const metrics = useMemo(
-    () => computeLiveMetrics(currentFrame, exercise),
-    [currentFrame, exercise]
+    () => computeLiveMetrics(hudFrame, exercise, t),
+    [hudFrame, exercise, t]
   );
 
+  const primaryStatus = useMemo(() => {
+    if (selectedRep && !selectedRep.depthOk) {
+      return t("Chưa đủ sâu", "Shallow");
+    }
+    if (selectedRep && (selectedRep.kneeValgus || selectedRep.backRounding)) {
+      return t("Cần chỉnh", "Needs fix");
+    }
+    return t("Đạt chuẩn", "Optimal");
+  }, [selectedRep, t]);
+
+  const secondaryStatus = useMemo(() => {
+    if (selectedRep && selectedRep.asymmetry) {
+      return t("Lệch trục", "Asymmetric");
+    }
+    return t("Ổn định", "Steady");
+  }, [selectedRep, t]);
+
   const handleScrub = (nextIdx: number) => {
-    setPlaying(false);
+    setInternalPlaying(false);
     setInternalFrame(nextIdx);
     onFrameChange?.(nextIdx);
   };
@@ -553,43 +620,161 @@ export function SkeletonReplay({
             </span>
           </span>
 
-          {selectedRep && (
-            <span className="gymai-skeleton-replay__rep-tag tabular-nums">
-              Lần {selectedRep.repIndex} · Frame {selectedRep.peakFrameIndex + 1}
-            </span>
-          )}
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, pointerEvents: "auto" }}>
+            {viewMode === "3d" &&
+              (
+                [
+                  { id: "front", label: t("Chính diện", "Front") },
+                  { id: "side", label: t("Nghiêng 90°", "Side 90°") },
+                  { id: "threeQuarter", label: t("Góc 3/4", "3/4 View") },
+                ] as const
+              ).map((cam) => (
+                <button
+                  key={cam.id}
+                  type="button"
+                  onClick={() => {
+                    setCameraPreset(cam.id);
+                    setCameraPresetNonce((n) => n + 1);
+                  }}
+                  style={{
+                    minHeight: 26,
+                    padding: "2px 8px",
+                    borderRadius: 6,
+                    border: `1px solid ${cameraPreset === cam.id ? "#B8F22C" : "rgba(255,255,255,0.16)"}`,
+                    background: "rgba(18,18,18,0.88)",
+                    color: cameraPreset === cam.id ? "#B8F22C" : "#E5E5E5",
+                    fontSize: 11,
+                    fontWeight: 500,
+                    cursor: "pointer",
+                  }}
+                >
+                  {cam.label}
+                </button>
+              ))}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={aiOverlay}
+              onClick={() => setAiOverlay((v) => !v)}
+              style={{
+                minHeight: 26,
+                padding: "2px 9px",
+                borderRadius: 6,
+                border: `1px solid ${aiOverlay ? "#B8F22C" : "rgba(255,255,255,0.2)"}`,
+                background: aiOverlay ? "rgba(184,242,44,0.16)" : "rgba(18,18,18,0.88)",
+                color: aiOverlay ? "#B8F22C" : "#A1A1AA",
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {aiOverlay ? t("Phân tích AI: Bật", "AI Overlay: On") : t("Phân tích AI: Tắt", "AI Overlay: Off")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode((m) => (m === "2d" ? "3d" : "2d"))}
+              style={{
+                minHeight: 26,
+                padding: "2px 9px",
+                borderRadius: 6,
+                border: "1px solid rgba(255,255,255,0.2)",
+                background: "rgba(18,18,18,0.88)",
+                color: "#F5F5F4",
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {viewMode === "3d" ? "2D Canvas" : "3D Studio"}
+            </button>
+            {selectedRep && (
+              <span className="gymai-skeleton-replay__rep-tag tabular-nums">
+                {t("Lần", "Rep")} {selectedRep.repIndex} · Frame {selectedRep.peakFrameIndex + 1}
+              </span>
+            )}
+          </div>
         </div>
 
-        <canvas
-          ref={canvasRef}
-          width={560}
-          height={420}
-          className="gymai-skeleton-replay__canvas"
-          aria-label={`Trình phát khung xương 2D bài ${EXERCISE_LABEL[exercise]}`}
-        />
+        {viewMode === "3d" ? (
+          <div style={{ width: "100%", aspectRatio: "4 / 3", background: "#0A0A0A" }}>
+            <Suspense
+              fallback={
+                <div
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#A1A1AA",
+                    fontSize: 12,
+                  }}
+                >
+                  {t("Đang nạp phòng Lab 3D…", "Loading 3D Lab…")}
+                </div>
+              }
+            >
+              <GymLab3D
+                exercise={toStudioExercise(exercise)}
+                repPhase={totalFrames > 1 ? (currentFrameIdx / (totalFrames - 1)) * 100 : 50}
+                aiEnabled={aiOverlay}
+                landmarks={currentFrame?.keypoints}
+                faults={
+                  selectedRep
+                    ? {
+                        kneeValgus: selectedRep.kneeValgus,
+                        backRounding: selectedRep.backRounding,
+                        shallowDepth: !selectedRep.depthOk,
+                        asymmetry: selectedRep.asymmetry,
+                      }
+                    : undefined
+                }
+                cameraPreset={cameraPreset}
+                cameraPresetNonce={cameraPresetNonce}
+                onWebGLFallback={handleWebGLFallback}
+              />
+            </Suspense>
+          </div>
+        ) : (
+          <canvas
+            ref={canvasRef}
+            width={560}
+            height={420}
+            className="gymai-skeleton-replay__canvas"
+            aria-label={t(`Trình phát khung xương 2D bài ${EXERCISE_LABEL[exercise]}`, `2D skeleton player for ${EXERCISE_LABEL[exercise]}`)}
+          />
+        )}
 
-        {/* Live Joint Angle HUD */}
-        <div
-          className="gymai-skeleton-replay__angle-hud"
-          aria-label="Chỉ số góc khớp trực tiếp"
-        >
-          <div className="gymai-skeleton-replay__angle-item">
-            <span className="gymai-skeleton-replay__angle-label">
-              {metrics.primaryLabel}
-            </span>
-            <span className="gymai-skeleton-replay__angle-val tabular-nums">
-              {metrics.primaryValue}
-            </span>
+        {/* Live Joint Angle HUD (hidden when AI Overlay is off) */}
+        {aiOverlay && (
+          <div
+            className="gymai-skeleton-replay__angle-hud"
+            aria-label={t("Chỉ số góc khớp trực tiếp", "Live joint angle metrics")}
+          >
+            <div className="gymai-skeleton-replay__angle-item">
+              <span className="gymai-skeleton-replay__angle-label">
+                {metrics.primaryLabel}
+              </span>
+              <span className="gymai-skeleton-replay__angle-val tabular-nums">
+                {metrics.primaryValue}
+              </span>
+              <span style={{ fontSize: 11, color: "#A1A1AA" }}>
+                {primaryStatus}
+              </span>
+            </div>
+            <div className="gymai-skeleton-replay__angle-item">
+              <span className="gymai-skeleton-replay__angle-label">
+                {metrics.secondaryLabel}
+              </span>
+              <span className="gymai-skeleton-replay__angle-val tabular-nums">
+                {metrics.secondaryValue}
+              </span>
+              <span style={{ fontSize: 11, color: "#A1A1AA" }}>
+                {secondaryStatus}
+              </span>
+            </div>
           </div>
-          <div className="gymai-skeleton-replay__angle-item">
-            <span className="gymai-skeleton-replay__angle-label">
-              {metrics.secondaryLabel}
-            </span>
-            <span className="gymai-skeleton-replay__angle-val tabular-nums">
-              {metrics.secondaryValue}
-            </span>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Player Controls */}
@@ -598,17 +783,23 @@ export function SkeletonReplay({
           <button
             type="button"
             className="gymai-skeleton-replay__play-btn"
-            onClick={() => setPlaying((prev) => !prev)}
+            onClick={() => {
+              if (onTogglePlay) {
+                onTogglePlay();
+              } else {
+                setInternalPlaying((prev) => !prev);
+              }
+            }}
             disabled={totalFrames <= 1}
-            aria-label={playing ? "Tạm dừng khung xương" : "Phát khung xương"}
+            aria-label={playing ? t("Tạm dừng khung xương", "Pause skeleton replay") : t("Phát khung xương", "Play skeleton replay")}
           >
-            {playing ? "Tạm dừng" : "Phát"}
+            {playing ? t("Tạm dừng", "Pause") : t("Phát", "Play")}
           </button>
 
           <div
             className="gymai-skeleton-replay__speed"
             role="group"
-            aria-label="Tốc độ phát khung xương"
+            aria-label={t("Tốc độ phát khung xương", "Skeleton playback speed")}
           >
             <button
               type="button"
@@ -646,8 +837,28 @@ export function SkeletonReplay({
           onChange={(e) => handleScrub(Number(e.target.value))}
           disabled={totalFrames <= 1}
           className="gymai-skeleton-replay__scrubber"
-          aria-label="Thanh tua từng khung hình khung xương"
+          aria-label={t("Thanh tua từng khung hình khung xương", "Skeleton frame scrubber")}
         />
+
+        {aiOverlay && (
+          <div style={{ paddingTop: 6 }}>
+            <SegmentedMeter
+              darkSurface
+              label={`${t("Ngưỡng", "Threshold")} ${metrics.primaryLabel}`}
+              valueText={`${metrics.primaryValue} · ${primaryStatus}`}
+              percent={
+                selectedRep && (selectedRep.kneeValgus || selectedRep.backRounding || !selectedRep.depthOk)
+                  ? 84
+                  : 34
+              }
+              zones={[
+                { label: t("Đạt chuẩn", "Clean"), tone: "ok", widthPct: 48 },
+                { label: t("Cảnh báo", "Warning"), tone: "warn", widthPct: 26 },
+                { label: t("Lỗi kỹ thuật", "Form Fault"), tone: "fault", widthPct: 26 },
+              ]}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

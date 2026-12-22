@@ -78,7 +78,7 @@ public class GymAiOrchestrator {
     private static final Pattern REPS_PATTERN =
             Pattern.compile("(\\d+)\\s*(?:cai|lan|rep)\\b");
     private static final Pattern RPE_PATTERN =
-            Pattern.compile("\\brpe\\s*(\\d{1,2})\\b");
+            Pattern.compile("\\brpe\\s*[:=]?\\s*(\\d{1,2}(?:[.,]\\d)?)\\b");
 
     public record ParsedWorkoutItem(
             ExerciseType exercise,
@@ -105,6 +105,12 @@ public class GymAiOrchestrator {
     private final String apiKey;
     private final String model;
     private final List<String> models;
+    private AiCallLogRepository aiCallLogRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAiCallLogRepository(AiCallLogRepository aiCallLogRepository) {
+        this.aiCallLogRepository = aiCallLogRepository;
+    }
 
     public GymAiOrchestrator(
             RestClient.Builder restClientBuilder,
@@ -141,15 +147,53 @@ public class GymAiOrchestrator {
         return models;
     }
 
+    public String answerGroundedCoach(String rawQuestion, String groundedFactBlock, String deterministicFallback, Collection<String> piiTokens) {
+        String sanitizedQ = promptInjectionGuard.sanitize(rawQuestion, 600);
+        String maskedQ = piiMaskingService.mask(sanitizedQ, piiTokens);
+        if (maskedQ.isBlank()) {
+            return deterministicFallback;
+        }
+        if (apiKey.isBlank()) {
+            recordTelemetry("assistant_chat", "deterministic-fallback", 0L, "FALLBACK", true);
+            return deterministicFallback;
+        }
+        try {
+            String prompt = "DỮ LIỆU THẬT CỦA HỘI VIÊN:\n" + groundedFactBlock
+                    + "\nCÂU HỎI CỦA HỘI VIÊN: " + maskedQ
+                    + "\nTrả lời ngắn gọn bằng tiếng Việt (tối đa 5 câu), chỉ dùng các số liệu trong phần DỮ LIỆU THẬT.";
+            Map<String, Object> requestBody = Map.of(
+                    "system_instruction", Map.of(
+                            "parts", List.of(Map.of("text", "Bạn là trợ lý tập luyện GymAI. Chỉ trả lời dựa trên dữ liệu hệ thống cung cấp, không bịa thêm số liệu."))
+                    ),
+                    "contents", List.of(Map.of(
+                            "role", "user",
+                            "parts", List.of(Map.of("text", prompt))
+                    )),
+                    "generationConfig", Map.of(
+                            "temperature", 0.2,
+                            "maxOutputTokens", 350
+                    )
+            );
+            String text = generateText(requestBody, "assistant_chat-" + UUID.randomUUID());
+            if (text != null && !text.isBlank()) {
+                return text.trim();
+            }
+        } catch (Exception ex) {
+            log.warn("Grounded assistant fallback to deterministic reply: {}", ex.getMessage());
+        }
+        return deterministicFallback;
+    }
+
     public WorkoutParseResult parseWorkout(String rawText, Collection<String> explicitPiiNames) {
-        String traceId = UUID.randomUUID().toString();
-        long startNanos = System.nanoTime();
         String useCase = "workout_parse";
+        String traceId = useCase + "-" + UUID.randomUUID();
+        long startNanos = System.nanoTime();
 
         String sanitized = promptInjectionGuard.sanitize(rawText);
         String maskedText = piiMaskingService.mask(sanitized, explicitPiiNames);
 
         if (maskedText.isBlank()) {
+            recordTelemetry(useCase, apiKey.isBlank() ? "deterministic-fallback" : model, elapsedMs(startNanos), "PARSE_FAILED", apiKey.isBlank());
             return new WorkoutParseResult(false, MAX_WORKOUT_PARSE_ATTEMPTS, maskedText, null, List.of());
         }
 
@@ -162,9 +206,21 @@ public class GymAiOrchestrator {
                 if (parsedItems != null && !parsedItems.isEmpty()) {
                     String json = objectMapper.writeValueAsString(Map.of("items", parsedItems));
                     long latencyMs = elapsedMs(startNanos);
+                    if (apiKey.isBlank()) {
+                        recordTelemetry(useCase, "deterministic-fallback", latencyMs, "FALLBACK", true);
+                    }
                     log.info("ai_trace traceId={} useCase={} attempt={} latencyMs={} provider={}",
                             traceId, useCase, attempt, latencyMs, apiKey.isBlank() ? "fallback" : "gemini");
                     return new WorkoutParseResult(true, attempt, maskedText, json, List.copyOf(parsedItems));
+                }
+            } catch (RestClientResponseException ex) {
+                int statusCode = ex.getStatusCode().value();
+                log.warn("Workout parse HTTP {} on attempt {}/{} for traceId={}: {}",
+                        statusCode, attempt, MAX_WORKOUT_PARSE_ATTEMPTS, traceId, ex.getMessage());
+                if (statusCode == 429 || statusCode == 503) {
+                    // Fast-fail on Gemini overload so user can enter sets manually right away
+                    recordTelemetry(useCase, model, elapsedMs(startNanos), "PARSE_FAILED", false);
+                    return new WorkoutParseResult(false, attempt, maskedText, null, List.of());
                 }
             } catch (Exception ex) {
                 log.warn("Workout parse attempt {}/{} failed for traceId={}: {}",
@@ -173,6 +229,7 @@ public class GymAiOrchestrator {
         }
 
         long latencyMs = elapsedMs(startNanos);
+        recordTelemetry(useCase, apiKey.isBlank() ? "deterministic-fallback" : model, latencyMs, "PARSE_FAILED", apiKey.isBlank());
         log.info("ai_trace traceId={} useCase={} attempts={} latencyMs={} status=PARSE_FAILED",
                 traceId, useCase, MAX_WORKOUT_PARSE_ATTEMPTS, latencyMs);
         return new WorkoutParseResult(false, MAX_WORKOUT_PARSE_ATTEMPTS, maskedText, null, List.of());
@@ -231,7 +288,8 @@ public class GymAiOrchestrator {
     }
 
     private List<ParsedWorkoutItem> parseWorkoutDeterministic(String safeText) {
-        String[] segments = safeText.split("[,;\\n]+|\\bvà\\b|\\bva\\b|\\+");
+        // Split on commas unless flanked by digits on both sides (keeps Vietnamese decimal commas like 82,5kg intact)
+        String[] segments = safeText.split("(?<!\\d),|,(?!\\d)|[;\\n]+|(?U)\\bvà\\b|\\bva\\b|\\+");
         List<ParsedWorkoutItem> items = new ArrayList<>();
         for (String seg : segments) {
             ParsedWorkoutItem item = parseSingleSegment(seg);
@@ -288,8 +346,8 @@ public class GymAiOrchestrator {
         int rpe = 7;
         Matcher rpeMatcher = RPE_PATTERN.matcher(normalized);
         if (rpeMatcher.find()) {
-            int rawRpe = Integer.parseInt(rpeMatcher.group(1));
-            rpe = Math.max(1, Math.min(10, rawRpe));
+            double rawRpe = Double.parseDouble(rpeMatcher.group(1).replace(',', '.'));
+            rpe = Math.max(1, Math.min(10, (int) Math.round(rawRpe)));
         }
 
         int safeSets = Math.max(1, Math.min(30, sets));
@@ -298,13 +356,13 @@ public class GymAiOrchestrator {
     }
 
     private ExerciseType detectExercise(String normalized) {
-        if (normalized.matches(".*\\bsquat\\b.*")) {
+        if (normalized.matches(".*(\\bsquat\\b|\\bganh\\s*(?:ta|dui)\\b|\\bsq\\b).*")) {
             return ExerciseType.SQUAT;
         }
-        if (normalized.matches(".*(\\bbench(?:\\s+press)?\\b|\\bday\\s+nguc\\b).*")) {
+        if (normalized.matches(".*(\\bbench(?:\\s+press)?\\b|\\bday\\s*(?:nguc|ta)\\b|\\bnam\\s+day\\b|\\bbp\\b).*")) {
             return ExerciseType.BENCH_PRESS;
         }
-        if (normalized.matches(".*(\\bdeadlift\\b|\\bkeo\\s+ta\\b).*")) {
+        if (normalized.matches(".*(\\bdeadlift\\b|\\bkeo\\s*(?:ta|lung)\\b|\\bdl\\b).*")) {
             return ExerciseType.DEADLIFT;
         }
         return null;
@@ -351,15 +409,16 @@ public class GymAiOrchestrator {
             Map<String, Double> ratios,
             List<PostureFinding> findings
     ) {
-        String traceId = UUID.randomUUID().toString();
-        long startNanos = System.nanoTime();
         String useCase = "posture_explain";
+        String traceId = useCase + "-" + UUID.randomUUID();
+        long startNanos = System.nanoTime();
 
         String rawUserPrompt = buildPostureUserPrompt(viewType, ratios, findings);
         String safePrompt = piiMaskingService.mask(promptInjectionGuard.sanitize(rawUserPrompt));
 
         if (apiKey.isBlank()) {
             long latencyMs = elapsedMs(startNanos);
+            recordTelemetry(useCase, "deterministic-fallback", latencyMs, "FALLBACK", true);
             log.info("ai_trace traceId={} useCase={} latencyMs={} provider=fallback", traceId, useCase, latencyMs);
             return buildFallbackPostureExplanation(viewType, ratios, findings);
         }
@@ -382,15 +441,16 @@ public class GymAiOrchestrator {
     }
 
     public String explainVideo(ExerciseType exercise, List<RepResultDto> reps) {
-        String traceId = UUID.randomUUID().toString();
-        long startNanos = System.nanoTime();
         String useCase = "video_explain";
+        String traceId = useCase + "-" + UUID.randomUUID();
+        long startNanos = System.nanoTime();
 
         String rawUserPrompt = buildVideoUserPrompt(exercise, reps);
         String safePrompt = piiMaskingService.mask(promptInjectionGuard.sanitize(rawUserPrompt));
 
         if (apiKey.isBlank()) {
             long latencyMs = elapsedMs(startNanos);
+            recordTelemetry(useCase, "deterministic-fallback", latencyMs, "FALLBACK", true);
             log.info("ai_trace traceId={} useCase={} latencyMs={} provider=fallback", traceId, useCase, latencyMs);
             return buildFallbackVideoExplanation(exercise, reps);
         }
@@ -417,13 +477,15 @@ public class GymAiOrchestrator {
      * của đúng những lỗi đã phát hiện. Khi Gemini lỗi hoặc chưa có khóa, trả lời bằng chính tri thức trong kho.
      */
     public String explainVideoWithKnowledge(VideoKnowledgeContext knowledge, List<RepResultDto> reps) {
-        String traceId = UUID.randomUUID().toString();
-        long startNanos = System.nanoTime();
         String useCase = "video_explain_kb";
+        String traceId = useCase + "-" + UUID.randomUUID();
+        long startNanos = System.nanoTime();
 
         if (apiKey.isBlank()) {
+            long latencyMs = elapsedMs(startNanos);
+            recordTelemetry(useCase, "deterministic-fallback", latencyMs, "FALLBACK", true);
             log.info("ai_trace traceId={} useCase={} latencyMs={} provider=fallback",
-                    traceId, useCase, elapsedMs(startNanos));
+                    traceId, useCase, latencyMs);
             return buildKnowledgeFallback(knowledge, reps);
         }
 
@@ -450,7 +512,9 @@ public class GymAiOrchestrator {
         sb.append("BÀI TẬP: ").append(knowledge.exerciseNameVi())
                 .append(" (nhóm ").append(knowledge.patternNameVi()).append(")\n");
         sb.append("Cơ chính: ").append(knowledge.primaryMusclesVi()).append('\n');
-        sb.append("Kỹ thuật chuẩn: ").append(knowledge.cuesVi()).append('\n');
+        sb.append("Kỹ thuật chuẩn: ").append(knowledge.cuesVi()
+                    + (knowledge.commonMistakesVi() != null ? "\nLỗi thường gặp của bài/máy: " + knowledge.commonMistakesVi() : "")
+                    + (knowledge.safetyNotesVi() != null ? "\nLưu ý an toàn máy tập: " + knowledge.safetyNotesVi() : "")).append('\n');
         sb.append("SỐ ĐO RULE ENGINE (").append(reps == null ? 0 : reps.size()).append(" lần lặp):\n");
         Map<String, FaultKnowledge> detected = new LinkedHashMap<>();
         if (reps != null) {
@@ -574,8 +638,12 @@ public class GymAiOrchestrator {
      * thì thử model kế tiếp. Lỗi khóa (400, 401, 403) thì dừng luôn vì đổi model không giúp được.
      */
     private String generateText(Map<String, Object> requestBody, String traceId) throws Exception {
+        long startNs = System.nanoTime();
+        String feature = traceId != null && traceId.contains("-") ? traceId.substring(0, traceId.indexOf('-')) : "ai";
         Exception last = null;
+        String lastModel = model;
         for (String candidate : models) {
+            lastModel = candidate;
             try {
                 String rawResponse = restClient.post()
                         .uri(GEMINI_URL_TEMPLATE, candidate)
@@ -586,9 +654,11 @@ public class GymAiOrchestrator {
                         .body(String.class);
                 String text = extractGeminiText(rawResponse);
                 if (text != null && !text.isBlank()) {
-                    if (!candidate.equals(model)) {
+                    boolean usedFallback = !candidate.equals(model);
+                    if (usedFallback) {
                         log.info("ai_model_fallback traceId={} model={}", traceId, candidate);
                     }
+                    recordTelemetry(feature, candidate, elapsedMs(startNs), "SUCCESS", usedFallback);
                     return text;
                 }
                 last = new IllegalStateException("Gemini model " + candidate + " trả về nội dung rỗng");
@@ -605,7 +675,23 @@ public class GymAiOrchestrator {
                 log.warn("ai_model_error traceId={} model={} error={}", traceId, candidate, ex.getClass().getSimpleName());
             }
         }
+        recordTelemetry(feature, lastModel, elapsedMs(startNs), "FALLBACK", true);
         throw last != null ? last : new IllegalStateException("Không có model Gemini nào được cấu hình");
+    }
+
+    private void recordTelemetry(String feature, String modelUsed, long latencyMs, String status, boolean fallbackUsed) {
+        if (aiCallLogRepository == null) return;
+        try {
+            aiCallLogRepository.save(new AiCallLog(
+                    feature,
+                    modelUsed,
+                    (int) Math.min(Integer.MAX_VALUE, Math.max(0L, latencyMs)),
+                    status,
+                    fallbackUsed
+            ));
+        } catch (Exception ex) {
+            log.warn("ai_telemetry_save_failed feature={} error={}", feature, ex.getMessage());
+        }
     }
 
     private String buildVideoUserPrompt(ExerciseType exercise, List<RepResultDto> reps) {

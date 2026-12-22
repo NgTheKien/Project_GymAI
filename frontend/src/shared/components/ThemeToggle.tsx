@@ -1,4 +1,5 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useLocale } from "../i18n/LocaleContext";
 
 export type ThemeMode = "dark" | "light";
 export const THEME_STORAGE_KEY = "gymai.theme";
@@ -19,15 +20,15 @@ export function resolveInitialTheme(): ThemeMode {
       if (
         saved === "system" &&
         window.matchMedia &&
-        window.matchMedia("(prefers-color-scheme: light)").matches
+        window.matchMedia("(prefers-color-scheme: dark)").matches
       ) {
-        return "light";
+        return "dark";
       }
     } catch {
       // Ignore storage access errors in restricted browsers.
     }
   }
-  return "dark";
+  return "light";
 }
 
 export const THEME_CHANGE_EVENT = "gymai-theme-change";
@@ -51,7 +52,9 @@ type DocWithViewTransition = Document & {
 };
 
 export function ThemeToggle() {
+  const { t } = useLocale();
   const [theme, setTheme] = useState<ThemeMode>(resolveInitialTheme);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onThemeChange = (e: Event) => {
@@ -74,15 +77,21 @@ export function ThemeToggle() {
     const doc = typeof document !== "undefined" ? (document as DocWithViewTransition) : null;
 
     if (!doc?.startViewTransition || reduce) {
+      if (typeof document !== "undefined" && !reduce) {
+        document.documentElement.classList.add("gymai-theme-transitioning");
+        window.setTimeout(() => {
+          document.documentElement.classList.remove("gymai-theme-transitioning");
+        }, 320);
+      }
       setTheme(next);
       applyTheme(next);
       return;
     }
 
-    // Lấy tâm nút nếu bấm bằng bàn phím (clientX/Y = 0), hoặc đúng tọa độ con trỏ chuột
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX || rect.left + rect.width / 2;
-    const y = e.clientY || rect.top + rect.height / 2;
+    // Always anchor circle origin at the center of the toggle button in viewport coordinates (no scrollY)
+    const rect = buttonRef.current?.getBoundingClientRect() ?? e.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
     const r = Math.hypot(
       Math.max(x, window.innerWidth - x),
       Math.max(y, window.innerHeight - y)
@@ -93,33 +102,42 @@ export function ThemeToggle() {
       applyTheme(next);
     });
 
-    transition.ready.then(() => {
-      document.documentElement.animate(
-        {
-          clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${r}px at ${x}px ${y}px)`,
-          ],
-        },
-        {
-          duration: 520,
-          easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-          pseudoElement: "::view-transition-new(root)",
-        }
-      );
-    });
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${r}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 450,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          }
+        );
+      })
+      .catch(() => {
+        // Ignore aborted view transitions on rapid toggles or unsupported browsers.
+      });
   };
 
   const isDark = theme === "dark";
 
   return (
     <button
+      ref={buttonRef}
       type="button"
       className="gymai-theme-icon-btn"
       onClick={toggleTheme}
       aria-pressed={!isDark}
-      aria-label={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
-      title={isDark ? "Chế độ sáng" : "Chế độ tối"}
+      aria-label={
+        isDark
+          ? t("Chuyển sang giao diện sáng", "Switch to light mode")
+          : t("Chuyển sang giao diện tối", "Switch to dark mode")
+      }
+      title={isDark ? t("Chế độ sáng", "Light mode") : t("Chế độ tối", "Dark mode")}
     >
       {isDark ? (
         <svg

@@ -1,8 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { UserRole } from "../../modules/auth/authApi";
+import { useLocale, type Locale } from "../i18n/LocaleContext";
 import { applyTheme } from "./ThemeToggle";
 
-export type CommandGroup = "Điều hướng" | "Giao diện" | "Tài khoản";
+export type CommandGroup = string;
 
 export interface CommandItem {
   id: string;
@@ -41,86 +42,229 @@ export interface BuildCommandItemsParams {
   role: UserRole;
   onNavigate: (path: string) => void;
   onLogout: () => void;
+  locale?: Locale;
 }
 
 export function buildCommandItems({
   role,
   onNavigate,
   onLogout,
+  locale = "vi",
 }: BuildCommandItemsParams): CommandItem[] {
+  const isEn = locale === "en";
+  const gNav = isEn ? "Navigation" : "Điều hướng";
+  const gEx = isEn ? "Exercises (Atlas)" : "Bài tập (Atlas)";
+  const gTheme = isEn ? "Appearance" : "Giao diện";
+  const gAccount = isEn ? "Account" : "Tài khoản";
+
   const items: CommandItem[] = [
     {
       id: "nav-home",
-      label: "Trang chủ",
+      label: isEn ? "Home" : "Trang chủ",
       keywords: "home landing /",
-      group: "Điều hướng",
+      group: gNav,
       shortcut: "/",
       action: () => onNavigate("/"),
+    },
+    {
+      id: "nav-atlas",
+      label: isEn ? "Exercise Atlas" : "Kho bài tập Atlas",
+      keywords: "atlas bai tap exercises equipment /atlas",
+      group: gNav,
+      shortcut: "/atlas",
+      action: () => onNavigate("/atlas"),
     },
   ];
 
   if (role === "MEMBER") {
     items.push(
       {
+        id: "nav-member-logs",
+        label: isEn ? "Workout Logs" : "Nhật ký tập luyện",
+        keywords: "nhat ky tap workout logs 1rm /app/logs",
+        group: gNav,
+        shortcut: "/app/logs",
+        action: () => onNavigate("/app/logs"),
+      },
+      {
+        id: "nav-member-progress",
+        label: isEn ? "1RM Progress & Readiness" : "Tiến độ 1RM & Phục hồi",
+        keywords: "tien do progress 1rm readiness /app/progress",
+        group: gNav,
+        shortcut: "/app/progress",
+        action: () => onNavigate("/app/progress"),
+      },
+      {
+        id: "nav-member-alerts",
+        label: isEn ? "Training Alerts" : "Cảnh báo tập luyện",
+        keywords: "canh bao alerts /app/alerts",
+        group: gNav,
+        shortcut: "/app/alerts",
+        action: () => onNavigate("/app/alerts"),
+      },
+      {
+        id: "nav-member-community",
+        label: isEn ? "Community" : "Cộng đồng",
+        keywords: "cong dong community /app/community",
+        group: gNav,
+        shortcut: "/app/community",
+        action: () => onNavigate("/app/community"),
+      },
+      {
         id: "nav-member-profile",
-        label: "Hồ sơ & Trung tâm",
+        label: isEn ? "My Profile" : "Hồ sơ & Trung tâm",
         keywords: "ho so ca nhan profile /member/profile",
-        group: "Điều hướng",
+        group: gNav,
         shortcut: "/member/profile",
         action: () => onNavigate("/member/profile"),
       },
       {
+        id: "nav-member-body",
+        label: isEn ? "Body Metrics & Recovery" : "Chỉ số cơ thể & Phục hồi",
+        keywords: "bmi body readiness /member/body",
+        group: gNav,
+        shortcut: "/member/body",
+        action: () => onNavigate("/member/body"),
+      },
+      {
         id: "nav-member-posture",
-        label: "Đánh giá tư thế",
+        label: isEn ? "Posture Check" : "Đánh giá tư thế",
         keywords: "tu the posture quet anh /member/posture",
-        group: "Điều hướng",
+        group: gNav,
         shortcut: "/member/posture",
         action: () => onNavigate("/member/posture"),
       },
       {
         id: "nav-member-video",
-        label: "Phân tích video",
+        label: isEn ? "Video Analysis" : "Phân tích video",
         keywords: "video squat bench deadlift phan tich /member/video",
-        group: "Điều hướng",
+        group: gNav,
         shortcut: "/member/video",
         action: () => onNavigate("/member/video"),
       }
     );
   }
 
+  if (role === "TRAINER") {
+    items.push(
+      {
+        id: "nav-pt-dashboard",
+        label: isEn ? "Trainer Overview" : "Tổng quan HLV",
+        keywords: "pt trainer dashboard /pt/dashboard",
+        group: gNav,
+        shortcut: "/pt/dashboard",
+        action: () => onNavigate("/pt/dashboard"),
+      },
+      {
+        id: "nav-pt-members",
+        label: isEn ? "Assigned Members" : "Hội viên phụ trách",
+        keywords: "members hoi vien pt /pt/members",
+        group: gNav,
+        shortcut: "/pt/members",
+        action: () => onNavigate("/pt/members"),
+      },
+      {
+        id: "nav-pt-reviews",
+        label: isEn ? "Technique Reviews" : "Duyệt kỹ thuật",
+        keywords: "reviews duyet ky thuat /pt/reviews",
+        group: gNav,
+        shortcut: "/pt/reviews",
+        action: () => onNavigate("/pt/reviews"),
+      },
+      {
+        id: "nav-pt-labels",
+        label: isEn ? "Blind Labeling" : "Gắn nhãn ẩn danh",
+        keywords: "labels gan nhan /pt/labels",
+        group: gNav,
+        shortcut: "/pt/labels",
+        action: () => onNavigate("/pt/labels"),
+      }
+    );
+  }
+
   if (role === "ADMIN") {
-    items.push({
-      id: "nav-admin-users",
-      label: "Quản lý tài khoản",
-      keywords: "admin users tai khoan /admin/users",
-      group: "Điều hướng",
-      shortcut: "/admin/users",
-      action: () => onNavigate("/admin/users"),
-    });
+    items.push(
+      {
+        id: "nav-admin-dashboard",
+        label: isEn ? "System Overview" : "Tổng quan hệ thống",
+        keywords: "admin overview dashboard /admin/dashboard",
+        group: gNav,
+        shortcut: "/admin/dashboard",
+        action: () => onNavigate("/admin/dashboard"),
+      },
+      {
+        id: "nav-admin-users",
+        label: isEn ? "User Management" : "Quản lý tài khoản",
+        keywords: "admin users tai khoan /admin/users",
+        group: gNav,
+        shortcut: "/admin/users",
+        action: () => onNavigate("/admin/users"),
+      },
+      {
+        id: "nav-admin-assignments",
+        label: isEn ? "PT Assignments" : "Phân công PT",
+        keywords: "assign phan cong pt /admin/assignments",
+        group: gNav,
+        shortcut: "/admin/assignments",
+        action: () => onNavigate("/admin/assignments"),
+      },
+      {
+        id: "nav-admin-kb",
+        label: isEn ? "KB Rules CMS" : "Kho kiến thức KB",
+        keywords: "kb rules thresholds /admin/kb",
+        group: gNav,
+        shortcut: "/admin/kb",
+        action: () => onNavigate("/admin/kb"),
+      }
+    );
   }
 
   items.push(
     {
+      id: "ex-squat",
+      label: "Squat — Back Squat",
+      keywords: "squat dui mong legs",
+      group: gEx,
+      shortcut: "Big-3",
+      action: () => onNavigate("/atlas?tab=EXERCISES"),
+    },
+    {
+      id: "ex-bench",
+      label: "Bench Press",
+      keywords: "bench press day nguc chest",
+      group: gEx,
+      shortcut: "Big-3",
+      action: () => onNavigate("/atlas?tab=EXERCISES"),
+    },
+    {
+      id: "ex-deadlift",
+      label: "Deadlift",
+      keywords: "deadlift keo ta lung sau back",
+      group: gEx,
+      shortcut: "Big-3",
+      action: () => onNavigate("/atlas?tab=EXERCISES"),
+    },
+    {
       id: "theme-dark",
-      label: "Chuyển giao diện Tối",
+      label: isEn ? "Switch to Dark Mode" : "Chuyển giao diện Tối",
       keywords: "dark mode toi obsidian theme",
-      group: "Giao diện",
-      shortcut: "Tối",
+      group: gTheme,
+      shortcut: isEn ? "Dark" : "Tối",
       action: () => applyTheme("dark"),
     },
     {
       id: "theme-light",
-      label: "Chuyển giao diện Sáng",
+      label: isEn ? "Switch to Light Mode" : "Chuyển giao diện Sáng",
       keywords: "light mode sang studio theme",
-      group: "Giao diện",
-      shortcut: "Sáng",
+      group: gTheme,
+      shortcut: isEn ? "Light" : "Sáng",
       action: () => applyTheme("light"),
     },
     {
       id: "account-logout",
-      label: "Đăng xuất",
+      label: isEn ? "Log out" : "Đăng xuất",
       keywords: "logout thoat tai khoan",
-      group: "Tài khoản",
+      group: gAccount,
       action: onLogout,
     }
   );
@@ -143,6 +287,7 @@ export function CommandPalette({
   onNavigate,
   onLogout,
 }: CommandPaletteProps) {
+  const { locale, t } = useLocale();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -150,8 +295,8 @@ export function CommandPalette({
   const titleId = useId();
 
   const allItems = useMemo(
-    () => buildCommandItems({ role, onNavigate, onLogout }),
-    [role, onNavigate, onLogout]
+    () => buildCommandItems({ role, onNavigate, onLogout, locale }),
+    [role, onNavigate, onLogout, locale]
   );
 
   const filteredItems = useMemo(
@@ -234,7 +379,7 @@ export function CommandPalette({
         aria-labelledby={titleId}
       >
         <span id={titleId} className="sr-only">
-          Tìm nhanh lệnh và điều hướng GymAI
+          {t("Tìm nhanh lệnh và điều hướng GymAI", "Quick search GymAI commands and navigation")}
         </span>
 
         <div className="gymai-cmdk__input-wrap">
@@ -260,8 +405,8 @@ export function CommandPalette({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Tìm trang, đổi giao diện hoặc đăng xuất…"
-            aria-label="Tìm nhanh lệnh"
+            placeholder={t("Tìm trang, đổi giao diện hoặc đăng xuất…", "Search pages, switch theme, or log out…")}
+            aria-label={t("Tìm nhanh lệnh", "Quick command search")}
             aria-controls={listboxId}
             aria-activedescendant={
               filteredItems[activeIndex] ? `cmdk-opt-${filteredItems[activeIndex].id}` : undefined
@@ -273,7 +418,7 @@ export function CommandPalette({
         <div id={listboxId} role="listbox" className="gymai-cmdk__list">
           {filteredItems.length === 0 ? (
             <div className="gymai-cmdk__empty">
-              Không tìm thấy kết quả phù hợp cho “{query}”.
+              {t(`Không tìm thấy kết quả phù hợp cho “${query}”.`, `No matching results for “${query}”.`)}
             </div>
           ) : (
             filteredItems.map((item, index) => {
@@ -308,9 +453,9 @@ export function CommandPalette({
         </div>
 
         <div className="gymai-cmdk__footer" aria-hidden="true">
-          <span>↑↓ di chuyển</span>
-          <span>↵ chọn</span>
-          <span>ESC đóng</span>
+          <span>{t("↑↓ di chuyển", "↑↓ navigate")}</span>
+          <span>{t("↵ chọn", "↵ select")}</span>
+          <span>{t("ESC đóng", "ESC close")}</span>
         </div>
       </div>
     </div>

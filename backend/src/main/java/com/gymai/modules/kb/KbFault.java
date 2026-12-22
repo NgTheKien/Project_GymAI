@@ -34,6 +34,12 @@ public class KbFault {
     @Column(name = "fix_vi", nullable = false, columnDefinition = "text")
     private String fixVi;
 
+    @Column(name = "name_en", length = 160)
+    private String nameEn;
+
+    @Column(name = "fix_en", columnDefinition = "text")
+    private String fixEn;
+
     @Column(name = "source_code", nullable = false)
     private String sourceCode;
 
@@ -64,7 +70,22 @@ public class KbFault {
         return fixVi;
     }
 
+    public String getNameEn() {
+        return nameEn;
+    }
+
+    public String getFixEn() {
+        return fixEn;
+    }
+
     public String getSourceCode() {
         return sourceCode;
+    }
+
+    public void updateRule(String nameVi, String nameEn, String fixVi, String fixEn) {
+        if (nameVi != null && !nameVi.isBlank()) this.nameVi = nameVi.trim();
+        this.nameEn = (nameEn == null || nameEn.isBlank()) ? null : nameEn.trim();
+        if (fixVi != null && !fixVi.isBlank()) this.fixVi = fixVi.trim();
+        this.fixEn = (fixEn == null || fixEn.isBlank()) ? null : fixEn.trim();
     }
 }

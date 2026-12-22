@@ -1,5 +1,10 @@
 package com.gymai.common;
 
+import com.gymai.modules.auditexplorer.SystemAuditEvent;
+import com.gymai.modules.auditexplorer.SystemAuditEventRepository;
+import com.gymai.modules.eval.VideoErrorType;
+import com.gymai.modules.eval.VideoLabel;
+import com.gymai.modules.eval.VideoLabelRepository;
 import com.gymai.modules.user.Gender;
 import com.gymai.modules.user.MemberProfile;
 import com.gymai.modules.user.MemberProfileRepository;
@@ -46,6 +51,8 @@ public class DevDataSeeder implements ApplicationRunner {
     private final RepResultRepository repResultRepository;
     private final WorkoutSessionRepository workoutSessionRepository;
     private final WorkoutSetRepository workoutSetRepository;
+    private final VideoLabelRepository videoLabelRepository;
+    private final SystemAuditEventRepository systemAuditEventRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DevDataSeeder(
@@ -56,6 +63,8 @@ public class DevDataSeeder implements ApplicationRunner {
             RepResultRepository repResultRepository,
             WorkoutSessionRepository workoutSessionRepository,
             WorkoutSetRepository workoutSetRepository,
+            VideoLabelRepository videoLabelRepository,
+            SystemAuditEventRepository systemAuditEventRepository,
             PasswordEncoder passwordEncoder
     ) {
         this.userRepository = userRepository;
@@ -65,13 +74,15 @@ public class DevDataSeeder implements ApplicationRunner {
         this.repResultRepository = repResultRepository;
         this.workoutSessionRepository = workoutSessionRepository;
         this.workoutSetRepository = workoutSetRepository;
+        this.videoLabelRepository = videoLabelRepository;
+        this.systemAuditEventRepository = systemAuditEventRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        seedUser("admin@gymai.vn", "Nguyễn Thế Kiên", Role.ADMIN);
+        User admin = seedUser("admin@gymai.vn", "Nguyễn Thế Kiên", Role.ADMIN);
 
         User pt = seedUser("pt.quan@gymai.vn", "Trần Minh Quân", Role.TRAINER);
         if (!trainerProfileRepository.existsById(pt.getId())) {
@@ -79,6 +90,14 @@ public class DevDataSeeder implements ApplicationRunner {
             trainerProfile.setSpecialty("Sửa kỹ thuật Squat, Bench Press & Deadlift");
             trainerProfile.setBio("Huấn luyện viên sức mạnh 5 năm kinh nghiệm.");
             trainerProfileRepository.save(trainerProfile);
+        }
+
+        User ptLan = seedUser("pt.lan@gymai.vn", "Lê Thảo Lan", Role.TRAINER);
+        if (!trainerProfileRepository.existsById(ptLan.getId())) {
+            TrainerProfile trainerLanProfile = new TrainerProfile(ptLan.getId());
+            trainerLanProfile.setSpecialty("Hypertrophy & phục hồi biên độ khớp");
+            trainerLanProfile.setBio("Huấn luyện viên kiểm soát chuyển động và tối ưu biên độ ROM.");
+            trainerProfileRepository.save(trainerLanProfile);
         }
 
         User member = seedUser("khang@gymai.vn", "Nguyễn Minh Khang", Role.MEMBER);
@@ -93,11 +112,26 @@ public class DevDataSeeder implements ApplicationRunner {
             memberProfileRepository.save(memberProfile);
         }
 
+        User member2 = seedUser("linh@gymai.vn", "Phạm Mỹ Linh", Role.MEMBER);
+        if (!memberProfileRepository.existsById(member2.getId())) {
+            MemberProfile member2Profile = new MemberProfile(member2.getId());
+            member2Profile.setHeightCm(162);
+            member2Profile.setWeightKg(new BigDecimal("54.00"));
+            member2Profile.setBodyFatPct(new BigDecimal("22.00"));
+            member2Profile.setGender(Gender.FEMALE);
+            member2Profile.setBirthYear(2004);
+            member2Profile.setTrainerId(pt.getId());
+            memberProfileRepository.save(member2Profile);
+        }
+
         if (workoutSessionRepository.count() == 0) {
             seedSampleWorkouts(member.getId());
         }
         if (videoAnalysisRepository.count() == 0) {
-            seedSampleVideo(member.getId());
+            seedSampleVideosAndEvalLabels(member.getId(), member2.getId(), pt.getId(), ptLan.getId());
+        }
+        if (systemAuditEventRepository.count() == 0) {
+            seedInitialAuditEvents(admin.getId(), admin.getFullName());
         }
     }
 
@@ -146,7 +180,7 @@ public class DevDataSeeder implements ApplicationRunner {
         workoutSetRepository.saveAll(List.of(set2, set3));
     }
 
-    private void seedSampleVideo(Long memberId) {
+    private void seedSampleVideosAndEvalLabels(Long member1Id, Long member2Id, Long pt1Id, Long pt2Id) {
         String sampleFramesJson = "["
                 + "{\"frameIndex\":0,\"keypoints\":["
                 + "{\"index\":11,\"name\":\"left_shoulder\",\"x\":0.42,\"y\":0.25,\"visibility\":0.98},"
@@ -179,41 +213,110 @@ public class DevDataSeeder implements ApplicationRunner {
                 + "{\"index\":28,\"name\":\"right_ankle\",\"x\":0.58,\"y\":0.95,\"visibility\":0.98}"
                 + "]}]";
 
-        VideoAnalysis video = new VideoAnalysis();
-        video.setMemberId(memberId);
-        video.setExercise(ExerciseType.SQUAT);
-        video.setFps(10);
-        video.setFrameCount(11);
-        video.setKeypointsJson(sampleFramesJson);
-        video.setRepCount(2);
-        video.setAiFeedback("Phân tích Rule Engine cho bài SQUAT (2 rep): Rep 1 đạt chuẩn kỹ thuật (2.4s). Rep 2 cần lưu ý: Chụm gối (Knee Valgus).");
-        video.setInEvalSet(true);
-        video.setStatus(ReviewStatus.PENDING_REVIEW);
-        video = videoAnalysisRepository.save(video);
+        // Video 1: PENDING_REVIEW cho hàng đợi PT & workload count
+        VideoAnalysis v1 = new VideoAnalysis();
+        v1.setMemberId(member1Id);
+        v1.setExercise(ExerciseType.SQUAT);
+        v1.setFps(10);
+        v1.setFrameCount(11);
+        v1.setKeypointsJson(sampleFramesJson);
+        v1.setRepCount(2);
+        v1.setAiFeedback("Phân tích Rule Engine cho bài SQUAT (2 rep): Rep 1 đạt chuẩn kỹ thuật (2.4s). Rep 2 cần lưu ý: Chụm gối (Knee Valgus).");
+        v1.setInEvalSet(false);
+        v1.setStatus(ReviewStatus.PENDING_REVIEW);
+        v1 = videoAnalysisRepository.save(v1);
 
-        RepResult r1 = new RepResult();
-        r1.setVideoAnalysisId(video.getId());
-        r1.setRepIndex(1);
-        r1.setDepthOk(true);
-        r1.setKneeValgus(false);
-        r1.setBackRounding(false);
-        r1.setAsymmetry(false);
-        r1.setDurationMs(2400);
-        r1.setSlow(false);
-        r1.setAiFlagged(false);
+        repResultRepository.saveAll(List.of(
+                buildRep(v1.getId(), 1, true, false, false, false, 2400, false),
+                buildRep(v1.getId(), 2, true, true, false, false, 2800, true)
+        ));
 
-        RepResult r2 = new RepResult();
-        r2.setVideoAnalysisId(video.getId());
-        r2.setRepIndex(2);
-        r2.setDepthOk(true);
-        r2.setKneeValgus(true);
-        r2.setBackRounding(false);
-        r2.setAsymmetry(false);
-        r2.setDurationMs(2800);
-        r2.setSlow(false);
-        r2.setAiFlagged(true);
+        // Video 2: REVISED (PT chỉnh sửa nhận định AI -> aiPtDisagreed = PT_REVIEW)
+        VideoAnalysis v2 = new VideoAnalysis();
+        v2.setMemberId(member2Id);
+        v2.setExercise(ExerciseType.DEADLIFT);
+        v2.setFps(10);
+        v2.setFrameCount(11);
+        v2.setKeypointsJson(sampleFramesJson);
+        v2.setRepCount(1);
+        v2.setAiFeedback("Deadlift (1 rep): Phát hiện gập lưng nhẹ ở đáy rep.");
+        v2.setFinalFeedback("PT điều chỉnh: Góc lưng trong giới hạn an toàn cho tạng người, cần giữ cằm trung tính.");
+        v2.setInEvalSet(true);
+        v2.setStatus(ReviewStatus.REVISED);
+        v2.setReviewedBy(pt1Id);
+        v2 = videoAnalysisRepository.save(v2);
 
-        repResultRepository.saveAll(List.of(r1, r2));
+        repResultRepository.save(buildRep(v2.getId(), 1, true, false, true, false, 2500, true));
+
+        // Video 3: APPROVED trong Eval Set + 2 PT gắn nhãn ẩn danh (tạo TP & FP/BLIND_EVAL cho Precision/Recall)
+        VideoAnalysis v3 = new VideoAnalysis();
+        v3.setMemberId(member1Id);
+        v3.setExercise(ExerciseType.BENCH_PRESS);
+        v3.setFps(10);
+        v3.setFrameCount(11);
+        v3.setKeypointsJson(sampleFramesJson);
+        v3.setRepCount(1);
+        v3.setAiFeedback("Bench Press (1 rep): Chưa đủ biên độ hạ tạ và lệch hai bên nhẹ.");
+        v3.setFinalFeedback("PT xác nhận cần hạ thanh đòn chạm ngực nhẹ nhàng hơn.");
+        v3.setInEvalSet(true);
+        v3.setStatus(ReviewStatus.APPROVED);
+        v3.setReviewedBy(pt1Id);
+        v3 = videoAnalysisRepository.save(v3);
+
+        repResultRepository.save(buildRep(v3.getId(), 1, false, false, false, true, 2200, true));
+
+        videoLabelRepository.saveAll(List.of(
+                buildLabel(v3.getId(), pt1Id, 1, VideoErrorType.SHALLOW_DEPTH, true),
+                buildLabel(v3.getId(), pt2Id, 1, VideoErrorType.SHALLOW_DEPTH, true),
+                buildLabel(v3.getId(), pt1Id, 1, VideoErrorType.ASYMMETRY, false),
+                buildLabel(v3.getId(), pt2Id, 1, VideoErrorType.ASYMMETRY, false)
+        ));
+    }
+
+    private RepResult buildRep(
+            Long videoId,
+            int repIndex,
+            boolean depthOk,
+            boolean kneeValgus,
+            boolean backRounding,
+            boolean asymmetry,
+            int durationMs,
+            boolean aiFlagged
+    ) {
+        RepResult r = new RepResult();
+        r.setVideoAnalysisId(videoId);
+        r.setRepIndex(repIndex);
+        r.setDepthOk(depthOk);
+        r.setKneeValgus(kneeValgus);
+        r.setBackRounding(backRounding);
+        r.setAsymmetry(asymmetry);
+        r.setDurationMs(durationMs);
+        r.setSlow(durationMs > 3500);
+        r.setAiFlagged(aiFlagged);
+        return r;
+    }
+
+    private VideoLabel buildLabel(Long videoId, Long trainerId, int repIndex, VideoErrorType type, boolean isError) {
+        VideoLabel l = new VideoLabel();
+        l.setVideoAnalysisId(videoId);
+        l.setTrainerId(trainerId);
+        l.setRepIndex(repIndex);
+        l.setErrorType(type);
+        l.setError(isError);
+        return l;
+    }
+
+    private void seedInitialAuditEvents(Long adminId, String adminName) {
+        systemAuditEventRepository.saveAll(List.of(
+                new SystemAuditEvent(
+                        adminId, adminName, "UPDATE_KB_THRESHOLD", "kb_exercises", "SQUAT",
+                        "INFO", "target=90.0deg, minRom=55.0deg, torsoMax=45.0deg"
+                ),
+                new SystemAuditEvent(
+                        adminId, adminName, "UPDATE_KB_FAULT", "kb_faults", "1",
+                        "INFO", "Synced SQUAT/SHALLOW_DEPTH coaching cue"
+                )
+        ));
     }
 
     private User seedUser(String email, String fullName, Role role) {

@@ -1,11 +1,14 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { ApiError } from "../../shared/api/httpClient";
 import { Button } from "../../shared/components/Button";
 import { LogoWordmark } from "../../shared/components/LogoWordmark";
 import { ThemeToggle } from "../../shared/components/ThemeToggle";
 import { Toast } from "../../shared/components/Toast";
 import type { MessageCode } from "../../shared/constants/messages";
+import { LanguageToggle, useLocale } from "../../shared/i18n/LocaleContext";
+import { BlurReveal, CircularStampBadge, SegmentedMeter } from "../../shared/ui/MotionPrimitives";
 import { authApi } from "./authApi";
 import {
   evaluatePasswordStrength,
@@ -14,6 +17,8 @@ import {
 } from "./passwordValidation";
 
 export function RegisterPage() {
+  const { t } = useLocale();
+  const reduced = useReducedMotion();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState("");
@@ -41,14 +46,14 @@ export function RegisterPage() {
   const strength = evaluatePasswordStrength(password);
 
   const validateFullName = (value: string): string | undefined => {
-    if (!value.trim()) return "Vui lòng nhập họ và tên.";
-    if (value.trim().length < 2) return "Họ và tên cần tối thiểu 2 ký tự.";
+    if (!value.trim()) return t("Vui lòng nhập họ và tên.", "Please enter your full name.");
+    if (value.trim().length < 2) return t("Họ và tên cần tối thiểu 2 ký tự.", "Full name must be at least 2 characters.");
     return undefined;
   };
 
   const validateConfirm = (value: string, original: string): string | undefined => {
-    if (!value) return "Vui lòng nhập lại mật khẩu.";
-    if (value !== original) return "Mật khẩu nhập lại chưa khớp.";
+    if (!value) return t("Vui lòng nhập lại mật khẩu.", "Please confirm your password.");
+    if (value !== original) return t("Mật khẩu nhập lại chưa khớp.", "Passwords do not match.");
     return undefined;
   };
 
@@ -98,9 +103,9 @@ export function RegisterPage() {
         email: email.trim(),
         password,
       });
-      navigate("/login", {
+      navigate("/onboarding", {
         replace: true,
-        state: { registeredEmail: email.trim() },
+        state: { registeredEmail: email.trim(), justRegistered: true },
       });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -111,7 +116,7 @@ export function RegisterPage() {
           setErrorMessage(err.message);
         }
       } else {
-        setErrorMessage("Không thể đăng ký lúc này. Vui lòng thử lại.");
+        setErrorMessage(t("Không thể đăng ký lúc này. Vui lòng thử lại.", "Registration failed. Please try again."));
       }
     } finally {
       setSubmitting(false);
@@ -120,22 +125,45 @@ export function RegisterPage() {
 
   return (
     <div className="gymai-auth-split">
-      {/* Left Athletic Visual Panel */}
-      <aside className="gymai-auth-visual" aria-label="Hình ảnh minh họa Deadlift">
+      {/* Left Athletic Visual Panel — Carbon & Volt Studio */}
+      <aside className="gymai-auth-visual" aria-label={t("Hình ảnh phòng tập GymAI", "GymAI strength studio")}>
         <img
-          src="/images/deadlift.png"
-          alt="Vận động viên thực hiện Deadlift với khung xương phân tích kỹ thuật GymAI"
+          src="/images/hero-studio-warm.webp"
+          alt={t("Phòng tập GymAI ánh sáng tự nhiên tối giản", "Minimalist natural-light GymAI strength studio")}
+          decoding="async"
           className="gymai-auth-visual__img"
         />
-        <div className="gymai-auth-visual__scrim" aria-hidden="true" />
+        <div
+          className="gymai-auth-visual__scrim"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(10,10,10,0.48) 0%, rgba(10,10,10,0.14) 42%, rgba(10,10,10,0.88) 100%)",
+          }}
+          aria-hidden="true"
+        />
 
-        <div className="gymai-auth-visual__content">
+        <div className="gymai-auth-visual__content flex items-start justify-between gap-4">
           <Link to="/">
             <LogoWordmark size="lg" />
           </Link>
+          <CircularStampBadge
+            size={74}
+            tone="volt"
+            text={t(
+              "33 KHỚP • KHÔNG TẢI VIDEO • GYMAI LAB • ",
+              "33 JOINTS • ZERO RAW UPLOAD • GYMAI LAB • "
+            )}
+          />
         </div>
 
-        <div className="gymai-auth-visual__content" style={{ maxWidth: 460 }}>
+        <div
+          className="gymai-auth-visual__content rounded-2xl border p-6 backdrop-blur-md"
+          style={{
+            maxWidth: 480,
+            background: "rgba(18, 18, 18, 0.78)",
+            borderColor: "rgba(255, 255, 255, 0.14)",
+          }}
+        >
           <div
             style={{
               display: "inline-flex",
@@ -143,32 +171,49 @@ export function RegisterPage() {
               gap: 8,
               padding: "5px 12px",
               borderRadius: "var(--radius-pill)",
-              background: "rgba(255, 90, 31, 0.16)",
-              border: "1px solid var(--border-accent)",
-              color: "var(--brand-orange-light)",
+              background: "rgba(184, 242, 44, 0.16)",
+              border: "1px solid rgba(184, 242, 44, 0.42)",
+              color: "#B8F22C",
               fontSize: 12,
               fontWeight: 600,
               marginBottom: 14,
             }}
           >
-            Bảo mật video gốc ngay trên thiết bị
+            {t("Bảo mật video gốc ngay trên thiết bị", "Raw video stays private on your device")}
           </div>
-          <h2
+          <BlurReveal
+            as="h2"
+            text={t("Xây dựng nền tảng sức mạnh an toàn & bền vững.", "Build a strength foundation safely & sustainably.")}
             style={{
-              margin: "0 0 12px",
-              fontSize: 32,
+              margin: "0 0 10px",
+              fontSize: "clamp(26px, 2.4vw, 32px)",
               lineHeight: 1.15,
-              fontWeight: 800,
-              letterSpacing: "-0.03em",
+              fontWeight: 600,
+              letterSpacing: "-0.025em",
+              color: "#F5F5F4",
             }}
-          >
-            Xây dựng nền tảng sức mạnh{" "}
-            <span style={{ color: "var(--brand-orange)" }}>an toàn &amp; bền vững.</span>
-          </h2>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.65, color: "var(--text-secondary)" }}>
-            Tạo tài khoản hội viên để bắt đầu kiểm tra tư thế, phân tích Squat, Bench Press,
-            Deadlift và lưu tiến độ tập luyện mỗi tuần.
+          />
+          <p style={{ margin: "0 0 16px", fontSize: 14.5, lineHeight: 1.6, color: "#D4D4D8" }}>
+            {t(
+              "Tạo tài khoản hội viên để bắt đầu kiểm tra tư thế, phân tích Squat, Bench Press, Deadlift và lưu tiến độ tập luyện mỗi tuần.",
+              "Create a member account to check posture, analyze Squat, Bench Press, and Deadlift, and track weekly strength progress."
+            )}
           </p>
+          <svg viewBox="0 0 360 8" className="w-full h-2 mb-3" aria-hidden="true">
+            <line x1="0" y1="4" x2="360" y2="4" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+            <line x1="0" y1="4" x2="360" y2="4" stroke="#B8F22C" strokeWidth="1.8" strokeLinecap="round" className="gymai-wire-pulse" />
+          </svg>
+          <div className="flex flex-wrap gap-2 text-xs font-medium" style={{ color: "#E4E4E7" }}>
+            <span className="rounded-md px-2.5 py-1 border" style={{ borderColor: "rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
+              {t("33 khớp 3D/2D", "33-joint 3D/2D")}
+            </span>
+            <span className="rounded-md px-2.5 py-1 border" style={{ borderColor: "rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
+              {t("0 video lên server", "Zero raw upload")}
+            </span>
+            <span className="rounded-md px-2.5 py-1 border" style={{ borderColor: "rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
+              1RM Epley &amp; PT
+            </span>
+          </div>
         </div>
       </aside>
 
@@ -176,6 +221,7 @@ export function RegisterPage() {
       <main className="gymai-auth-panel">
         <div className="gymai-auth-corner">
           <ThemeToggle />
+          <LanguageToggle />
         </div>
 
         <div className="gymai-auth-panel__logo" style={{ marginBottom: 24 }}>
@@ -184,21 +230,31 @@ export function RegisterPage() {
           </Link>
         </div>
 
-        <section className="gymai-card gymai-auth-card">
+        <motion.section
+          className="gymai-card gymai-auth-card"
+          initial={reduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        >
           <Link to="/" className="gymai-auth-back">
-            ← Trang chủ
+            ← {t("Trang chủ", "Home")}
           </Link>
 
-          <h1 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 700 }}>
-            Tạo tài khoản mới
+          <h1 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 600 }}>
+            {t("Tạo tài khoản mới", "Create a new account")}
           </h1>
           <p style={{ margin: "0 0 18px", fontSize: 14, color: "var(--text-secondary)" }}>
-            Đăng ký hội viên để bắt đầu phân tích kỹ thuật và lưu tiến độ tập luyện.
+            {t(
+              "Đăng ký hội viên để bắt đầu phân tích kỹ thuật và lưu tiến độ tập luyện.",
+              "Register as a member to start technique analysis and progress tracking."
+            )}
           </p>
 
           <div className="gymai-auth-notice" style={{ marginBottom: 18 }}>
-            Tài khoản tự đăng ký luôn là <strong>hội viên</strong>. Tài khoản PT và quản trị viên do
-            hệ thống cấp.
+            {t(
+              "Tài khoản tự đăng ký luôn là hội viên. Tài khoản PT và quản trị viên do hệ thống cấp.",
+              "Self-registered accounts are always Member accounts. Trainer and Admin accounts are provisioned by the system."
+            )}
           </div>
 
           {(errorCode || errorMessage) && (
@@ -215,13 +271,13 @@ export function RegisterPage() {
               />
               {duplicateEmail && (
                 <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-                  Bạn đã có tài khoản với email này?{" "}
+                  {t("Bạn đã có tài khoản với email này?", "Already have an account with this email?")}{" "}
                   <Link
                     to="/login"
                     state={{ registeredEmail: email.trim() }}
                     style={{ color: "var(--brand-orange-light)", fontWeight: 600 }}
                   >
-                    Đăng nhập ngay →
+                    {t("Đăng nhập ngay", "Sign in now")}
                   </Link>
                 </p>
               )}
@@ -235,14 +291,14 @@ export function RegisterPage() {
           >
             <div className="gymai-field">
               <label className="gymai-label" htmlFor="register-name">
-                Họ và tên
+                {t("Họ và tên", "Full name")}
               </label>
               <input
                 ref={nameRef}
                 id="register-name"
                 type="text"
                 className={`gymai-input ${nameError ? "gymai-input--invalid" : ""}`}
-                placeholder="Nguyễn Văn An"
+                placeholder={t("Nguyễn Văn An", "Alex Nguyen")}
                 autoComplete="name"
                 aria-invalid={Boolean(nameError)}
                 aria-describedby={nameError ? "register-name-error" : undefined}
@@ -291,7 +347,7 @@ export function RegisterPage() {
 
             <div className="gymai-field">
               <label className="gymai-label" htmlFor="register-password">
-                Mật khẩu
+                {t("Mật khẩu", "Password")}
               </label>
               <div className="gymai-input-wrap">
                 <input
@@ -299,7 +355,7 @@ export function RegisterPage() {
                   id="register-password"
                   type={showPassword ? "text" : "password"}
                   className={`gymai-input ${passwordError ? "gymai-input--invalid" : ""}`}
-                  placeholder="Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số"
+                  placeholder={t("Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số", "At least 8 characters with uppercase, lowercase, and a number")}
                   autoComplete="new-password"
                   aria-invalid={Boolean(passwordError)}
                   aria-describedby={passwordError ? "register-password-error" : "register-password-hint"}
@@ -322,31 +378,30 @@ export function RegisterPage() {
                   type="button"
                   className="gymai-input-toggle"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  aria-label={showPassword ? t("Ẩn mật khẩu", "Hide password") : t("Hiện mật khẩu", "Show password")}
                 >
-                  {showPassword ? "Ẩn" : "Hiện"}
+                  {showPassword ? t("Ẩn", "Hide") : t("Hiện", "Show")}
                 </button>
               </div>
 
               {strength && (
-                <div className="gymai-pw-meter" aria-live="polite">
-                  <div className="gymai-pw-meter__bars" aria-hidden="true">
-                    {[1, 2, 3].map((idx) => (
-                      <span
-                        key={idx}
-                        className={`gymai-pw-meter__bar ${
-                          idx <= strength.score ? `gymai-pw-meter__bar--${strength.level}` : ""
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <span className="gymai-pw-meter__label">Độ mạnh mật khẩu: {strength.label}</span>
+                <div style={{ marginTop: 6 }} aria-live="polite">
+                  <SegmentedMeter
+                    label={t("Độ mạnh mật khẩu", "Password strength")}
+                    valueText={strength.label}
+                    percent={strength.score === 1 ? 22 : strength.score === 2 ? 56 : 90}
+                    zones={[
+                      { label: t("Yếu", "Weak"), tone: "fault", widthPct: 34 },
+                      { label: t("Khá", "Fair"), tone: "warn", widthPct: 33 },
+                      { label: t("Mạnh", "Strong"), tone: "ok", widthPct: 33 },
+                    ]}
+                  />
                 </div>
               )}
 
               {capsLockOn && (
                 <p className="gymai-field-warn" role="status">
-                  Caps Lock đang bật.
+                  {t("Caps Lock đang bật.", "Caps Lock is on.")}
                 </p>
               )}
 
@@ -356,14 +411,14 @@ export function RegisterPage() {
                 </p>
               ) : (
                 <p id="register-password-hint" className="gymai-field-hint">
-                  Tối thiểu 8 ký tự, bao gồm chữ hoa, chữ thường và chữ số.
+                  {t("Tối thiểu 8 ký tự, bao gồm chữ hoa, chữ thường và chữ số.", "At least 8 characters, including uppercase, lowercase, and a number.")}
                 </p>
               )}
             </div>
 
             <div className="gymai-field">
               <label className="gymai-label" htmlFor="register-confirm-password">
-                Nhập lại mật khẩu
+                {t("Nhập lại mật khẩu", "Confirm password")}
               </label>
               <div className="gymai-input-wrap">
                 <input
@@ -371,7 +426,7 @@ export function RegisterPage() {
                   id="register-confirm-password"
                   type={showConfirm ? "text" : "password"}
                   className={`gymai-input ${confirmError ? "gymai-input--invalid" : ""}`}
-                  placeholder="Nhập lại mật khẩu vừa tạo"
+                  placeholder={t("Nhập lại mật khẩu vừa tạo", "Re-enter your password")}
                   autoComplete="new-password"
                   aria-invalid={Boolean(confirmError)}
                   aria-describedby={confirmError ? "register-confirm-error" : undefined}
@@ -387,23 +442,50 @@ export function RegisterPage() {
                   type="button"
                   className="gymai-input-toggle"
                   onClick={() => setShowConfirm((prev) => !prev)}
-                  aria-label={showConfirm ? "Ẩn mật khẩu nhập lại" : "Hiện mật khẩu nhập lại"}
+                  aria-label={showConfirm ? t("Ẩn mật khẩu nhập lại", "Hide confirm password") : t("Hiện mật khẩu nhập lại", "Show confirm password")}
                 >
-                  {showConfirm ? "Ẩn" : "Hiện"}
+                  {showConfirm ? t("Ẩn", "Hide") : t("Hiện", "Show")}
                 </button>
               </div>
-              {confirmError && (
+              {confirmError ? (
                 <p id="register-confirm-error" className="gymai-field-error" role="alert">
                   {confirmError}
                 </p>
+              ) : (
+                confirmPassword.length > 0 &&
+                confirmPassword === password && (
+                  <p className="text-xs font-medium" style={{ margin: "4px 0 0", color: "var(--status-ok)" }} role="status">
+                    ✓ {t("Khớp mật khẩu", "Passwords match")}
+                  </p>
+                )
               )}
             </div>
 
             <div style={{ marginTop: 6 }}>
               <Button type="submit" variant="primary" size="lg" fullWidth loading={submitting}>
-                Đăng ký hội viên
+                {t("Đăng ký hội viên", "Create Member Account")}
               </Button>
             </div>
+
+            <p
+              style={{
+                margin: "12px 0 0",
+                fontSize: 12,
+                lineHeight: 1.55,
+                textAlign: "center",
+                color: "var(--ink-muted)",
+              }}
+            >
+              {t("Bằng việc tạo tài khoản, bạn đồng ý với ", "By creating an account, you agree to our ")}
+              <Link to="/terms" style={{ color: "var(--ink-primary)", textDecoration: "underline" }}>
+                {t("Điều khoản sử dụng", "Terms of Service")}
+              </Link>
+              {t(" và ", " and ")}
+              <Link to="/privacy" style={{ color: "var(--ink-primary)", textDecoration: "underline" }}>
+                {t("Chính sách quyền riêng tư (BR-02)", "Privacy Policy (BR-02)")}
+              </Link>
+              .
+            </p>
           </form>
 
           <p
@@ -414,12 +496,12 @@ export function RegisterPage() {
               color: "var(--text-secondary)",
             }}
           >
-            Đã có tài khoản?{" "}
-            <Link to="/login" style={{ color: "var(--brand-orange-light)", fontWeight: 600 }}>
-              Đăng nhập
+            {t("Đã có tài khoản?", "Already have an account?")}{" "}
+            <Link to="/login" style={{ color: "var(--brand-pine)", fontWeight: 600 }}>
+              {t("Đăng nhập", "Sign in")}
             </Link>
           </p>
-        </section>
+        </motion.section>
       </main>
     </div>
   );

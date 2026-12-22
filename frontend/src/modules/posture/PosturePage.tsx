@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
-import { CameraGuide } from "../../shared/components/CameraGuide";
-import { MuscleJointMap } from "../../shared/components/MuscleJointMap";
-import { PoseOverlay } from "../../shared/components/PoseOverlay";
+import { CaptureGuideBanner } from "../../shared/components/CaptureGuideBanner";
 import { Toast, type ToastVariant } from "../../shared/components/Toast";
 import { MESSAGES, type MessageCode } from "../../shared/constants/messages";
+import { useLocale } from "../../shared/i18n/LocaleContext";
+import { MorphingPageDots } from "../../shared/ui/MorphingPageDots";
 import {
   extractPoseKeypointsFromFile,
   getSamplePostureData,
@@ -14,11 +14,15 @@ import {
 } from "./poseExtractor";
 import {
   analyzePosture,
+  listPostureAnalyses,
   type PostureAnalyzeResponse,
   type PostureFinding,
   type PostureKeypoint,
   type PostureViewType,
 } from "./postureApi";
+
+const HISTORY_PAGE_SIZE = 5;
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
 interface ToastState {
   code?: MessageCode;
@@ -26,45 +30,48 @@ interface ToastState {
   variant?: ToastVariant;
 }
 
-function formatViNumber(value: number, digits = 2): string {
-  return value.toFixed(digits).replace(".", ",");
+function fmtNum(val: number, digits = 2, en = false): string {
+  const formatted = val.toFixed(digits);
+  return en ? formatted : formatted.replace(".", ",");
 }
 
-function getSeverityMeta(severity: string): {
-  label: string;
-  tone: "warning" | "danger" | "info" | "success";
-} {
-  const normalized = severity.toUpperCase();
-  if (normalized === "HIGH" || normalized === "SEVERE") {
-    return { label: "Cần chỉnh ngay", tone: "danger" };
-  }
-  if (normalized === "MEDIUM" || normalized === "MODERATE") {
-    return { label: "Trung bình", tone: "warning" };
-  }
-  if (normalized === "LOW" || normalized === "MILD") {
-    return { label: "Nhẹ", tone: "info" };
-  }
-  return { label: "Đạt chuẩn", tone: "success" };
+function fmtMetric(f: PostureFinding, en = false): string {
+  const unit = f.code === "UNEVEN_SHOULDER" ? "°" : "";
+  return `${fmtNum(f.measuredValue, 2, en)}${unit}`;
 }
 
-function formatFindingMetric(finding: PostureFinding): string {
-  const isAngle = finding.code === "UNEVEN_SHOULDER";
-  const suffix = isAngle ? "°" : "";
-  const measured = `${formatViNumber(finding.measuredValue)}${suffix}`;
-  const threshold = `${formatViNumber(finding.threshold)}${suffix}`;
-  return `Đo được ${measured} > ngưỡng ${threshold}`;
+function fmtThreshold(f: PostureFinding, en = false): string {
+  const unit = f.code === "UNEVEN_SHOULDER" ? "°" : "";
+  return `${fmtNum(f.threshold, 2, en)}${unit}`;
 }
 
 export function PosturePage() {
+  const { locale, t } = useLocale();
+  const isEn = locale === "en";
   const [viewType, setViewType] = useState<PostureViewType>("FRONT");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isObjectUrl, setIsObjectUrl] = useState(false);
   const [keypoints, setKeypoints] = useState<PostureKeypoint[]>([]);
   const [result, setResult] = useState<PostureAnalyzeResponse | null>(null);
+  const [history, setHistory] = useState<PostureAnalyzeResponse[]>([]);
+  const [historyPage, setHistoryPage] = useState(0);
   const [extracting, setExtracting] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    listPostureAnalyses()
+      .then((res) => {
+        if (res.data && res.data.length > 0) {
+          setHistory(res.data);
+          setResult((prev) => prev ?? res.data![0]);
+        }
+      })
+      .catch(() => {
+        // Non-blocking history fetch
+      });
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -74,82 +81,89 @@ export function PosturePage() {
     };
   }, [imageUrl, isObjectUrl]);
 
-  const replaceImage = (nextUrl: string | null, nextIsObjectUrl: boolean) => {
+  const replaceImage = (nextUrl: string | null, nextIsObject: boolean) => {
     if (imageUrl && isObjectUrl && imageUrl !== nextUrl) {
       URL.revokeObjectURL(imageUrl);
     }
     setImageUrl(nextUrl);
-    setIsObjectUrl(nextIsObjectUrl);
+    setIsObjectUrl(nextIsObject);
   };
 
-  const runServerAnalysis = async (
-    targetView: PostureViewType,
-    points: PostureKeypoint[]
-  ) => {
+  const runAnalysis = async (targetView: PostureViewType, pts: PostureKeypoint[]) => {
     setAnalyzing(true);
     try {
-      const res = await analyzePosture({
-        viewType: targetView,
-        keypoints: points,
-      });
+      const res = await analyzePosture({ viewType: targetView, keypoints: pts });
       if (res.data) {
         setResult(res.data);
-        setToast({ code: "MSG-10", variant: "success" });
-      }
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setToast({ message: err.message, variant: "error" });
-      } else {
+        setHistory((prev) => [res.data!, ...prev.filter((item) => item.id !== res.data!.id)]);
+        setHistoryPage(0);
         setToast({
-          message: "Không thể kết nối máy chủ phân tích tư thế. Vui lòng thử lại.",
-          variant: "error",
+          message: t(MESSAGES["MSG-10"], "Posture analysis completed."),
+          variant: "success",
         });
       }
+    } catch (err) {
+      setToast({
+        message:
+          err instanceof ApiError
+            ? err.message
+            : t("Không thể kết nối máy chủ phân tích tư thế.", "Cannot connect to posture analysis server."),
+        variant: "error",
+      });
     } finally {
       setAnalyzing(false);
     }
   };
 
-  const handleViewChange = (nextView: PostureViewType) => {
-    if (nextView === viewType) return;
-    setViewType(nextView);
+  const handleViewChange = (next: PostureViewType) => {
+    if (next === viewType) return;
+    setViewType(next);
     setResult(null);
     setToast(null);
-    // Keep uploaded image only if user hasn't switched away from sample; reset sample cleanly
     if (!isObjectUrl && imageUrl) {
       replaceImage(null, false);
       setKeypoints([]);
     }
   };
 
-  const handlePickFile = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-
+    if (!file.type.startsWith("image/")) {
+      setToast({
+        message: t("Vui lòng chọn tệp ảnh hợp lệ (JPG, PNG, WEBP).", "Please select a valid image file (JPG, PNG, WEBP)."),
+        variant: "error",
+      });
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setToast({
+        message: t("Ảnh vượt quá giới hạn 15MB.", "Image exceeds the 15MB size limit."),
+        variant: "error",
+      });
+      return;
+    }
     setToast(null);
     setResult(null);
     setExtracting(true);
-
     try {
       const extracted = await extractPoseKeypointsFromFile(file);
       replaceImage(extracted.previewUrl, true);
       setKeypoints(extracted.keypoints);
       setExtracting(false);
-      await runServerAnalysis(viewType, extracted.keypoints);
+      await runAnalysis(viewType, extracted.keypoints);
     } catch (err) {
       setExtracting(false);
       replaceImage(null, false);
       setKeypoints([]);
-      if (err instanceof PoseExtractionError) {
-        setToast({ code: "MSG-02", variant: "error" });
-      } else {
-        setToast({ message: MESSAGES["MSG-02"], variant: "error" });
-      }
+      setToast({
+        message:
+          err instanceof PoseExtractionError
+            ? t(MESSAGES["MSG-02"], "Could not extract valid pose keypoints from image.")
+            : t(MESSAGES["MSG-02"], "Could not extract valid pose keypoints from image."),
+        variant: "error",
+      });
     }
   };
 
@@ -159,7 +173,7 @@ export function PosturePage() {
     const sample = getSamplePostureData(viewType);
     replaceImage(sample.imageUrl, false);
     setKeypoints(sample.keypoints);
-    await runServerAnalysis(sample.viewType, sample.keypoints);
+    await runAnalysis(sample.viewType, sample.keypoints);
   };
 
   const handleReset = () => {
@@ -170,287 +184,332 @@ export function PosturePage() {
   };
 
   const busy = extracting || analyzing;
+  const activeStep = result ? 3 : analyzing ? 2 : extracting ? 1 : imageUrl ? 1 : 0;
 
   return (
     <AppShell
       role="MEMBER"
-      title="Phân tích tư thế từ ảnh"
-      subtitle="Ảnh được xử lý trực tiếp trên trình duyệt và không gửi lên máy chủ."
+      title={t("Đánh giá tư thế", "Posture assessment")}
+      subtitle={t(
+        "Xử lý điểm mốc trên trình duyệt, không tải ảnh gốc lên máy chủ.",
+        "Landmarks are extracted locally in your browser; raw photos are never uploaded."
+      )}
     >
-      {/* Hidden local file input */}
       <input
         ref={fileInputRef}
         type="file"
         accept="image/png,image/jpeg,image/webp"
         onChange={handleFileChange}
         style={{ display: "none" }}
-        aria-label="Chọn ảnh tư thế từ thiết bị"
+        aria-label={t("Chọn ảnh tư thế", "Select posture photo")}
       />
 
-      {/* Controls Bar */}
-      <section className="gymai-posture-toolbar" aria-label="Tùy chọn phân tích tư thế">
-        <div
-          className="gymai-segmented"
-          role="group"
-          aria-label="Chọn góc chụp tư thế"
-        >
-          <button
-            type="button"
-            className={`gymai-segmented__btn ${
-              viewType === "FRONT" ? "gymai-segmented__btn--active" : ""
-            }`}
-            aria-pressed={viewType === "FRONT"}
-            onClick={() => handleViewChange("FRONT")}
-            disabled={busy}
-          >
-            Góc nhìn trước
-          </button>
-          <button
-            type="button"
-            className={`gymai-segmented__btn ${
-              viewType === "SIDE" ? "gymai-segmented__btn--active" : ""
-            }`}
-            aria-pressed={viewType === "SIDE"}
-            onClick={() => handleViewChange("SIDE")}
-            disabled={busy}
-          >
-            Góc nhìn nghiêng
-          </button>
+      <CaptureGuideBanner
+        mode="POSTURE"
+        angleHintVi={
+          viewType === "FRONT"
+            ? "Đứng thẳng toàn thân cách máy 2–2,5m, tay thả lỏng tự nhiên, đủ ánh sáng."
+            : "Đứng nghiêng 90° so với ống kính để thấy rõ tai, vai, hông và mắt cá chân."
+        }
+        angleHintEn={
+          viewType === "FRONT"
+            ? "Stand full-body 2–2.5m from the camera with arms relaxed in even lighting."
+            : "Stand 90° sideways to keep ear, shoulder, hip, and ankle clearly aligned."
+        }
+      />
+
+      <div
+        className="gymai-toolbar-compact"
+        role="region"
+        aria-label={t("Thanh công cụ đánh giá tư thế", "Posture assessment toolbar")}
+      >
+        <div className="gymai-toolbar-compact__group">
+          <div className="gymai-segmented" role="group" aria-label={t("Góc chụp", "Camera angle")}>
+            <button
+              type="button"
+              className={`gymai-segmented__btn ${viewType === "FRONT" ? "gymai-segmented__btn--active" : ""}`}
+              onClick={() => handleViewChange("FRONT")}
+              disabled={busy}
+            >
+              {t("Chính diện", "Front view")}
+            </button>
+            <button
+              type="button"
+              className={`gymai-segmented__btn ${viewType === "SIDE" ? "gymai-segmented__btn--active" : ""}`}
+              onClick={() => handleViewChange("SIDE")}
+              disabled={busy}
+            >
+              {t("Nghiêng", "Side view")}
+            </button>
+          </div>
         </div>
 
-        <div className="gymai-posture-actions">
-          <Button
-            variant="primary"
-            onClick={handlePickFile}
-            loading={extracting}
-            disabled={analyzing}
-          >
-            {extracting ? "Đang trích xuất khớp..." : "Chọn ảnh tư thế"}
+        <div className="gymai-toolbar-compact__group">
+          <Button variant="primary" onClick={() => fileInputRef.current?.click()} loading={extracting} disabled={analyzing}>
+            {extracting ? t("Đang trích xuất...", "Extracting...") : t("Tải ảnh lên", "Upload photo")}
           </Button>
-          <Button
-            variant="secondary"
-            onClick={handleUseSample}
-            loading={analyzing && !extracting}
-            disabled={extracting}
-          >
-            Dùng ảnh mẫu thử ngay
+          <Button variant="secondary" onClick={handleUseSample} loading={analyzing && !extracting} disabled={extracting}>
+            {t("Dùng ảnh mẫu", "Use sample photo")}
           </Button>
           {imageUrl && (
             <Button variant="ghost" onClick={handleReset} disabled={busy}>
-              Chọn lại
+              {t("Đặt lại", "Reset")}
             </Button>
           )}
         </div>
-      </section>
+      </div>
+
+      <div className="gymai-step-bar" aria-label={t("Tiến trình phân tích", "Analysis steps")}>
+        <span className={`gymai-step-bar__item ${activeStep >= 1 ? "gymai-step-bar__item--done" : "gymai-step-bar__item--active"}`}>
+          {t("1. Chọn ảnh", "1. Choose photo")}
+        </span>
+        <span>→</span>
+        <span className={`gymai-step-bar__item ${analyzing ? "gymai-step-bar__item--active" : result ? "gymai-step-bar__item--done" : ""}`}>
+          {t("2. Trích xuất & đo tỉ lệ", "2. Extract & measure ratios")}
+        </span>
+        <span>→</span>
+        <span className={`gymai-step-bar__item ${result ? "gymai-step-bar__item--active" : ""}`}>
+          {t("3. Kết quả & hướng dẫn", "3. Results & guidance")}
+        </span>
+      </div>
 
       {toast && (
-        <div style={{ marginBottom: 20 }}>
-          <Toast
-            code={toast.code}
-            message={toast.message}
-            variant={toast.variant}
-            onClose={() => setToast(null)}
-          />
+        <div style={{ marginBottom: 16 }}>
+          <Toast code={toast.code} message={toast.message} variant={toast.variant} onClose={() => setToast(null)} />
         </div>
       )}
 
-      {/* Main 2-column layout */}
       <div className="gymai-posture-grid">
-        {/* Left column: CameraGuide or PoseOverlay + Privacy Badge */}
-        <section className="gymai-card gymai-posture-visual-card">
-          {imageUrl && keypoints.length > 0 ? (
-            <PoseOverlay
-              imageUrl={imageUrl}
-              keypoints={keypoints}
-              viewType={viewType}
-              findings={result?.findings ?? []}
-            />
-          ) : (
-            <CameraGuide
-              viewType={viewType}
-              landmarkCount={keypoints.length}
-              extracting={extracting}
-            />
-          )}
-
-          <div className="gymai-privacy-badge" role="note">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <path d="m9 12 2 2 4-4" />
-            </svg>
-            <span>
-              <strong>0 ảnh gửi lên máy chủ</strong> — Chỉ tọa độ 33 điểm khớp
-              được gửi đi để tính tỉ lệ hình học.
+        <section className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+              {viewType === "FRONT"
+                ? t("Ảnh góc chính diện", "Front view photo")
+                : t("Ảnh góc nghiêng", "Side view photo")}
+            </h2>
+            <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+              {keypoints.length > 0
+                ? t(`${keypoints.length} điểm mốc`, `${keypoints.length} landmarks`)
+                : t("Chưa có ảnh", "No photo yet")}
             </span>
           </div>
 
-          <MuscleJointMap focus="posture" />
+          <div
+            style={{
+              minHeight: 280,
+              borderRadius: 8,
+              border: "1px solid var(--border-subtle)",
+              background: "var(--bg-surface)",
+              overflow: "hidden",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {imageUrl ? (
+              <img
+                src={imageUrl}
+                alt={
+                  viewType === "FRONT"
+                    ? t("Tư thế chính diện", "Front posture")
+                    : t("Tư thế nghiêng", "Side posture")
+                }
+                style={{ width: "100%", maxHeight: 380, objectFit: "contain", display: "block" }}
+              />
+            ) : (
+              <p style={{ margin: 0, padding: 24, fontSize: 14, color: "var(--text-secondary)", textAlign: "center" }}>
+                {viewType === "FRONT"
+                  ? t(
+                      "Đặt máy ngang tầm ngực, đứng thẳng toàn thân để kiểm tra độ cân bằng hai vai.",
+                      "Place the camera at chest height showing your full body to check shoulder symmetry."
+                    )
+                  : t(
+                      "Đặt máy ngang hông bên cạnh để kiểm tra độ nhô đầu và độ cuộn vai.",
+                      "Place the camera at hip height from the side to check forward head posture and shoulder rounding."
+                    )}
+              </p>
+            )}
+          </div>
         </section>
 
-        {/* Right column: 3 Geometric Ratio KPIs + Innovation #4 Explainable AI Card */}
         <section className="gymai-posture-results">
-          {/* 3 Geometric Ratio KPI Cards */}
-          <div className="gymai-kpi-grid" aria-label="Các tỉ lệ hình học cơ thể">
-            <article className="gymai-kpi-card">
-              <div className="gymai-kpi-card__label">Vai / Hông</div>
-              <div className="gymai-kpi-card__value">
-                {result ? formatViNumber(result.ratios.shoulderToHipRatio) : "—"}
-              </div>
-              <div className="gymai-kpi-card__sub">Độ rộng khung thân trên</div>
-            </article>
-
-            <article className="gymai-kpi-card">
-              <div className="gymai-kpi-card__label">Tay / Thân</div>
-              <div className="gymai-kpi-card__value">
-                {result ? formatViNumber(result.ratios.armToTorsoRatio) : "—"}
-              </div>
-              <div className="gymai-kpi-card__sub">Đòn bẩy kéo và đẩy tạ</div>
-            </article>
-
-            <article className="gymai-kpi-card">
-              <div className="gymai-kpi-card__label">Đùi / Ống chân</div>
-              <div className="gymai-kpi-card__value">
-                {result ? formatViNumber(result.ratios.thighToShinRatio) : "—"}
-              </div>
-              <div className="gymai-kpi-card__sub">Tỉ lệ thân dưới khi Squat</div>
-            </article>
-          </div>
-
-          {result && (
-            <div className="gymai-submetrics-row">
-              <span>
-                Nghiêng vai:{" "}
-                <strong>{formatViNumber(result.ratios.shoulderTiltDeg, 1)}°</strong>
-              </span>
-              <span>
-                Lệch đầu trước:{" "}
-                <strong>{formatViNumber(result.ratios.headForwardOffset)}</strong>
-              </span>
-              <span>
-                Độ cuộn vai:{" "}
-                <strong>{formatViNumber(result.ratios.shoulderProtraction)}</strong>
-              </span>
-            </div>
-          )}
-
-          {/* Innovation #4: Explainable AI Card */}
-          <article className="gymai-card gymai-explainable-card">
-            <header className="gymai-explainable-card__header">
-              <div>
-                <span className="gymai-explainable-card__eyebrow">
-                  Minh bạch hai lớp
-                </span>
-                <h2 className="gymai-explainable-card__title">
-                  Giải thích kết quả phân tích
-                </h2>
-              </div>
-              {result && (
-                <span
-                  className={`gymai-chip ${
-                    result.findings.length === 0
-                      ? "gymai-chip--success"
-                      : "gymai-chip--warning"
-                  }`}
-                >
-                  {result.findings.length === 0
-                    ? "Đạt chuẩn"
-                    : `${result.findings.length} điểm cần lưu ý`}
-                </span>
-              )}
-            </header>
-
-            {/* Layer 1: Deterministic Rule Engine */}
-            <div className="gymai-explainable-section">
-              <div className="gymai-explainable-section__head">
-                <span className="gymai-layer-badge gymai-layer-badge--rule">
-                  Lớp 1
-                </span>
-                <h3 className="gymai-explainable-section__title">
-                  Kết quả đo tư thế tự động
-                </h3>
-              </div>
-
-              {!result ? (
-                <p className="gymai-explainable-empty">
-                  Chưa có dữ liệu phân tích. Chọn ảnh tư thế hoặc nhấn{" "}
-                  <strong>Dùng ảnh mẫu thử ngay</strong> để xem bảng đo hình học
-                  theo ngưỡng chuẩn.
-                </p>
-              ) : result.findings.length === 0 ? (
-                <div className="gymai-finding-pass">
-                  <span className="gymai-chip gymai-chip--success">Đạt chuẩn</span>
-                  <p>
-                    Các góc lệch vai, đầu và trục thân ở góc nhìn{" "}
-                    <strong>
-                      {result.viewType === "FRONT" ? "chính diện" : "nghiêng"}
-                    </strong>{" "}
-                    đều nằm trong ngưỡng an toàn.
-                  </p>
-                </div>
-              ) : (
-                <ul className="gymai-findings-list">
-                  {result.findings.map((finding) => {
-                    const sev = getSeverityMeta(finding.severity);
-                    return (
-                      <li key={finding.code} className="gymai-finding-item">
-                        <div className="gymai-finding-item__top">
-                          <span className="gymai-finding-item__label">
-                            {finding.labelVi}
-                          </span>
-                          <span className={`gymai-chip gymai-chip--${sev.tone}`}>
-                            {sev.label}
-                          </span>
-                        </div>
-                        <div className="gymai-finding-item__metric">
-                          {formatFindingMetric(finding)}
-                        </div>
-                        <p className="gymai-finding-item__explain">
-                          {finding.ruleExplanation}
-                        </p>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-
-            {/* Layer 2: AI Explanation */}
-            <div className="gymai-explainable-section gymai-explainable-section--ai">
-              <div className="gymai-explainable-section__head">
-                <span className="gymai-layer-badge gymai-layer-badge--ai">
-                  Lớp 2
-                </span>
-                <h3 className="gymai-explainable-section__title">
-                  Gợi ý cải thiện dành cho bạn
-                </h3>
-              </div>
-
-              {result ? (
-                <div className="gymai-ai-feedback-box">
-                  <p className="gymai-ai-feedback-box__text">{result.aiFeedback}</p>
-                  <div className="gymai-ai-feedback-box__note">
-                    Gợi ý được diễn đạt hoàn toàn từ số đo hình học ở Lớp 1,
-                    không thay thế chẩn đoán y khoa.
-                  </div>
-                </div>
-              ) : (
-                <p className="gymai-explainable-empty">
-                  Sau khi hệ thống hoàn tất phép đo, gợi ý cải thiện dễ hiểu bằng tiếng Việt sẽ hiển thị tại đây.
-                </p>
-              )}
+          <article className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+              {t("Bảng tỉ lệ hình học", "Geometric proportion table")}
+            </h2>
+            <div className="gymai-table-wrap">
+              <table className="gymai-table">
+                <thead>
+                  <tr>
+                    <th>{t("Chỉ số", "Metric")}</th>
+                    <th>{t("Giá trị đo", "Measured")}</th>
+                    <th>{t("Nhóm tham chiếu", "Reference group")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style={{ fontWeight: 500 }}>{t("Vai / Hông", "Shoulder / Hip")}</td>
+                    <td className="tabular-nums">{result ? fmtNum(result.ratios.shoulderToHipRatio, 2, isEn) : "—"}</td>
+                    <td>{t("Khung thân trên", "Upper frame")}</td>
+                  </tr>
+                  <tr>
+                    <td style={{ fontWeight: 500 }}>{t("Tay / Thân", "Arm / Torso")}</td>
+                    <td className="tabular-nums">{result ? fmtNum(result.ratios.armToTorsoRatio, 2, isEn) : "—"}</td>
+                    <td>{t("Đòn bẩy tay và thân", "Arm & torso leverage")}</td>
+                  </tr>
+                  <tr>
+                    <td style={{ fontWeight: 500 }}>{t("Đùi / Ống chân", "Thigh / Shin")}</td>
+                    <td className="tabular-nums">{result ? fmtNum(result.ratios.thighToShinRatio, 2, isEn) : "—"}</td>
+                    <td>{t("Phân đoạn thân dưới", "Lower-body segments")}</td>
+                  </tr>
+                  {result && (
+                    <>
+                      <tr>
+                        <td style={{ fontWeight: 500 }}>{t("Nghiêng vai", "Shoulder tilt")}</td>
+                        <td className="tabular-nums">{fmtNum(result.ratios.shoulderTiltDeg, 1, isEn)}°</td>
+                        <td>{t("Cân bằng vai", "Shoulder alignment")}</td>
+                      </tr>
+                      <tr>
+                        <td style={{ fontWeight: 500 }}>{t("Lệch đầu trước", "Forward head offset")}</td>
+                        <td className="tabular-nums">{fmtNum(result.ratios.headForwardOffset, 2, isEn)}</td>
+                        <td>{t("Trục cổ và đầu", "Neck & head axis")}</td>
+                      </tr>
+                      <tr>
+                        <td style={{ fontWeight: 500 }}>{t("Độ cuộn vai", "Shoulder protraction")}</td>
+                        <td className="tabular-nums">{fmtNum(result.ratios.shoulderProtraction, 2, isEn)}</td>
+                        <td>{t("Vị trí vai so với hông", "Shoulder vs hip line")}</td>
+                      </tr>
+                    </>
+                  )}
+                </tbody>
+              </table>
             </div>
           </article>
+
+          <article className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+              {t("Kết quả đối chiếu ngưỡng", "Threshold check results")}
+            </h2>
+
+            {!result ? (
+              <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)" }}>
+                {t(
+                  "Chưa có kết quả phân tích. Hãy tải ảnh lên hoặc chọn ảnh mẫu.",
+                  "No analysis result yet. Upload a photo or choose a sample image."
+                )}
+              </p>
+            ) : result.findings.length === 0 ? (
+              <p style={{ margin: 0, fontSize: 14, color: "var(--status-success)" }}>
+                {t("Tất cả chỉ số nằm trong ngưỡng tham chiếu.", "All metrics are within reference thresholds.")}
+              </p>
+            ) : (
+              <div className="gymai-table-wrap">
+                <table className="gymai-table">
+                  <thead>
+                    <tr>
+                      <th>{t("Tiêu chí / Lỗi", "Criterion / Issue")}</th>
+                      <th>{t("Giá trị đo", "Measured")}</th>
+                      <th>{t("Ngưỡng chuẩn", "Target threshold")}</th>
+                      <th>{t("Hướng dẫn chỉnh", "Correction guidance")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.findings.map((f) => (
+                      <tr key={f.code}>
+                        <td style={{ fontWeight: 500 }}>{f.labelVi}</td>
+                        <td className="tabular-nums">{fmtMetric(f, isEn)}</td>
+                        <td className="tabular-nums">{fmtThreshold(f, isEn)}</td>
+                        <td>{f.ruleExplanation}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {result?.aiFeedback && (
+              <div
+                style={{
+                  padding: 16,
+                  borderRadius: 8,
+                  background: "var(--bg-surface)",
+                  border: "1px solid var(--border-subtle)",
+                  fontSize: 14,
+                  lineHeight: 1.55,
+                  color: "var(--text-secondary)",
+                }}
+              >
+                {result.aiFeedback}
+              </div>
+            )}
+          </article>
         </section>
+
+        {history.length > 0 && (
+          <section className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+                {t("Lịch sử đánh giá tư thế", "Posture assessment history")}
+              </h2>
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                {history.length} {t("bản ghi", "records")}
+              </span>
+            </div>
+
+            <div className="gymai-table-wrap">
+              <table className="gymai-table">
+                <thead>
+                  <tr>
+                    <th>{t("Thời gian", "Date")}</th>
+                    <th>{t("Góc chụp", "View")}</th>
+                    <th>{t("Phát hiện", "Findings")}</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {history
+                    .slice(historyPage * HISTORY_PAGE_SIZE, (historyPage + 1) * HISTORY_PAGE_SIZE)
+                    .map((item) => {
+                      const active = result?.id === item.id;
+                      return (
+                        <tr key={item.id}>
+                          <td className="tabular-nums">
+                            {new Date(item.createdAt).toLocaleString(isEn ? "en-US" : "vi-VN")}
+                          </td>
+                          <td>{item.viewType}</td>
+                          <td>
+                            {item.findings.length === 0
+                              ? t("Đạt chuẩn", "Within threshold")
+                              : item.findings.map((f) => f.labelVi).join(", ")}
+                          </td>
+                          <td style={{ textAlign: "right" }}>
+                            <Button
+                              type="button"
+                              variant={active ? "primary" : "secondary"}
+                              onClick={() => {
+                                setResult(item);
+                                setViewType(item.viewType);
+                              }}
+                            >
+                              {active ? t("Đang xem", "Viewing") : t("Xem lại", "View")}
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <MorphingPageDots
+                total={Math.ceil(history.length / HISTORY_PAGE_SIZE)}
+                activeIndex={historyPage}
+                onChange={setHistoryPage}
+              />
+            </div>
+          </section>
+        )}
       </div>
     </AppShell>
   );

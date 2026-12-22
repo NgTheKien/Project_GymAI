@@ -1,15 +1,22 @@
+import { TrainerConsensusCard } from "../review/TrainerConsensusCard";
 import { useEffect, useState } from "react";
 import { ApiError } from "../../shared/api/httpClient";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/Button";
 import { Toast } from "../../shared/components/Toast";
+import { useLocale } from "../../shared/i18n/LocaleContext";
+import { SegmentedTabs } from "../../shared/ui/GymFlowPrimitives";
 import { EXERCISE_LABELS } from "../workout/workoutApi";
 import { ERROR_TYPE_LABELS, ptApi, type BlindEvalTaskDto, type MyLabelEntry, type VideoErrorTypeCode } from "./ptApi";
 import { PtSkeletonCanvas } from "./PtSkeletonCanvas";
 
 const ERROR_TYPES: VideoErrorTypeCode[] = ["SHALLOW_DEPTH", "KNEE_VALGUS", "BACK_ROUNDING", "ASYMMETRY"];
+type BlindTab = "LABELING" | "CONSENSUS";
 
 export function PtBlindLabelingPage() {
+  const { locale, t } = useLocale();
+  const isEn = locale === "en";
+  const [pageTab, setPageTab] = useState<BlindTab>("LABELING");
   const [tasks, setTasks] = useState<BlindEvalTaskDto[]>([]);
   const [selectedVideoId, setSelectedVideoId] = useState<number | null>(null);
   const [labelMap, setLabelMap] = useState<Record<string, boolean>>({});
@@ -43,7 +50,7 @@ export function PtBlindLabelingPage() {
         }
       })
       .catch((err) => {
-        if (active) setToast({ variant: "error", message: err instanceof ApiError ? err.message : "Không thể tải danh sách video gắn nhãn." });
+        if (active) setToast({ variant: "error", message: err instanceof ApiError ? err.message : t("Không thể tải danh sách video gắn nhãn.", "Could not load blind labeling tasks.") });
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -63,23 +70,56 @@ export function PtBlindLabelingPage() {
     try {
       const res = await ptApi.submitBlindLabels(activeTask.videoAnalysisId, entries);
       if (res.data) {
-        setTasks((prev) => prev.map((t) => (t.videoAnalysisId === activeTask.videoAnalysisId ? { ...t, myLabels: res.data! } : t)));
-        setToast({ variant: "success", message: `Đã lưu nhãn chuẩn cho Mẫu ẩn danh #${activeTask.videoAnalysisId}.` });
+        const refreshed = await ptApi.listBlindEvalTasks();
+        if (refreshed.data) {
+          setTasks(refreshed.data);
+          const updatedTask = refreshed.data.find((x) => x.videoAnalysisId === activeTask.videoAnalysisId);
+          if (updatedTask) hydrateMapFromTask(updatedTask);
+        } else {
+          setTasks((prev) => prev.map((t) => (t.videoAnalysisId === activeTask.videoAnalysisId ? { ...t, myLabels: res.data! } : t)));
+        }
+        setToast({ variant: "success", message: t(`Đã lưu nhãn chuẩn cho Mẫu ẩn danh #${activeTask.videoAnalysisId}.`, `Saved ground-truth labels for Blind Sample #${activeTask.videoAnalysisId}.`) });
       }
     } catch (err) {
-      setToast({ variant: "error", message: err instanceof ApiError ? err.message : "Không thể lưu nhãn đánh giá." });
+      setToast({ variant: "error", message: err instanceof ApiError ? err.message : t("Không thể lưu nhãn đánh giá.", "Could not save labels.") });
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <AppShell role="TRAINER" title="Gắn nhãn đánh giá ẩn danh" subtitle="Quan sát khung xương 2D và đánh dấu Có lỗi / Không lỗi độc lập. Thông tin hội viên và kết quả AI được ẩn hoàn toàn để đảm bảo khách quan.">
+    <AppShell
+      role="TRAINER"
+      title={t("Gắn nhãn đánh giá ẩn danh", "Blind AI Evaluation Labeling")}
+      subtitle={t(
+        "Quan sát khung xương 2D và đánh dấu Có lỗi / Không lỗi độc lập. Thông tin hội viên và kết quả AI được ẩn hoàn toàn để đảm bảo khách quan.",
+        "Inspect 2D skeletons and label Fault / Clean independently. Member identity and AI predictions are hidden for unbiased evaluation."
+      )}
+    >
       {toast && <div style={{ marginBottom: 18 }}><Toast variant={toast.variant} message={toast.message} onClose={() => setToast(null)} /></div>}
-      {loading ? (
-        <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>Đang tải tập mẫu đánh giá...</p>
+      <div className="gf-workspace">
+        <SegmentedTabs
+          active={pageTab}
+          onChange={setPageTab}
+          tabs={[
+            {
+              key: "LABELING",
+              label: isEn ? "Blind Labeling" : "Gắn nhãn ẩn danh",
+              badge: tasks.filter((t) => t.myLabels.length === 0).length || undefined,
+            },
+            {
+              key: "CONSENSUS",
+              label: isEn ? "Trainer Consensus" : "Đồng thuận HLV",
+            },
+          ]}
+        />
+
+        {pageTab === "CONSENSUS" ? (
+          <TrainerConsensusCard />
+        ) : loading ? (
+        <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>{t("Đang tải tập mẫu đánh giá...", "Loading evaluation tasks...")}</p>
       ) : !activeTask ? (
-        <div className="gymai-card"><div className="gymai-auth-notice">Chưa có video nào được Quản trị viên đưa vào tập mẫu đánh giá.</div></div>
+        <div className="gymai-card"><div className="gymai-auth-notice">{t("Chưa có video nào được Quản trị viên đưa vào tập mẫu đánh giá.", "No videos have been added to the evaluation set by an Admin yet.")}</div></div>
       ) : (
         <div className="gymai-posture-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -98,8 +138,8 @@ export function PtBlindLabelingPage() {
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <strong>Mẫu ẩn danh #{task.videoAnalysisId}</strong>
-                    <span className={`gymai-chip gymai-chip--${labeled ? "success" : "warning"}`}>{labeled ? "Đã gắn nhãn" : "Chưa gắn nhãn"}</span>
+                    <strong>{t("Mẫu ẩn danh", "Blind Sample")} #{task.videoAnalysisId}</strong>
+                    <span className={`gymai-chip gymai-chip--${labeled ? "success" : "warning"}`}>{labeled ? t("Đã gắn nhãn", "Labeled") : t("Chưa gắn nhãn", "Unlabeled")}</span>
                   </div>
                   <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
                     {EXERCISE_LABELS[task.exercise] ?? task.exercise} · {task.repCount} rep
@@ -111,17 +151,42 @@ export function PtBlindLabelingPage() {
 
           <section className="gymai-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
-                Mẫu ẩn danh #{activeTask.videoAnalysisId} · {EXERCISE_LABELS[activeTask.exercise] ?? activeTask.exercise}
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>
+                {t("Mẫu ẩn danh", "Blind Sample")} #{activeTask.videoAnalysisId} · {EXERCISE_LABELS[activeTask.exercise] ?? activeTask.exercise}
               </h2>
-              <span className="gymai-chip gymai-chip--info">Chế độ mù đôi (Blind Mode)</span>
+              <span className="gymai-chip gymai-chip--info">{t("Mù hoàn toàn (Strict Blind Mode)", "Strict Blind Mode")}</span>
             </div>
 
-            <PtSkeletonCanvas frames={activeTask.frames} fps={activeTask.fps} label={`Mẫu ẩn danh #${activeTask.videoAnalysisId}`} />
+            <div className="gymai-auth-notice" style={{ fontSize: 13 }}>
+              {activeTask.agreementRevealed ? (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                  <span>
+                    <strong>{t("Độ đồng thuận liên đánh giá (Inter-Rater Agreement):", "Inter-Rater Agreement:")}</strong>{" "}
+                    <span className="tabular-nums">
+                      {activeTask.interRaterAgreementPct != null
+                        ? `${activeTask.interRaterAgreementPct}%`
+                        : t("Đang chờ thêm HLV thứ 2 chấm để tính % đồng thuận", "Waiting for a 2nd trainer to compute agreement %")}
+                    </span>
+                  </span>
+                  <span className="gymai-chip gymai-chip--success tabular-nums">
+                    {activeTask.raterCount ?? 1} {t("HLV đã gắn nhãn", "trainers labeled")}
+                  </span>
+                </div>
+              ) : (
+                <span>
+                  {t(
+                    "Chế độ mù hoàn toàn đang bật: tên hội viên, kết luận AI và % đồng thuận được ẩn cho tới khi bạn gửi nhãn.",
+                    "Strict Blind Mode active: member name, AI verdict, and agreement % stay hidden until you submit labels."
+                  )}
+                </span>
+              )}
+            </div>
+
+            <PtSkeletonCanvas frames={activeTask.frames} fps={activeTask.fps} label={`${t("Mẫu ẩn danh", "Blind Sample")} #${activeTask.videoAnalysisId}`} />
 
             {Array.from({ length: Math.max(1, activeTask.repCount) }, (_, idx) => idx + 1).map((repIndex) => (
               <div key={repIndex} style={{ padding: 14, borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", gap: 10 }}>
-                <strong style={{ fontSize: 14 }}>Nhịp tập (Rep {repIndex})</strong>
+                <strong style={{ fontSize: 14 }}>{t("Nhịp tập", "Rep")} {repIndex}</strong>
                 <div style={{ display: "grid", gap: 8 }}>
                   {ERROR_TYPES.map((errType) => {
                     const key = `${repIndex}:${errType}`;
@@ -131,10 +196,10 @@ export function PtBlindLabelingPage() {
                         <span style={{ fontSize: 13 }}>{ERROR_TYPE_LABELS[errType]}</span>
                         <div style={{ display: "flex", gap: 6 }}>
                           <Button type="button" variant={!isErr ? "primary" : "secondary"} size="sm" onClick={() => setLabelMap((prev) => ({ ...prev, [key]: false }))}>
-                            ✓ Không lỗi
+                            {t("✓ Không lỗi", "✓ Clean")}
                           </Button>
                           <Button type="button" variant={isErr ? "danger" : "secondary"} size="sm" onClick={() => setLabelMap((prev) => ({ ...prev, [key]: true }))}>
-                            ✕ Có lỗi
+                            {t("✕ Có lỗi", "✕ Fault")}
                           </Button>
                         </div>
                       </div>
@@ -146,12 +211,13 @@ export function PtBlindLabelingPage() {
 
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
               <Button type="button" variant="primary" size="md" loading={saving} onClick={() => void handleSaveLabels()}>
-                Lưu nhãn đánh giá
+                {t("Lưu nhãn đánh giá", "Save Labels")}
               </Button>
             </div>
           </section>
         </div>
       )}
+      </div>
     </AppShell>
   );
 }

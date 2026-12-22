@@ -14,17 +14,24 @@ public final class AdminDtos {
 
     public record AdminUserSummary(
             Long id, String email, String fullName, Role role,
-            UserStatus status, Long trainerId, Instant createdAt
+            UserStatus status, Long trainerId, String trainerName,
+            long assignedMemberCount, long pendingVideoReviewCount, Instant createdAt
     ) {}
 
     public record UpdateUserStatusRequest(@NotNull UserStatus status) {}
     public record AssignTrainerRequest(@NotNull Long memberId, @NotNull Long trainerId) {}
     public record AssignmentResponse(Long memberId, Long trainerId, String trainerName) {}
+    public record BulkTransferTrainerRequest(@NotNull Long targetTrainerId, Boolean lockSourceTrainer) {}
+    public record BulkTransferTrainerResponse(
+            Long sourceTrainerId, Long targetTrainerId, String targetTrainerName,
+            int transferredMemberCount, UserStatus sourceTrainerStatus
+    ) {}
     public record UpdateEvalSetRequest(@NotNull Boolean inEvalSet) {}
 
     public record AdminVideoEvalItem(
             Long id, Long memberId, String memberName, ExerciseType exercise,
-            int repCount, ReviewStatus status, boolean inEvalSet, Instant createdAt
+            int repCount, ReviewStatus status, boolean inEvalSet,
+            boolean aiPtDisagreed, String disagreementSource, Instant createdAt
     ) {}
 
     public record AdminDashboardResponse(

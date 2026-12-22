@@ -79,12 +79,17 @@ export function ModernMotionEffects() {
             }
           }
         },
-        { threshold: 0.08, rootMargin: "0px 0px -32px 0px" }
+        { threshold: 0.01, rootMargin: "120px 0px 80px 0px" }
       );
 
       for (const el of targets) {
-        el.classList.add("gymai-reveal");
-        observer.observe(el);
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= window.innerHeight * 1.05) {
+          el.classList.add("gymai-reveal", "gymai-reveal--visible");
+        } else {
+          el.classList.add("gymai-reveal");
+          observer.observe(el);
+        }
       }
     }
 

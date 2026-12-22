@@ -78,7 +78,7 @@ export function AnatomicalAtlasMap({
         <span
           style={{
             fontSize: 12,
-            fontWeight: 700,
+            fontWeight: 600,
             textTransform: "uppercase",
             letterSpacing: "0.07em",
             color: "var(--brand-orange)",
