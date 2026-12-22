@@ -126,6 +126,7 @@ export function VideoAnalysisPage() {
   const [suggestedType, setSuggestedType] = useState<ExerciseType | null>(null);
 
   const [frames, setFrames] = useState<FrameKeypoints[]>([]);
+  const [analysisFps, setAnalysisFps] = useState<number>(10);
   const [result, setResult] = useState<VideoAnalysisResult | null>(null);
   const [resultTab, setResultTab] = useState<"OVERVIEW" | "REPLAY" | "COMPARE">("OVERVIEW");
   const [compareState, setCompareState] = useState<{
@@ -220,17 +221,23 @@ export function VideoAnalysisPage() {
     const syncFrame = () => {
       const vid = videoRef.current;
       if (vid && Number.isFinite(vid.duration) && vid.duration > 0) {
-        const idx = Math.min(
-          frames.length - 1,
-          Math.max(0, Math.floor((vid.currentTime / vid.duration) * frames.length))
-        );
+        const idx =
+          analysisFps > 0
+            ? Math.min(
+                frames.length - 1,
+                Math.max(0, Math.round(vid.currentTime * analysisFps))
+              )
+            : Math.min(
+                frames.length - 1,
+                Math.max(0, Math.floor((vid.currentTime / vid.duration) * frames.length))
+              );
         setActiveFrame(idx);
       }
       rafId = window.requestAnimationFrame(syncFrame);
     };
     rafId = window.requestAnimationFrame(syncFrame);
     return () => window.cancelAnimationFrame(rafId);
-  }, [isVideoPlaying, frames.length]);
+  }, [isVideoPlaying, frames.length, analysisFps]);
 
   const selectedRep: RepResultItem | null = useMemo(() => {
     if (!result || result.reps.length === 0) return null;
@@ -333,6 +340,7 @@ export function VideoAnalysisPage() {
       const extracted = await extractVideoPoseFrames(file, setExtractProgress);
       const inferred = inferSuggestedExerciseType(extracted.frames);
       setSuggestedType(inferred);
+      setAnalysisFps(extracted.fps);
       setFrames(extracted.frames);
       setExtracting(false);
       await runServerAnalysis(exercise, extracted.fps, extracted.frames);
@@ -370,15 +378,42 @@ export function VideoAnalysisPage() {
       if (prev) URL.revokeObjectURL(prev);
       return null;
     });
-    const sample = getSampleVideoFrames(exercise);
-    setFrames(sample.frames);
+
+    let targetFps = 10;
+    let targetFrames: FrameKeypoints[] = [];
+    const sampleUrl = resolveWorkoutVideoUrl(
+      kbReady && selectedKb ? selectedKb.code : undefined,
+      exercise
+    );
+    if (sampleUrl && typeof window !== "undefined") {
+      setExtracting(true);
+      setExtractProgress(0);
+      try {
+        const extracted = await extractVideoPoseFrames(sampleUrl, setExtractProgress);
+        targetFps = extracted.fps;
+        targetFrames = extracted.frames;
+      } catch {
+        const sample = getSampleVideoFrames(exercise);
+        targetFps = sample.fps;
+        targetFrames = sample.frames;
+      } finally {
+        setExtracting(false);
+      }
+    } else {
+      const sample = getSampleVideoFrames(exercise);
+      targetFps = sample.fps;
+      targetFrames = sample.frames;
+    }
+
+    setAnalysisFps(targetFps);
+    setFrames(targetFrames);
     if (videoRef.current) {
       videoRef.current.currentTime = 0;
       void videoRef.current.play().catch(() => {
         // Autoplay may be deferred; user controls remain available
       });
     }
-    await runServerAnalysis(exercise, sample.fps, sample.frames);
+    await runServerAnalysis(exercise, targetFps, targetFrames);
   };
 
   const handleOpenHistory = (item: VideoAnalysisResult) => {
@@ -791,7 +826,7 @@ export function VideoAnalysisPage() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                   <SkeletonReplay
                     frames={frames}
-                    fps={10}
+                    fps={analysisFps}
                     exercise={result.exercise}
                     activeFrame={activeFrame}
                     selectedRep={selectedRep}

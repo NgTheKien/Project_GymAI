@@ -23,6 +23,10 @@ export type LabExerciseId = "squat" | "bench" | "deadlift";
 export interface LabMetric {
   id: string;
   label: string;
+  /** Clear target threshold shown beside metric, e.g. "Chuẩn ≤ 90°" */
+  targetLabel: string;
+  /** Plain-language status at bottom peak, e.g. "Đạt chuẩn" or "Cần chỉnh" */
+  statusLabel: string;
   /** Formatted display value at bottom of rep (50%) */
   value: string;
   /** Numeric value at top of rep (0% / 100%) */
@@ -65,7 +69,9 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
     metrics: [
       {
         id: "hip",
-        label: "Hông",
+        label: "Độ sâu Hông",
+        targetLabel: "Chuẩn ≤ 90°",
+        statusLabel: "Đạt chuẩn",
         value: "88°",
         topNum: 164,
         bottomNum: 88,
@@ -79,7 +85,9 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
       },
       {
         id: "knee",
-        label: "Gối",
+        label: "Độ lệch Gối",
+        targetLabel: "Chuẩn < 8°",
+        statusLabel: "Cần chỉnh",
         value: "11°",
         topNum: 2,
         bottomNum: 11,
@@ -94,7 +102,9 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
       },
       {
         id: "tempo",
-        label: "Nhịp",
+        label: "Nhịp hạ tạ",
+        targetLabel: "Chuẩn 2–4s",
+        statusLabel: "Ổn định",
         value: "3,1s",
         topNum: 0.4,
         bottomNum: 3.1,
@@ -119,7 +129,9 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
     metrics: [
       {
         id: "elbow",
-        label: "Khuỷu tay",
+        label: "Góc Khuỷu tay",
+        targetLabel: "Chuẩn 45–60°",
+        statusLabel: "Cần chỉnh",
         value: "78°",
         topNum: 54,
         bottomNum: 78,
@@ -134,7 +146,9 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
       },
       {
         id: "depth",
-        label: "Độ sâu",
+        label: "Độ sâu xuống tạ",
+        targetLabel: "Chuẩn ≥ 90%",
+        statusLabel: "Đạt chuẩn",
         value: "96%",
         topNum: 18,
         bottomNum: 96,
@@ -148,7 +162,9 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
       },
       {
         id: "tempo",
-        label: "Nhịp",
+        label: "Nhịp hạ tạ",
+        targetLabel: "Chuẩn 1,5–3s",
+        statusLabel: "Ổn định",
         value: "1,8s",
         topNum: 0.3,
         bottomNum: 1.8,
@@ -173,7 +189,9 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
     metrics: [
       {
         id: "spine",
-        label: "Lưng dưới",
+        label: "Độ cong Lưng dưới",
+        targetLabel: "Chuẩn < 10°",
+        statusLabel: "Cần chỉnh",
         value: "18°",
         topNum: 4,
         bottomNum: 18,
@@ -188,7 +206,9 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
       },
       {
         id: "hip",
-        label: "Hông",
+        label: "Góc Hông",
+        targetLabel: "Chuẩn 55–75°",
+        statusLabel: "Đạt chuẩn",
         value: "64°",
         topNum: 166,
         bottomNum: 64,
@@ -202,7 +222,9 @@ export const LAB_EXERCISES: Record<LabExerciseId, LabExercisePreset> = {
       },
       {
         id: "tempo",
-        label: "Nhịp",
+        label: "Nhịp kéo tạ",
+        targetLabel: "Chuẩn 1,5–3s",
+        statusLabel: "Ổn định",
         value: "2,4s",
         topNum: 0.4,
         bottomNum: 2.4,
@@ -226,17 +248,23 @@ const LAB_EXERCISES_EN: Record<LabExerciseId, LabExercisePreset> = {
     metrics: [
       {
         ...LAB_EXERCISES.squat.metrics[0],
-        label: "Hip",
+        label: "Hip Depth",
+        targetLabel: "Target ≤ 90°",
+        statusLabel: "Optimal",
         cue: "Hip depth meets the parallel standard (≤ 90°) with a stable torso angle.",
       },
       {
         ...LAB_EXERCISES.squat.metrics[1],
-        label: "Knee",
+        label: "Knee Valgus",
+        targetLabel: "Target < 8°",
+        statusLabel: "Needs fix",
         cue: "Turn toes out 10° and actively drive both knees outward over your toes on ascent.",
       },
       {
         ...LAB_EXERCISES.squat.metrics[2],
-        label: "Tempo",
+        label: "Eccentric Tempo",
+        targetLabel: "Target 2–4s",
+        statusLabel: "Steady",
         value: "3.1s",
         cue: "A 2-second descent and 1-second drive keeps tension controlled out of the hole.",
       },
@@ -248,17 +276,23 @@ const LAB_EXERCISES_EN: Record<LabExerciseId, LabExercisePreset> = {
     metrics: [
       {
         ...LAB_EXERCISES.bench.metrics[0],
-        label: "Elbow",
+        label: "Elbow Flare",
+        targetLabel: "Target 45–60°",
+        statusLabel: "Needs fix",
         cue: "Tuck elbows closer to 55° relative to your torso to reduce anterior shoulder load.",
       },
       {
         ...LAB_EXERCISES.bench.metrics[1],
-        label: "Depth",
+        label: "Bar Depth",
+        targetLabel: "Target ≥ 90%",
+        statusLabel: "Optimal",
         cue: "Clean mid-chest touch without bouncing off the sternum at the bottom.",
       },
       {
         ...LAB_EXERCISES.bench.metrics[2],
-        label: "Tempo",
+        label: "Eccentric Tempo",
+        targetLabel: "Target 1.5–3s",
+        statusLabel: "Steady",
         value: "1.8s",
         cue: "Keep shoulder blades retracted on the bench for an even, balanced bar path.",
       },
@@ -270,17 +304,23 @@ const LAB_EXERCISES_EN: Record<LabExerciseId, LabExercisePreset> = {
     metrics: [
       {
         ...LAB_EXERCISES.deadlift.metrics[0],
-        label: "Lumbar",
+        label: "Lumbar Flex",
+        targetLabel: "Target < 10°",
+        statusLabel: "Needs fix",
         cue: "Brace your core and pack your lats back to lock a neutral spine before pulling.",
       },
       {
         ...LAB_EXERCISES.deadlift.metrics[1],
-        label: "Hip",
+        label: "Hip Hinge",
+        targetLabel: "Target 55–75°",
+        statusLabel: "Optimal",
         cue: "Optimal starting hinge angle; keep the bar gliding close to your shins.",
       },
       {
         ...LAB_EXERCISES.deadlift.metrics[2],
-        label: "Tempo",
+        label: "Pull Tempo",
+        targetLabel: "Target 1.5–3s",
+        statusLabel: "Steady",
         value: "2.4s",
         cue: "Push through the floor evenly and finish with a crisp glute lockout at the top.",
       },
@@ -421,9 +461,22 @@ export function InteractiveBiomechanicsLab({
     });
   }, []);
 
+  const videoActiveIn2D = typeof window !== "undefined" && viewMode === "2d" && !videoFailed;
+
   useEffect(() => {
     if (!playing || reduced || typeof window === "undefined") return;
     let rafId = 0;
+    if (videoActiveIn2D) {
+      const syncFromVideo = () => {
+        const vid = labVideoRef.current;
+        if (vid && Number.isFinite(vid.duration) && vid.duration > 0) {
+          setRepPhase((vid.currentTime / vid.duration) * 100);
+        }
+        rafId = requestAnimationFrame(syncFromVideo);
+      };
+      rafId = requestAnimationFrame(syncFromVideo);
+      return () => cancelAnimationFrame(rafId);
+    }
     let last = performance.now();
     const step = (now: number) => {
       const dt = (now - last) / 1000;
@@ -433,7 +486,7 @@ export function InteractiveBiomechanicsLab({
     };
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [playing, reduced]);
+  }, [playing, reduced, videoActiveIn2D]);
 
   const exercises = LAB_BY_LOCALE[locale];
   const current = exercises[activeId];
@@ -449,27 +502,27 @@ export function InteractiveBiomechanicsLab({
 
   useEffect(() => {
     const vid = labVideoRef.current;
-    if (!vid || viewMode !== "2d") return;
+    if (!vid || viewMode !== "2d" || videoFailed) return;
     if (playing && !reduced) {
       void vid.play().catch(() => {});
     } else {
       vid.pause();
-      if (Number.isFinite(vid.duration) && vid.duration > 0) {
-        vid.currentTime = (repPhase / 100) * vid.duration;
-      }
     }
-  }, [playing, repPhase, viewMode, reduced, currentVideoUrl]);
+  }, [playing, viewMode, reduced, currentVideoUrl, videoFailed]);
 
   // Smooth rep cycle: 0% = top, 50% = bottom peak, 100% = top lockout
   const depthFactor = Math.sin((repPhase / 100) * Math.PI);
-  const atFaultZone = depthFactor >= 0.72;
+  // While playing continuously, lock metric evaluation to bottom peak (depthFactor = 1)
+  // so digits stay readable instead of spinning at 60fps; when paused/scrubbing, inspect exact frame.
+  const displayDepthFactor = playing ? 1 : depthFactor;
+  const atFaultZone = (playing ? true : depthFactor >= 0.72);
 
   const livePoints = current.metrics.map((m) => ({
     ...m,
     cx: lerp(m.topX, m.bottomX, depthFactor),
     cy: lerp(m.topY, m.bottomY, depthFactor),
-    liveNum: lerp(m.topNum, m.bottomNum, depthFactor),
-    liveText: formatLiveValue(m, depthFactor, isEn),
+    liveNum: lerp(m.topNum, m.bottomNum, displayDepthFactor),
+    liveText: formatLiveValue(m, displayDepthFactor, isEn),
     isFaultActive: Boolean(m.alert && atFaultZone),
   }));
 
@@ -720,7 +773,31 @@ export function InteractiveBiomechanicsLab({
                   }}
                 />
 
-                {aiEnabled && (
+                {aiEnabled && videoActiveIn2D && (
+                  <div
+                    className="absolute top-3 left-3 z-10 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium pointer-events-none select-none"
+                    style={{
+                      background: "rgba(18, 18, 18, 0.88)",
+                      borderColor: "rgba(184, 242, 44, 0.35)",
+                      color: "#F5F5F4",
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: "50%",
+                        background: activeMetric.alert && atFaultZone ? "#F87171" : "#B8F22C",
+                      }}
+                    />
+                    <span>
+                      {activeMetric.label}: {formatLiveValue(activeMetric, displayDepthFactor, isEn)} ·{" "}
+                      {activeMetric.statusLabel}
+                    </span>
+                  </div>
+                )}
+
+                {aiEnabled && !videoActiveIn2D && (
                   <svg
                     viewBox="0 0 600 360"
                     preserveAspectRatio="xMidYMid slice"
@@ -839,7 +916,6 @@ export function InteractiveBiomechanicsLab({
             type="button"
             onClick={() => {
               setPlaying((prev) => !prev);
-              if (!aiEnabled) setAiEnabled(true);
             }}
             className="inline-flex items-center justify-center rounded-md border px-3 text-xs font-medium cursor-pointer"
             style={{
@@ -859,9 +935,13 @@ export function InteractiveBiomechanicsLab({
             max={100}
             value={Math.round(repPhase)}
             onChange={(e) => {
+              const nextPhase = Number(e.target.value);
               setPlaying(false);
-              setRepPhase(Number(e.target.value));
-              if (!aiEnabled) setAiEnabled(true);
+              setRepPhase(nextPhase);
+              const vid = labVideoRef.current;
+              if (vid && viewMode === "2d" && Number.isFinite(vid.duration) && vid.duration > 0) {
+                vid.currentTime = (nextPhase / 100) * vid.duration;
+              }
             }}
             aria-label={t("Tua chu kỳ rep mẫu", "Scrub sample rep timeline")}
             className="flex-1 min-w-[140px] cursor-pointer"
@@ -877,7 +957,7 @@ export function InteractiveBiomechanicsLab({
           </span>
         </div>
 
-        {/* Bottom Lab Readout Strip: 3 unboxed animated metrics + 1 concise coaching sentence */}
+        {/* Bottom Lab Readout Strip: hidden when AI is off; readable target + status when AI is on */}
         <div
           className="px-5 py-5 border-t flex flex-col gap-4"
           style={{
@@ -885,106 +965,146 @@ export function InteractiveBiomechanicsLab({
             borderColor: "var(--lab-border)",
           }}
         >
-          <div
-            className="flex flex-wrap items-baseline gap-x-10 gap-y-3"
-            role="group"
-            aria-label={t("Chọn thông số khớp để xem hướng dẫn", "Select a joint metric to inspect cue")}
-          >
-            {livePoints.map((metric, idx) => {
-              const isSelected = idx === selectedMetricIdx;
-              return (
-                <button
-                  key={metric.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    setSelectedMetricIdx(idx);
-                    if (!aiEnabled) setAiEnabled(true);
-                  }}
-                  style={{
-                    minHeight: 40,
-                    padding: "2px 0",
-                    background: "transparent",
-                    border: "none",
-                    borderBottom: isSelected ? "2px solid #0099FF" : "2px solid transparent",
-                    display: "inline-flex",
-                    alignItems: "baseline",
-                    gap: 8,
-                    cursor: "pointer",
-                    transition: "border-color var(--ease-ui), opacity var(--ease-ui)",
-                  }}
-                >
-                  <span
-                    className="tabular-nums"
-                    style={{
-                      fontSize: "clamp(24px, 3vw, 32px)",
-                      fontWeight: 600,
-                      letterSpacing: "-0.025em",
-                      lineHeight: 1.05,
-                      color: isSelected
-                        ? "#0099FF"
-                        : metric.isFaultActive
-                          ? "#F87171"
-                          : "var(--brand-volt)",
-                    }}
-                  >
-                    <SlidingNumber
-                      value={metric.liveNum}
-                      decimals={metric.decimals ?? 0}
-                      decimalSeparator={isEn ? "." : ","}
-                      unit={metric.unit}
-                    />
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 14,
-                      fontWeight: 500,
-                      color: isSelected ? "var(--lab-ink)" : "#A1A1AA",
-                    }}
-                  >
-                    {metric.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {aiEnabled ? (
+            <>
+              <div className="flex items-center justify-between gap-2 text-xs" style={{ color: "#A1A1AA" }}>
+                <span>
+                  {playing
+                    ? t(
+                        "Đang phát video/3D — chốt chỉ số tại điểm đáy rep để dễ đối chiếu:",
+                        "Playing — metrics locked at bottom peak for clear inspection:"
+                      )
+                    : t(
+                        "Đang tạm dừng — kéo thanh tua để kiểm tra góc khớp tại từng thời điểm:",
+                        "Paused — scrub timeline to inspect joint angles at any moment:"
+                      )}
+                </span>
+              </div>
 
-          <SegmentedMeter
-            darkSurface
-            label={t(
-              `Ngưỡng kỹ thuật · ${activeMetric.label}`,
-              `Technique threshold · ${activeMetric.label}`
-            )}
-            valueText={formatLiveValue(activeMetric, depthFactor, isEn)}
-            percent={
-              activeMetric.alert
-                ? Math.min(96, 18 + depthFactor * 74)
-                : Math.min(82, 16 + depthFactor * 48)
-            }
-            zones={[
-              { label: t("Đạt chuẩn", "Optimal"), tone: "ok", widthPct: 48 },
-              { label: t("Cảnh báo", "Caution"), tone: "warn", widthPct: 26 },
-              { label: t("Lỗi kỹ thuật", "Fault"), tone: "fault", widthPct: 26 },
-            ]}
-          />
+              <div
+                className="flex flex-wrap items-start gap-x-10 gap-y-4"
+                role="group"
+                aria-label={t("Chọn thông số khớp để xem hướng dẫn", "Select a joint metric to inspect cue")}
+              >
+                {livePoints.map((metric, idx) => {
+                  const isSelected = idx === selectedMetricIdx;
+                  return (
+                    <button
+                      key={metric.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setSelectedMetricIdx(idx)}
+                      style={{
+                        minHeight: 44,
+                        padding: "4px 0",
+                        background: "transparent",
+                        border: "none",
+                        borderBottom: isSelected ? "2px solid #0099FF" : "2px solid transparent",
+                        display: "inline-flex",
+                        flexDirection: "column",
+                        alignItems: "flex-start",
+                        gap: 4,
+                        cursor: "pointer",
+                        textAlign: "left",
+                        transition: "border-color var(--ease-ui), opacity var(--ease-ui)",
+                      }}
+                    >
+                      <div className="inline-flex items-baseline gap-2.5">
+                        <span
+                          className="tabular-nums"
+                          style={{
+                            fontSize: "clamp(24px, 3vw, 32px)",
+                            fontWeight: 600,
+                            letterSpacing: "-0.025em",
+                            lineHeight: 1.05,
+                            color: isSelected
+                              ? "#0099FF"
+                              : metric.isFaultActive
+                                ? "#F87171"
+                                : "var(--brand-volt)",
+                          }}
+                        >
+                          <SlidingNumber
+                            value={metric.liveNum}
+                            decimals={metric.decimals ?? 0}
+                            decimalSeparator={isEn ? "." : ","}
+                            unit={metric.unit}
+                          />
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 14,
+                            fontWeight: 600,
+                            color: isSelected ? "var(--lab-ink)" : "#E5E5E5",
+                          }}
+                        >
+                          {metric.label}
+                        </span>
+                      </div>
+                      <span
+                        className="tabular-nums"
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 500,
+                          color: metric.isFaultActive ? "#FCA5A5" : "#A1A1AA",
+                        }}
+                      >
+                        {metric.targetLabel} · {metric.statusLabel}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-          <p
-            aria-live="polite"
-            style={{
-              margin: 0,
-              fontSize: 15,
-              lineHeight: 1.55,
-              color: aiEnabled ? "var(--lab-ink)" : "#A1A1AA",
-              maxWidth: 760,
-            }}
-          >
-            {aiEnabled
-              ? activeMetric.cue
-              : t(
-                  "Bật phân tích AI hoặc bấm vào một thông số ở trên để hiện khung xương 2D và hướng dẫn chỉnh khớp.",
-                  "Turn AI Analysis on or click a metric above to inspect the 2D skeleton and joint correction cue."
+              <SegmentedMeter
+                darkSurface
+                label={t(
+                  `Ngưỡng kỹ thuật · ${activeMetric.label} (${activeMetric.targetLabel})`,
+                  `Technique threshold · ${activeMetric.label} (${activeMetric.targetLabel})`
                 )}
-          </p>
+                valueText={`${formatLiveValue(activeMetric, displayDepthFactor, isEn)} · ${activeMetric.statusLabel}`}
+                percent={
+                  activeMetric.alert
+                    ? Math.min(96, 18 + displayDepthFactor * 74)
+                    : Math.min(82, 16 + displayDepthFactor * 48)
+                }
+                zones={[
+                  { label: t("Đạt chuẩn", "Optimal"), tone: "ok", widthPct: 48 },
+                  { label: t("Cảnh báo", "Caution"), tone: "warn", widthPct: 26 },
+                  { label: t("Lỗi kỹ thuật", "Fault"), tone: "fault", widthPct: 26 },
+                ]}
+              />
+
+              <p
+                aria-live="polite"
+                style={{
+                  margin: 0,
+                  fontSize: 15,
+                  lineHeight: 1.55,
+                  color: "var(--lab-ink)",
+                  maxWidth: 760,
+                }}
+              >
+                {activeMetric.cue}
+              </p>
+            </>
+          ) : (
+            <p
+              aria-live="polite"
+              style={{
+                margin: 0,
+                fontSize: 14,
+                lineHeight: 1.55,
+                color: "#A1A1AA",
+                maxWidth: 760,
+              }}
+            >
+              {t(
+                "Phân tích AI đang tắt — chỉ hiển thị video/mô hình tập gốc. Bật công tắc 'Phân tích AI' ở góc trên để xem chỉ số khớp và hướng dẫn sửa kỹ thuật.",
+                "AI Analysis is off — showing the clean video/model only. Turn 'AI Analysis' on above to inspect joint checks and correction cues."
+              )}
+            </p>
+          )}
         </div>
         </div>
       </MonotoneShineBorder>

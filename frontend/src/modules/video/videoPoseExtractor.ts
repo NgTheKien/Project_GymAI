@@ -162,21 +162,24 @@ function seekVideoTo(video: HTMLVideoElement, timeSec: number): Promise<void> {
 /**
  * Extracts 33 normalized MediaPipe Pose landmarks per sampled frame 100% client-side.
  * The raw video NEVER leaves the browser (BR-02 / NFR-S05).
+ * Accepts either a local File or a CORS-enabled video URL string.
  */
 export async function extractVideoPoseFrames(
-  file: File,
+  source: File | string,
   onProgress?: (progressPct: number) => void
 ): Promise<{ fps: number; frames: FrameKeypoints[] }> {
-  const objectUrl = URL.createObjectURL(file);
+  const isFile = typeof source !== "string";
+  const videoUrl = isFile ? URL.createObjectURL(source) : source;
   let video: HTMLVideoElement | null = null;
   let canvas: HTMLCanvasElement | null = null;
   try {
     video = document.createElement("video");
+    video.crossOrigin = "anonymous";
     video.muted = true;
     video.playsInline = true;
     video.preload = "auto";
 
-    await loadVideoMetadata(video, objectUrl);
+    await loadVideoMetadata(video, videoUrl);
 
     const duration = video.duration;
     if (!Number.isFinite(duration) || duration <= 0.2) {
@@ -205,6 +208,8 @@ export async function extractVideoPoseFrames(
     const landmarker = await getVideoPoseLandmarker();
     const frames: FrameKeypoints[] = [];
     const coreIndices = [11, 12, 23, 24, 25, 26];
+    let lastValidKeypoints: Keypoint[] | null = null;
+    let realDetectedFrames = 0;
 
     for (let i = 0; i < totalSamples; i++) {
       const targetTime = Math.min(duration - 0.02, i * stepSec);
@@ -229,16 +234,23 @@ export async function extractVideoPoseFrames(
                 ? Number(lm.visibility.toFixed(3))
                 : 0.94,
           }));
+          lastValidKeypoints = keypoints;
+          realDetectedFrames += 1;
           frames.push({ frameIndex: frames.length, keypoints });
+        } else if (lastValidKeypoints) {
+          // Keep 1-to-1 timestamp alignment instead of dropping frame index
+          frames.push({ frameIndex: frames.length, keypoints: lastValidKeypoints });
         }
+      } else if (lastValidKeypoints) {
+        frames.push({ frameIndex: frames.length, keypoints: lastValidKeypoints });
       }
 
       onProgress?.(Math.round(((i + 1) / totalSamples) * 100));
     }
 
-    if (frames.length < 10) {
+    if (realDetectedFrames < 10) {
       throw new VideoPoseExtractionError(
-        `MSG-02: Chỉ nhận diện được ${frames.length} khung hình rõ khớp (cần tối thiểu 10). Vui lòng quay đủ toàn thân và đủ ánh sáng.`
+        `MSG-02: Chỉ nhận diện được ${realDetectedFrames} khung hình rõ khớp (cần tối thiểu 10). Vui lòng quay đủ toàn thân và đủ ánh sáng.`
       );
     }
 
@@ -258,7 +270,9 @@ export async function extractVideoPoseFrames(
       video.removeAttribute("src");
       video.load();
     }
-    URL.revokeObjectURL(objectUrl);
+    if (isFile) {
+      URL.revokeObjectURL(videoUrl);
+    }
   }
 }
 

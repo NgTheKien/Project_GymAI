@@ -42,9 +42,12 @@ describe("InteractiveBiomechanicsLab", () => {
       expect(html).toContain(`data-active-exercise="${id}"`);
       expect(html).toContain(`src="${preset.image}"`);
       expect(html).toContain('role="switch"');
+      const decodedHtml = html.replace(/&lt;/g, "<").replace(/&gt;/g, ">");
       for (const metric of preset.metrics) {
-        expect(html).toContain(metric.label);
-        expect(html).toContain(metric.value);
+        expect(decodedHtml).toContain(metric.label);
+        expect(decodedHtml).toContain(metric.value);
+        expect(decodedHtml).toContain(metric.targetLabel);
+        expect(decodedHtml).toContain(metric.statusLabel);
       }
     }
   });

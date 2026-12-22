@@ -234,7 +234,8 @@ function drawGlowRing(
 function drawSkeletonFrame(
   canvas: HTMLCanvasElement,
   frame: FrameKeypoints | undefined,
-  selectedRep: RepResultItem | null | undefined
+  selectedRep: RepResultItem | null | undefined,
+  aiOverlay = true
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -296,7 +297,8 @@ function drawSkeletonFrame(
   });
 
   const hasFault = Boolean(
-    selectedRep &&
+    aiOverlay &&
+      selectedRep &&
       (selectedRep.kneeValgus ||
         selectedRep.backRounding ||
         !selectedRep.depthOk ||
@@ -336,8 +338,8 @@ function drawSkeletonFrame(
   }
   ctx.restore();
 
-  // 3. Flame Orange (#ff5a1f) fault joint highlights for selectedRep
-  if (selectedRep) {
+  // 3. Fault joint highlights for selectedRep (hidden when AI overlay is off)
+  if (aiOverlay && selectedRep) {
     const ls = byIndex.get(11);
     const rs = byIndex.get(12);
     const lh = byIndex.get(23);
@@ -493,6 +495,7 @@ export function SkeletonReplay({
   const [internalPlaying, setInternalPlaying] = useState<boolean>(false);
   const playing = externalPlaying ?? internalPlaying;
   const [speed, setSpeed] = useState<0.5 | 1>(1);
+  const [aiOverlay, setAiOverlay] = useState<boolean>(true);
   const [viewMode, setViewMode] = useState<"2d" | "3d">(defaultViewMode);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>("threeQuarter");
   const [cameraPresetNonce, setCameraPresetNonce] = useState<number>(0);
@@ -541,17 +544,52 @@ export function SkeletonReplay({
   }, [externalPlaying, internalPlaying, fps, speed, totalFrames, onFrameChange]);
 
   const currentFrame = frames[currentFrameIdx];
+  const [hudFrameIdx, setHudFrameIdx] = useState<number>(currentFrameIdx);
+  const lastHudUpdateRef = useRef<number>(0);
 
-  // Redraw canvas whenever frame or selectedRep changes
+  // Throttle HUD metric readout during playback (~250ms) so numbers stay readable; instant when paused/scrubbing.
+  useEffect(() => {
+    if (!playing) {
+      lastHudUpdateRef.current = 0;
+      setHudFrameIdx(currentFrameIdx);
+      return;
+    }
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - lastHudUpdateRef.current >= 250) {
+      lastHudUpdateRef.current = now;
+      setHudFrameIdx(currentFrameIdx);
+    }
+  }, [currentFrameIdx, playing]);
+
+  const hudFrame = frames[Math.min(maxIndex, Math.max(0, hudFrameIdx))];
+
+  // Redraw canvas whenever frame, selectedRep, or aiOverlay changes
   useEffect(() => {
     if (!canvasRef.current) return;
-    drawSkeletonFrame(canvasRef.current, currentFrame, selectedRep);
-  }, [currentFrame, selectedRep]);
+    drawSkeletonFrame(canvasRef.current, currentFrame, selectedRep, aiOverlay);
+  }, [currentFrame, selectedRep, aiOverlay]);
 
   const metrics = useMemo(
-    () => computeLiveMetrics(currentFrame, exercise, t),
-    [currentFrame, exercise, t]
+    () => computeLiveMetrics(hudFrame, exercise, t),
+    [hudFrame, exercise, t]
   );
+
+  const primaryStatus = useMemo(() => {
+    if (selectedRep && !selectedRep.depthOk) {
+      return t("Chưa đủ sâu", "Shallow");
+    }
+    if (selectedRep && (selectedRep.kneeValgus || selectedRep.backRounding)) {
+      return t("Cần chỉnh", "Needs fix");
+    }
+    return t("Đạt chuẩn", "Optimal");
+  }, [selectedRep, t]);
+
+  const secondaryStatus = useMemo(() => {
+    if (selectedRep && selectedRep.asymmetry) {
+      return t("Lệch trục", "Asymmetric");
+    }
+    return t("Ổn định", "Steady");
+  }, [selectedRep, t]);
 
   const handleScrub = (nextIdx: number) => {
     setInternalPlaying(false);
@@ -615,6 +653,25 @@ export function SkeletonReplay({
               ))}
             <button
               type="button"
+              role="switch"
+              aria-checked={aiOverlay}
+              onClick={() => setAiOverlay((v) => !v)}
+              style={{
+                minHeight: 26,
+                padding: "2px 9px",
+                borderRadius: 6,
+                border: `1px solid ${aiOverlay ? "#B8F22C" : "rgba(255,255,255,0.2)"}`,
+                background: aiOverlay ? "rgba(184,242,44,0.16)" : "rgba(18,18,18,0.88)",
+                color: aiOverlay ? "#B8F22C" : "#A1A1AA",
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {aiOverlay ? t("Phân tích AI: Bật", "AI Overlay: On") : t("Phân tích AI: Tắt", "AI Overlay: Off")}
+            </button>
+            <button
+              type="button"
               onClick={() => setViewMode((m) => (m === "2d" ? "3d" : "2d"))}
               style={{
                 minHeight: 26,
@@ -660,7 +717,7 @@ export function SkeletonReplay({
               <GymLab3D
                 exercise={toStudioExercise(exercise)}
                 repPhase={totalFrames > 1 ? (currentFrameIdx / (totalFrames - 1)) * 100 : 50}
-                aiEnabled
+                aiEnabled={aiOverlay}
                 landmarks={currentFrame?.keypoints}
                 faults={
                   selectedRep
@@ -688,28 +745,36 @@ export function SkeletonReplay({
           />
         )}
 
-        {/* Live Joint Angle HUD */}
-        <div
-          className="gymai-skeleton-replay__angle-hud"
-          aria-label={t("Chỉ số góc khớp trực tiếp", "Live joint angle metrics")}
-        >
-          <div className="gymai-skeleton-replay__angle-item">
-            <span className="gymai-skeleton-replay__angle-label">
-              {metrics.primaryLabel}
-            </span>
-            <span className="gymai-skeleton-replay__angle-val tabular-nums">
-              {metrics.primaryValue}
-            </span>
+        {/* Live Joint Angle HUD (hidden when AI Overlay is off) */}
+        {aiOverlay && (
+          <div
+            className="gymai-skeleton-replay__angle-hud"
+            aria-label={t("Chỉ số góc khớp trực tiếp", "Live joint angle metrics")}
+          >
+            <div className="gymai-skeleton-replay__angle-item">
+              <span className="gymai-skeleton-replay__angle-label">
+                {metrics.primaryLabel}
+              </span>
+              <span className="gymai-skeleton-replay__angle-val tabular-nums">
+                {metrics.primaryValue}
+              </span>
+              <span style={{ fontSize: 11, color: "#A1A1AA" }}>
+                {primaryStatus}
+              </span>
+            </div>
+            <div className="gymai-skeleton-replay__angle-item">
+              <span className="gymai-skeleton-replay__angle-label">
+                {metrics.secondaryLabel}
+              </span>
+              <span className="gymai-skeleton-replay__angle-val tabular-nums">
+                {metrics.secondaryValue}
+              </span>
+              <span style={{ fontSize: 11, color: "#A1A1AA" }}>
+                {secondaryStatus}
+              </span>
+            </div>
           </div>
-          <div className="gymai-skeleton-replay__angle-item">
-            <span className="gymai-skeleton-replay__angle-label">
-              {metrics.secondaryLabel}
-            </span>
-            <span className="gymai-skeleton-replay__angle-val tabular-nums">
-              {metrics.secondaryValue}
-            </span>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Player Controls */}
@@ -775,23 +840,25 @@ export function SkeletonReplay({
           aria-label={t("Thanh tua từng khung hình khung xương", "Skeleton frame scrubber")}
         />
 
-        <div style={{ paddingTop: 6 }}>
-          <SegmentedMeter
-            darkSurface
-            label={`${t("Ngưỡng", "Threshold")} ${metrics.primaryLabel}`}
-            valueText={metrics.primaryValue}
-            percent={
-              selectedRep && (selectedRep.kneeValgus || selectedRep.backRounding || !selectedRep.depthOk)
-                ? 84
-                : 34
-            }
-            zones={[
-              { label: t("Đạt chuẩn", "Clean"), tone: "ok", widthPct: 48 },
-              { label: t("Cảnh báo", "Warning"), tone: "warn", widthPct: 26 },
-              { label: t("Lỗi kỹ thuật", "Form Fault"), tone: "fault", widthPct: 26 },
-            ]}
-          />
-        </div>
+        {aiOverlay && (
+          <div style={{ paddingTop: 6 }}>
+            <SegmentedMeter
+              darkSurface
+              label={`${t("Ngưỡng", "Threshold")} ${metrics.primaryLabel}`}
+              valueText={`${metrics.primaryValue} · ${primaryStatus}`}
+              percent={
+                selectedRep && (selectedRep.kneeValgus || selectedRep.backRounding || !selectedRep.depthOk)
+                  ? 84
+                  : 34
+              }
+              zones={[
+                { label: t("Đạt chuẩn", "Clean"), tone: "ok", widthPct: 48 },
+                { label: t("Cảnh báo", "Warning"), tone: "warn", widthPct: 26 },
+                { label: t("Lỗi kỹ thuật", "Form Fault"), tone: "fault", widthPct: 26 },
+              ]}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
